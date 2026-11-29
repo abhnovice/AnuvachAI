@@ -400,13 +400,14 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({'consent': true});
       final prefs = await SharedPreferences.getInstance();
-      final requests = <Json>[];
+      final connections = <VoiceSocketFixture>[];
       final api = Api(
-        client: MockClient((request) async {
-          if (request.method == 'GET') return http.Response('[]', 200);
-          requests.add(jsonDecode(request.body) as Json);
-          return http.Response('{"reply":"Where did it happen?"}', 200);
-        }),
+        voiceConnector: (_, _) async {
+          final connection = VoiceSocketFixture(voiceContext: true);
+          connections.add(connection);
+          return connection;
+        },
+        client: MockClient((_) async => http.Response('[]', 200)),
       );
       Widget home() => MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -424,6 +425,14 @@ void main() {
         await tester.enterText(find.byType(TextField), text);
         await tester.pump();
         await tester.tap(find.byTooltip('Send'));
+        await tester.pump();
+        connections.last.emit({
+          'type': 'transcript',
+          'role': 'agent',
+          'text': 'Where did it happen?',
+          'partial': false,
+        });
+        connections.last.emit({'type': 'state', 'state': 'listening'});
         await tester.pumpAndSettle();
       }
 
@@ -452,8 +461,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(first), findsNothing);
       await send('A separate synthetic case.');
-      expect(requests[1]['context'], isEmpty);
-      expect(requests[1]['sessionId'], isNot(requests[0]['sessionId']));
+      expect(connections, hasLength(2));
+      expect(jsonDecode(connections[1].sent.single as String), {
+        'text': 'A separate synthetic case.',
+      });
 
       await openChats();
       await tester.tap(
@@ -461,10 +472,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       await send('It happened this morning.');
-      expect(requests[2]['sessionId'], requests[0]['sessionId']);
-      expect(requests[2]['context'], [
-        {'speaker': 'employee', 'text': first},
-        {'speaker': 'agent', 'text': 'Where did it happen?'},
+      expect(connections, hasLength(3));
+      expect(connections.last.sent.map((frame) => jsonDecode(frame as String)), [
+        {
+          'context': [
+            {'speaker': 'employee', 'text': first},
+            {'speaker': 'agent', 'text': 'Where did it happen?'},
+          ],
+          'quiet': true,
+        },
+        {'text': 'It happened this morning.'},
       ]);
     },
   );

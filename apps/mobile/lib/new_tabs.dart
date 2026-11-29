@@ -268,7 +268,10 @@ class _CheckTabState extends State<CheckTab>
                         text: voice.assistantPreview,
                         employee: false,
                       ),
-                    if (widget.messages.any((turn) => turn['speaker'] == 'employee' && turn['captured'] != true))
+                    if (!voice.hasDraft &&
+                        widget.messages.any((turn) =>
+                            turn['speaker'] == 'employee' &&
+                            turn['captured'] != true))
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: OutlinedButton.icon(

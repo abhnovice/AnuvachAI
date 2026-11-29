@@ -214,14 +214,13 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        color: tint ? colors.surfaceContainer : colors.surfaceContainerLow,
+    return Material(
+      color: tint ? colors.surfaceContainer : colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.outlineVariant),
+        side: BorderSide(color: colors.outlineVariant),
       ),
-      child: child,
+      child: Padding(padding: EdgeInsets.all(padding), child: child),
     );
   }
 }

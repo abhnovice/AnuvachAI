@@ -64,6 +64,11 @@ void main() {
   testWidgets('text reporting turns open a generated ticket in review', (
     tester,
   ) async {
+    const channel = MethodChannel('ai.anuvach/local_features');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     final drafts = <Json>[];
     final languages = <String>[];
     final connection = VoiceSocketFixture();

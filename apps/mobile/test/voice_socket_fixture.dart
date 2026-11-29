@@ -5,13 +5,14 @@ import 'dart:io';
 class VoiceSocketFixture extends StreamView<dynamic> implements WebSocket {
   VoiceSocketFixture._(this.events) : super(events.stream);
 
-  factory VoiceSocketFixture({bool voiceCues = true}) {
+  factory VoiceSocketFixture({bool voiceCues = true, bool voiceContext = false}) {
     final events = StreamController<dynamic>();
     final socket = VoiceSocketFixture._(events);
     socket.emit({
       'type': 'state',
       'state': 'ready',
       if (voiceCues) 'voice_cues': true,
+      if (voiceContext) 'voice_context': true,
     });
     return socket;
   }

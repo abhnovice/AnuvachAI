@@ -93,18 +93,22 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
           agent.send(JSON.stringify({ type: "greet" }));
         } else if (
           !binary &&
-          restoreAvailable &&
-          !restored &&
+          ticketDraft === "1" &&
           data.length < 64_000 &&
           data.toString().startsWith("{")
         ) {
           try {
-            const { context } = z
-              .object({ context: reportingContext })
-              .strict()
-              .parse(JSON.parse(data.toString()));
-            restored = true;
-            agent.send(JSON.stringify({ type: "restore", context }));
+            const message = z.union([
+              z.object({ text: z.string().trim().min(1).max(5000) }).strict(),
+              z.object({ context: reportingContext, quiet: z.literal(true).optional() }).strict(),
+            ]).parse(JSON.parse(data.toString()));
+            if ("text" in message) {
+              agent.send(JSON.stringify({ type: "text", text: message.text }));
+            } else {
+              if (!restoreAvailable || restored) return close(1003);
+              restored = true;
+              agent.send(JSON.stringify({ type: "restore", ...message }));
+            }
           } catch {
             return close(1003);
           }
@@ -138,6 +142,7 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
             voice_cues,
             voice_context,
             draft,
+            title,
           } = JSON.parse(data);
           if (type === "state" && state === "Microphone stream open") {
             ready = true;
@@ -154,6 +159,11 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
             const parsed = voiceDraft.safeParse(draft);
             if (ticketDraft === "1" && parsed.success) {
               client.send(JSON.stringify({ type, draft: parsed.data }));
+            }
+          } else if (type === "chat_title") {
+            const parsed = z.string().trim().min(1).max(128).safeParse(title);
+            if (ticketDraft === "1" && parsed.success) {
+              client.send(JSON.stringify({ type, title: parsed.data }));
             }
           } else {
             if (type === "audio" && firstUpload !== undefined && !sawAudio) {

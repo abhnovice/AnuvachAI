@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -80,6 +82,15 @@ class AnuvachApp extends StatefulWidget {
 }
 
 class _AnuvachAppState extends State<AnuvachApp> {
+  late final Stream<User?>? authChanges = widget.auth?.authStateChanges();
+  bool welcomed = false;
+
+  bool claimWelcome() {
+    if (welcomed) return false;
+    welcomed = true;
+    return true;
+  }
+
   late final LocaleController localeController = LocaleController(widget.prefs);
   late final RemoteLocalizationService remoteTranslations =
       RemoteLocalizationService(widget.prefs);
@@ -156,11 +167,12 @@ class _AnuvachAppState extends State<AnuvachApp> {
       onLanguage: setLanguage,
       onTheme: setMode,
       autoStartVoice: true,
+      claimWelcome: claimWelcome,
       onRefreshTranslations: () => remoteTranslations.refresh(force: true),
     );
     if (auth == null) return home();
     return StreamBuilder<User?>(
-      stream: auth.authStateChanges(),
+      stream: authChanges,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -185,6 +197,7 @@ class Home extends StatefulWidget {
     required this.onTheme,
     this.onRefreshTranslations,
     this.autoStartVoice = false,
+    this.claimWelcome,
     this.account = 'local-demo',
   });
   final SharedPreferences prefs;
@@ -195,6 +208,7 @@ class Home extends StatefulWidget {
   final ValueChanged<ThemeMode> onTheme;
   final Future<bool> Function()? onRefreshTranslations;
   final bool autoStartVoice;
+  final bool Function()? claimWelcome;
   final String account;
   @override
   State<Home> createState() => _HomeState();
@@ -208,6 +222,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   int tab = 0;
   final pages = PageController();
   bool showReports = false;
+  String? reportStatusFilter;
   late final savedChats = SavedChats(widget.prefs, widget.account);
   String? startupChat;
   final scaffold = GlobalKey<ScaffoldState>();
@@ -512,9 +527,21 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               sessionId: activeChat.id,
               restoreContext: true,
               onMessagesChanged: () => saveChat(activeChat),
+              onTitle: (title) {
+                if (activeChat.deleted || activeChat.suggestedTitle != null) return;
+                setState(() => activeChat.suggestedTitle = title);
+                unawaited(savedChats.save().catchError((Object failure) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(failure.toString())),
+                    );
+                  }
+                }));
+              },
               reviewStatement: reviewCheckStatement,
               reviewVoiceTicket: reviewVoiceTicket,
               active: tab == 0,
+              claimWelcome: widget.claimWelcome,
               autoStartVoice:
                   widget.autoStartVoice && activeChat.id == startupChat,
             ),
@@ -524,6 +551,69 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  Future<void> manageChat(SavedChat chat, AppLocalizations strings) async {
+    var title = chat.title ?? '';
+    final action = await showDialog<({bool delete, String title})>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename chat'),
+        content: TextFormField(
+          initialValue: title,
+          maxLength: 80,
+          autofocus: true,
+          onChanged: (value) => title = value,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, (delete: true, title: '')),
+            child: const Text('Delete chat'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(strings.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, (delete: false, title: title.trim())),
+            child: Text(strings.voiceApply),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action.delete) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete this chat?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(strings.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete chat'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      setState(() => savedChats.delete(chat));
+    } else {
+      if (action.title.isEmpty) return;
+      setState(() => chat.customTitle = action.title);
+    }
+    try {
+      await savedChats.save();
+    } catch (failure) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(failure.toString())),
+        );
+      }
+    }
   }
 
   Widget chatDrawer(AppLocalizations strings) => Drawer(
@@ -548,6 +638,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               ),
               selected: chat == savedChats.active,
               onTap: () => selectChat(chat),
+              onLongPress: () => manageChat(chat, strings),
             ),
         ],
       ),
@@ -557,6 +648,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget reportHistory(AppLocalizations strings) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final visibleReports = reports.where(
+      (report) => reportStatusFilter == null || report['status'] == reportStatusFilter,
+    );
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -570,7 +664,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               title: Text(strings.showReports),
               value: showReports,
               onChanged: (value) {
-                setState(() => showReports = value);
+                setState(() {
+                  showReports = value;
+                  reportStatusFilter = null;
+                });
                 if (value) load();
               },
             ),
@@ -589,8 +686,20 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 reports: reports,
                 loading: loading,
                 hasError: error != null,
+                onStatusSelected: (status) => setState(() {
+                  showReports = true;
+                  reportStatusFilter = status;
+                }),
               ),
             if (showReports) ...[
+              if (reportStatusFilter case final status?)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InputChip(
+                    label: Text(reportStatus(strings, status)),
+                    onDeleted: () => setState(() => reportStatusFilter = null),
+                  ),
+                ),
               if (loading) const LinearProgressIndicator(minHeight: 2),
               if (error != null)
                 Semantics(
@@ -610,13 +719,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              if (!loading && error == null && reports.isEmpty)
+              if (!loading && error == null && visibleReports.isEmpty)
                 InfoRow(
                   icon: Icons.inbox_outlined,
                   title: strings.noReports,
                   text: strings.reportHistoryHint,
                 ),
-              for (final r in reports)
+              for (final r in visibleReports)
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.article_outlined),

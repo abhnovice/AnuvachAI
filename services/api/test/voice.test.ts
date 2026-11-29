@@ -43,6 +43,10 @@ test(
         const message = JSON.parse(data.toString());
         input.push(message);
         if (message.type === "greet" || message.type === "restore") return;
+        if (message.type === "text") {
+          socket.send(JSON.stringify({ type: "chat_title", title: "Suspicious call" }));
+          return;
+        }
         if (message.type === "finish" && query.ticket_draft === "1") {
           socket.send(
             JSON.stringify({
@@ -92,7 +96,16 @@ test(
           voice_cues: true,
           ...(i === 1 ? { voice_context: true } : {}),
         });
-        socket.send(i === 1 ? JSON.stringify({ context }) : "greet");
+        socket.send(i === 1 ? JSON.stringify({ context, quiet: true }) : "greet");
+        if (i === 1) {
+          const named = once(socket, "message");
+          socket.send(JSON.stringify({ text: "A caller asked for a code." }));
+          const [title] = await named;
+          assert.deepEqual(JSON.parse(title.toString()), {
+            type: "chat_title",
+            title: "Suspicious call",
+          });
+        }
         const interrupted = once(socket, "message");
         socket.send(Buffer.from([1, 0, 255, 255]));
         const [event] = await interrupted;
@@ -118,7 +131,8 @@ test(
         { type: "greet" },
         { type: "audio", data: "AQD//w==" },
         { type: "finish" },
-        { type: "restore", context },
+        { type: "restore", context, quiet: true },
+        { type: "text", text: "A caller asked for a code." },
         { type: "audio", data: "AQD//w==" },
         { type: "finish" },
       ]);

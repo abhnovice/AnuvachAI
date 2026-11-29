@@ -7,8 +7,6 @@ import 'package:anuvach_mobile/reporting.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 
 void main() {
   testWidgets(
@@ -16,17 +14,11 @@ void main() {
     (tester) async {
       final messages = <Json>[];
       final used = <String>[];
-      final requests = <String>[];
-      final api = Api(
-        client: MockClient((request) async {
-          requests.add(request.url.path);
-          expect(jsonDecode(request.body)['language'], 'en');
-          return http.Response(
-            '{"reply":"When did the call happen?","unknowns":[]}',
-            200,
-          );
-        }),
-      );
+      final connection = VoiceSocketFixture();
+      final api = Api(voiceConnector: (uri, _) async {
+        expect(uri.queryParameters['language'], 'en');
+        return connection;
+      });
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -45,10 +37,19 @@ void main() {
           ),
         ),
       );
-      expect(requests, isEmpty);
+      expect(connection.sent, isEmpty);
       await tester.enterText(find.byType(TextField), 'Suspicious call');
       await tester.pump();
       await tester.tap(find.byTooltip('Send'));
+      await tester.pump();
+      expect(jsonDecode(connection.sent.single as String), {'text': 'Suspicious call'});
+      connection.emit({
+        'type': 'transcript',
+        'role': 'agent',
+        'text': 'When did the call happen?',
+        'partial': false,
+      });
+      connection.emit({'type': 'state', 'state': 'listening'});
       await tester.pumpAndSettle();
       expect(find.text('When did the call happen?'), findsOneWidget);
       expect(messages.map((turn) => turn['speaker']), ['employee', 'agent']);
@@ -56,7 +57,7 @@ void main() {
       await tester.tap(find.text('Use in report'));
       await tester.pumpAndSettle();
       expect(used, ['Suspicious call']);
-      expect(requests, ['/api/v1/reporting/turns']);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 
@@ -65,24 +66,11 @@ void main() {
   ) async {
     final drafts = <Json>[];
     final languages = <String>[];
-    final api = Api(
-      client: MockClient(
-        (request) async => http.Response(
-          jsonEncode({
-            'reply': 'Review this report before submitting.',
-            'unknowns': ['When it happened'],
-            'ticketDraft': {
-              'description': 'A caller asked for an access code.',
-              'app_name': 'ExampleApp',
-              'evidence_notes': '',
-              'incident_type': 'support_call',
-              'unknowns': ['When it happened'],
-            },
-          }),
-          200,
-        ),
-      ),
-    );
+    final connection = VoiceSocketFixture();
+    final api = Api(voiceConnector: (uri, _) async {
+      expect(uri.queryParameters['language'], 'hi');
+      return connection;
+    });
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -108,6 +96,20 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byTooltip('Send'));
+    await tester.pump();
+    connection.emit({
+      'type': 'ticket_draft',
+      'draft': {
+        'description': 'A caller asked for an access code.',
+        'app_name': 'ExampleApp',
+        'evidence_notes': '',
+        'incident_type': 'support_call',
+        'unknowns': ['When it happened'],
+      },
+    });
+    connection.emit({'type': 'state', 'state': 'listening'});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review ticket draft'));
     await tester.pumpAndSettle();
     expect(drafts.single['app_name'], 'ExampleApp');
     expect(languages, ['hi']);
@@ -184,55 +186,54 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(calls, containsAllInOrder(['startVoice', 'stopMic', 'clearVoice']));
   });
-  for (final permitted in [true, false]) {
-    testWidgets(
-      'Opening Check respects existing microphone permission ($permitted)',
-      (tester) async {
-        const channel = MethodChannel('ai.anuvach/local_features');
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        final calls = <String>[];
-        messenger.setMockMethodCallHandler(channel, (call) async {
-          calls.add(call.method);
-          return switch (call.method) {
-            'hasVoicePermission' => permitted,
-            'startVoice' => true,
-            _ => null,
-          };
-        });
-        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-        final connection = VoiceSocketFixture();
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: CheckTab(
-                language: 'en',
-                messages: [],
-                api: Api(voiceConnector: (_, _) async => connection),
-                sessionId: 'c5a6866b-69ed-4d14-baf3-32d43093dfa0',
-                autoStartVoice: true,
-                reviewVoiceTicket: (_, _) async {},
-                reviewStatement: (_) async {},
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        if (permitted) {
-          expect(
-            calls,
-            containsAllInOrder(['hasVoicePermission', 'startVoice']),
-          );
-          expect(connection.sent, ['greet']);
-        } else {
-          expect(calls, ['hasVoicePermission']);
-          expect(connection.sent, isEmpty);
-        }
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-      },
+  testWidgets('Welcome plays once without starting the microphone', (
+    tester,
+  ) async {
+    const channel = MethodChannel('ai.anuvach/local_features');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final connection = VoiceSocketFixture();
+    final messages = <Json>[];
+    var connections = 0;
+    final api = Api(voiceConnector: (_, _) async {
+      connections++;
+      return connection;
+    });
+
+    Widget app(String language, ThemeMode themeMode) => MaterialApp(
+      themeMode: themeMode,
+      theme: ThemeData.light(),
+      darkTheme: ThemeData.dark(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: CheckTab(
+          language: language,
+          messages: messages,
+          api: api,
+          sessionId: 'welcome',
+          autoStartVoice: true,
+          reviewVoiceTicket: (_, _) async {},
+          reviewStatement: (_) async {},
+        ),
+      ),
     );
-  }
+    await tester.pumpWidget(app('en', ThemeMode.light));
+    await tester.pump();
+    expect(connection.sent, ['greet']);
+    expect(calls, isEmpty);
+    connection.emit({'type': 'state', 'state': 'listening'});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpWidget(app('en', ThemeMode.dark));
+    await tester.pumpWidget(app('hi', ThemeMode.dark));
+    await tester.pumpAndSettle();
+    expect(connections, 1);
+    expect(calls, isNot(contains('startVoice')));
+  });
 }

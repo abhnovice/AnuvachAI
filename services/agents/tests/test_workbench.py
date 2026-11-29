@@ -310,6 +310,8 @@ def test_live_opening_and_closing_cues_are_spoken_without_drafting(tmp_path, mon
             if request.content:
                 cue = request.content.parts[0].text
                 cues.append(cue)
+                if request.partial:
+                    continue
                 yield Event(author="agent", content=types.Content(parts=[
                     types.Part.from_bytes(data=b"\x00\x00", mime_type="audio/pcm;rate=24000"),
                 ]), turn_complete=True)
@@ -349,10 +351,25 @@ def test_live_opening_and_closing_cues_are_spoken_without_drafting(tmp_path, mon
             assert voice.receive_json()["type"] == "audio"
             assert voice.receive_json()["state"] == "listening"
             assert voice.receive()["type"] == "websocket.close"
-    assert len(cues) == 4
+        with client.websocket_connect("/api/live?language=hi&preview=1&ticket_draft=1") as voice:
+            assert voice.receive_json()["voice_context"] is True
+            voice.send_json({
+                "type": "restore",
+                "quiet": True,
+                "context": [{"speaker": "employee", "text": "A caller asked for a code."}],
+            })
+            voice.send_json({"type": "text", "text": "It happened this morning."})
+            assert voice.receive_json()["type"] == "audio"
+            assert voice.receive_json()["state"] == "listening"
+            voice.send_json({"type": "finish"})
+            assert voice.receive_json()["type"] == "audio"
+            assert voice.receive_json()["state"] == "closed_turn"
+    assert len(cues) == 7
+    assert cues[4].startswith("[App history]")
+    assert cues[5] == "It happened this morning."
     assert "A caller asked for a code." in cues[3]
     assert "सब ठीक है?" in cues[0]
-    assert "latest spoken language" in cues[1]
+    assert "latest language" in cues[1]
     assert store.list_confirmed_tickets() == []
 
 

@@ -87,7 +87,7 @@ void main() {
     await tester.pump();
     expect(find.text('Speaking'), findsOneWidget);
     await native('voicePcm', Uint8List(640));
-    expect(socket.sent.first, 'greet');
+    expect(socket.sent, hasLength(1));
     expect(socket.sent.last, hasLength(640));
     socket.emit({
       'type': 'transcript',
@@ -117,7 +117,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Still listening'), findsOneWidget);
     await native('voicePcm', Uint8List(640));
-    expect(socket.sent, hasLength(3));
+    expect(socket.sent, hasLength(2));
     final proposal = {
       'description': 'ஒருவர் ExampleApp குறியீட்டைக் கேட்டார்.',
       'app_name': 'ExampleApp',
@@ -149,7 +149,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('End voice'));
     await tester.pump();
-    expect(restarted.sent, ['greet', 'end']);
+    expect(restarted.sent, ['end']);
     restarted.emit({'type': 'state', 'state': 'listening'});
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Finishing the voice turn…'), findsOneWidget);

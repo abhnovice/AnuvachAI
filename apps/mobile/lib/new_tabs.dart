@@ -22,7 +22,9 @@ class CheckTab extends StatefulWidget {
     required this.reviewVoiceTicket,
     this.active = true,
     this.autoStartVoice = false,
+    this.claimWelcome,
     this.onMessagesChanged,
+    this.onTitle,
     this.restoreContext = false,
   });
 
@@ -31,8 +33,10 @@ class CheckTab extends StatefulWidget {
   final Api api;
   final bool active;
   final bool autoStartVoice;
+  final bool Function()? claimWelcome;
   final bool restoreContext;
   final Future<void> Function()? onMessagesChanged;
+  final ValueChanged<String>? onTitle;
   final String sessionId;
   final Future<void> Function(String) reviewStatement;
   final Future<void> Function(Json, String) reviewVoiceTicket;
@@ -49,7 +53,6 @@ class _CheckTabState extends State<CheckTab>
   final composerFocus = FocusNode();
   final controller = TextEditingController();
   final scroll = ScrollController();
-  bool busy = false;
   bool reviewing = false;
   String? error;
   String lastPreview = '';
@@ -76,52 +79,6 @@ class _CheckTabState extends State<CheckTab>
     });
   }
 
-  Future<void> send(String value) async {
-    final text = value.trim();
-    if (text.isEmpty || busy) return;
-    final messages = widget.messages;
-    final onChanged = widget.onMessagesChanged;
-    final history = reportingContext(messages);
-    final api = widget.api;
-    final body = {
-      'sessionId': widget.sessionId,
-      'language': widget.language,
-      'text': text,
-      if (widget.restoreContext) 'context': history,
-    };
-    setState(() {
-      messages.add({'speaker': 'employee', 'text': text});
-      busy = true;
-      error = null;
-      controller.clear();
-    });
-    scrollToLatest();
-    try {
-      await persist(onChanged);
-      final response = await api.reportingTurn(body);
-      messages.add({'speaker': 'agent', 'text': response['reply']});
-      await persist(onChanged);
-      if (mounted) {
-        setState(() {});
-        scrollToLatest();
-        final ticketDraft = response['ticketDraft'];
-        if (ticketDraft is Map<String, dynamic>) {
-          await widget.reviewVoiceTicket(ticketDraft, widget.language);
-        }
-      }
-    } catch (failure) {
-      if (mounted) {
-        setState(
-          () => error = failure is ApiRequestException
-              ? failure.message
-              : failure.toString(),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   Future<void> persist(Future<void> Function()? changed) async {
     try {
       await changed?.call();
@@ -143,10 +100,11 @@ class _CheckTabState extends State<CheckTab>
   }
 
   void addVoiceTurn(String role, String text) {
-    if (role != 'employee' && role != 'agent') return;
+    if (role == 'typed') controller.clear();
+    if (role != 'typed' && role != 'employee' && role != 'agent') return;
     setState(
       () => widget.messages.add({
-        'speaker': role,
+        'speaker': role == 'typed' ? 'employee' : role,
         'text': text,
         'captured': role == 'employee',
       }),
@@ -197,11 +155,13 @@ class _CheckTabState extends State<CheckTab>
       language: widget.language,
       enabled: widget.active && !reviewing,
       autoStart: widget.autoStartVoice,
+      claimWelcome: widget.claimWelcome,
       contextForVoice: widget.restoreContext
           ? () => reportingContext(widget.messages)
           : null,
       reviewTicket: widget.reviewVoiceTicket,
       onTurn: addVoiceTurn,
+      onTitle: widget.onTitle,
       conversation: buildConversation,
     );
   }
@@ -227,7 +187,11 @@ class _CheckTabState extends State<CheckTab>
     final motion = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 220);
-    final phase = busy && !voice.active ? VoicePhase.thinking : voice.phase;
+    final phase = voice.phase;
+    void send(String value) {
+      final text = value.trim();
+      if (text.isNotEmpty) voice.sendText?.call(text);
+    }
     final stateLabel = switch (phase) {
       VoicePhase.idle => strings.voiceReady,
       VoicePhase.connecting => strings.voiceConnecting,
@@ -387,6 +351,12 @@ class _CheckTabState extends State<CheckTab>
                           onPressed: voice.microphone,
                         ),
                         const SizedBox(width: 8),
+                        if (voice.end != null)
+                          IconButton(
+                            tooltip: strings.voiceEnd,
+                            onPressed: voice.end,
+                            icon: const Icon(Icons.stop_circle_outlined),
+                          ),
                         Expanded(
                           child: TextField(
                             controller: controller,
@@ -414,7 +384,7 @@ class _CheckTabState extends State<CheckTab>
                         ListenableBuilder(
                           listenable: controller,
                           builder: (context, _) => IconButton.filled(
-                            onPressed: busy || controller.text.trim().isEmpty
+                            onPressed: voice.sendText == null || controller.text.trim().isEmpty
                                 ? null
                                 : () => send(controller.text),
                             tooltip: strings.send,
@@ -767,7 +737,8 @@ class _AccessTabState extends State<AccessTab>
   @override
   bool get wantKeepAlive => true;
 
-  String? permissionFilter;
+  bool showLauncherApps = false;
+  bool showNonLauncherApps = false;
   String? briefing;
   bool briefingBusy = false;
 
@@ -871,7 +842,6 @@ class _AccessTabState extends State<AccessTab>
       );
     }
     final results = (apps ?? [])
-        .where((app) => permissionFilter == null || granted(app, permissionFilter!))
         .where(
           (a) => ('${a['name']} ${a['package']}').toLowerCase().contains(
             search.toLowerCase(),
@@ -919,26 +889,7 @@ class _AccessTabState extends State<AccessTab>
             ),
           ),
           const SizedBox(height: 14),
-          SurfaceCard(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              heading('Sensitive permissions'),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final entry in sensitive.entries)
-                    FilterChip(
-                      avatar: Icon(entry.value.$2, size: 18),
-                      label: Text('${entry.value.$1} · ${apps == null ? "—" : apps!.where((app) => granted(app, entry.key)).length}'),
-                      selected: permissionFilter == entry.key,
-                      onSelected: apps == null ? null : (selected) => setState(() {
-                        permissionFilter = selected ? entry.key : null;
-                      }),
-                    ),
-                ],
-              ),
-            ],
-          )),
+          if (apps case final inventory?) sensitiveOverview(inventory),
           const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: loading ? null : scan,
@@ -950,26 +901,156 @@ class _AccessTabState extends State<AccessTab>
           if (error != null)
             Text(error!, style: TextStyle(color: scheme.error)),
           if (apps != null) ...[
-            TextField(
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: AppLocalizations.of(context)!.search,
+            SurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  heading('Apps view'),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(strings.launcherApps),
+                    value: showLauncherApps,
+                    onChanged: (value) => setState(() => showLauncherApps = value),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(strings.nonLauncherApps),
+                    value: showNonLauncherApps,
+                    onChanged: (value) => setState(() => showNonLauncherApps = value),
+                  ),
+                ],
               ),
-              onChanged: (value) => setState(() => search = value),
             ),
-            const SizedBox(height: 12),
-            appGroup(
-              strings.launcherApps,
-              results.where((app) => app['launcherVisible'] == true),
-              strings,
-            ),
-            appGroup(
-              strings.nonLauncherApps,
-              results.where((app) => app['launcherVisible'] == false),
-              strings,
-            ),
+            if (showLauncherApps || showNonLauncherApps) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: search,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  labelText: strings.search,
+                ),
+                onChanged: (value) => setState(() => search = value),
+              ),
+              if (showLauncherApps)
+                appGroup(
+                  strings.launcherApps,
+                  results.where((app) => app['launcherVisible'] == true),
+                  strings,
+                ),
+              if (showNonLauncherApps)
+                appGroup(
+                  strings.nonLauncherApps,
+                  results.where((app) => app['launcherVisible'] == false),
+                  strings,
+                ),
+            ],
           ],
         ],
+      ),
+    );
+  }
+
+  Widget sensitiveOverview(List<Json> inventory) {
+    final entries = sensitive.entries.toList();
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading('Sensitive permissions'),
+          Text('${inventory.length} visible apps · tap to explore'),
+          for (var i = 0; i < entries.length; i += 2)
+            Row(
+              children: [
+                for (final entry in entries.skip(i).take(2))
+                  Expanded(child: permissionSummary(entry, inventory)),
+                if (i + 1 == entries.length) const Spacer(),
+              ],
+            ),
+          const Text('Counts show granted access.'),
+        ],
+      ),
+    );
+  }
+
+  Widget permissionSummary(
+    MapEntry<String, (String, IconData)> entry,
+    List<Json> inventory,
+  ) {
+    final requested = inventory.where((app) => (app['permissions'] as List)
+        .any((permission) => permission['name'] == 'android.permission.${entry.key}'));
+    final count = requested.where((app) => granted(app, entry.key)).length;
+    final label = entry.value.$1;
+    return ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(end: 8),
+      leading: Icon(entry.value.$2),
+      title: Text(label),
+      subtitle: Text(requested.isEmpty ? 'Not observed' : '$count apps'),
+      onTap: () => showApps(
+        label,
+        requested.toList(),
+        permission: entry.key,
+      ),
+    );
+  }
+
+  void showApps(String title, List<Json> entries, {String? permission}) {
+    const batchSize = 12;
+    var visibleCount = math.min(batchSize, entries.length);
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          final strings = AppLocalizations.of(context)!;
+          return Scaffold(
+            appBar: AppBar(title: Text(title)),
+            body: SafeArea(
+              child: entries.isEmpty
+                  ? Center(child: Text(strings.noMatchingApps))
+                  : StatefulBuilder(
+                      builder: (context, setListState) {
+                        final hasMore = visibleCount < entries.length;
+                        return ListView.builder(
+                          itemCount: visibleCount + (hasMore ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == visibleCount) {
+                              return TextButton(
+                                onPressed: () => setListState(() {
+                                  visibleCount = math.min(
+                                    visibleCount + batchSize,
+                                    entries.length,
+                                  );
+                                }),
+                                child: const Text('Show more apps'),
+                              );
+                            }
+
+                            final app = entries[index];
+                            if (permission != null) {
+                              final details = (app['permissions'] as List)
+                                  .firstWhere((item) =>
+                                      item['name'] == 'android.permission.$permission');
+                              final state = switch (details['granted']) {
+                                true => strings.granted,
+                                false => strings.notGranted,
+                                _ => strings.unknown,
+                              };
+                              return ListTile(
+                                title: Text(app['name'] as String),
+                                subtitle: Text('${app['package']} · $state'),
+                              );
+                            }
+                            return _InstalledAppTile(
+                              key: ValueKey(app['package']),
+                              app: app,
+                              features: features,
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -994,22 +1075,24 @@ class _AccessTabState extends State<AccessTab>
           if (categories.isEmpty) Text(strings.noMatchingApps),
           for (final category in ordered)
             Card(
-              child: ExpansionTile(
-                key: PageStorageKey((title, category)),
-                title: Text(category),
-                subtitle: Wrap(spacing: 5, children: [
-                  for (final app in categories[category]!.take(6))
-                    _AppPreview(key: ValueKey(app['package']), features: features, package: app['package'] as String),
-                ]),
-
-                children: [
-                  for (final app in categories[category]!)
-                    _InstalledAppTile(
-                      key: ValueKey(app['package']),
-                      app: app,
-                      features: features,
-                    ),
-                ],
+              child: ListTile(
+                key: ValueKey((title, category)),
+                title: Text('$category · ${categories[category]!.length}'),
+                subtitle: Wrap(
+                  spacing: 5,
+                  children: [
+                    for (final app in categories[category]!.take(5))
+                      _AppPreview(
+                        key: ValueKey(app['package']),
+                        features: features,
+                        package: app['package'] as String,
+                      ),
+                    if (categories[category]!.length > 5)
+                      Text('+${categories[category]!.length - 5}'),
+                  ],
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showApps(category, categories[category]!),
               ),
             ),
         ],

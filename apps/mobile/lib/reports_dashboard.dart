@@ -11,11 +11,13 @@ class ReportsDashboard extends StatelessWidget {
     required this.reports,
     required this.loading,
     required this.hasError,
+    required this.onStatusSelected,
   });
 
   final List<Json> reports;
   final bool loading;
   final bool hasError;
+  final ValueChanged<String> onStatusSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +45,8 @@ class ReportsDashboard extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final status in allStatuses)
-                Chip(
+                ActionChip(
+                  onPressed: () => onStatusSelected(status),
                   label: Text(
                     '${reportStatus(strings, status)} · '
                     '${reports.where((report) => report['status'] == status).length}',

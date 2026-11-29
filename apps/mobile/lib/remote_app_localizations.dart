@@ -414,8 +414,7 @@ class RemoteAppLocalizations extends AppLocalizations {
       values['accessBriefingUnavailable'] ?? base.accessBriefingUnavailable;
 
   @override
-  String get voiceStartupNotice =>
-      values['voiceStartupNotice'] ?? base.voiceStartupNotice;
+  String get voiceStartupNotice => base.voiceStartupNotice;
 
   @override
   String get chats => values['chats'] ?? base.chats;

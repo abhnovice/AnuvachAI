@@ -498,7 +498,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceStartupNotice =>
-      'Use synthetic details only. On Android, voice starts on opening if microphone access is already granted. Live voice sends microphone audio to the reporting assistant until you stop voice or leave Check.';
+      'Use synthetic details only. On Android, recording starts when you tap Start voice. Live voice sends microphone audio to the reporting assistant until you stop voice or leave Check.';
 
   @override
   String get chats => 'Chats';

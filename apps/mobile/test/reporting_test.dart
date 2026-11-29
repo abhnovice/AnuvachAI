@@ -1,3 +1,4 @@
+import 'voice_socket_fixture.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:anuvach_mobile/design.dart';
@@ -215,11 +216,10 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({'consent': true});
       final prefs = await SharedPreferences.getInstance();
+      final voice = VoiceSocketFixture();
       final api = Api(
+        voiceConnector: (_, _) async => voice,
         client: MockClient((request) async {
-          if (request.url.path.endsWith('/turns')) {
-            return http.Response('{"reply":"When did this happen?"}', 200);
-          }
           expect(request.method, 'GET');
           return http.Response('[]', 200);
         }),
@@ -244,6 +244,8 @@ void main() {
       await tester.enterText(find.byType(TextField), statement);
       await tester.pump();
       await tester.tap(find.byTooltip('Send'));
+      await tester.pump();
+      voice.emit({'type': 'state', 'state': 'listening'});
       await tester.pumpAndSettle();
 
       final navigation = find.byType(NavigationBar);
@@ -260,7 +262,7 @@ void main() {
       expect(tester.widget<NavigationBar>(navigation).selectedIndex, 1);
       expect(find.text('Reports overview'), findsOneWidget);
       expect(find.text('No reports yet'), findsNothing);
-      await tester.tap(find.text('Show reports'));
+      await tester.tap(find.widgetWithText(ActionChip, 'Submitted · 0'));
       await tester.pumpAndSettle();
       expect(find.text('No reports yet'), findsOneWidget);
       await tester.tap(find.text('Show reports'));

@@ -24,6 +24,8 @@ typedef VoiceView = ({
   VoicePhase phase,
   bool active,
   VoidCallback? microphone,
+  VoidCallback? end,
+  void Function(String)? sendText,
   String employeePreview,
   String assistantPreview,
   VoidCallback? reviewDraft,
@@ -40,17 +42,21 @@ class ReportVoice extends StatefulWidget {
     required this.reviewTicket,
     this.conversation,
     this.onTurn,
+    this.onTitle,
     this.autoStart = false,
+    this.claimWelcome,
     this.contextForVoice,
   });
   final Api api;
   final bool autoStart;
+  final bool Function()? claimWelcome;
   final List<Json> Function()? contextForVoice;
   final String language;
   final bool enabled;
   final Future<void> Function(Json, String) reviewTicket;
   final Widget Function(VoiceView voice)? conversation;
   final void Function(String role, String text)? onTurn;
+  final ValueChanged<String>? onTitle;
 
   @override
   State<ReportVoice> createState() => _ReportVoiceState();
@@ -79,6 +85,9 @@ class _ReportVoiceState extends State<ReportVoice>
   bool stopping = false;
   bool closed = false;
   bool startedMic = false;
+  bool welcomeOnly = false;
+  String? pendingText;
+  bool get ready => attempt != null && !starting && socket != null;
   bool preparingMic = false;
   bool finishAfterDrain = false;
   int? lastAudioMs;
@@ -101,34 +110,17 @@ class _ReportVoiceState extends State<ReportVoice>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.autoStart && canRecord) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => startIfPermitted());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.enabled && attempt == null &&
+            (widget.claimWelcome?.call() ?? true)) {
+          unawaited(start(welcome: true));
+        }
+      });
     }
   }
 
   bool get canRecord =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-
-  Future<void> startIfPermitted() async {
-    if (!mounted || !widget.enabled) return;
-    bool granted;
-    try {
-      granted = await channel.invokeMethod<bool>('hasVoicePermission') ?? false;
-    } on PlatformException {
-      return;
-    } on MissingPluginException {
-      return;
-    }
-    if (granted &&
-        mounted &&
-        widget.enabled &&
-        attempt == null &&
-        !stopping &&
-        (WidgetsBinding.instance.lifecycleState == null ||
-            WidgetsBinding.instance.lifecycleState ==
-                AppLifecycleState.resumed)) {
-      unawaited(start());
-    }
-  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -137,7 +129,27 @@ class _ReportVoiceState extends State<ReportVoice>
     }
   }
 
-  Future<void> start() async {
+  void sendText(String text) {
+    if (ready) {
+      submitText(text);
+    } else {
+      unawaited(start(text: text));
+    }
+  }
+
+  void submitText(String text) {
+    widget.onTurn?.call('typed', text);
+    socket?.add(jsonEncode({'text': text}));
+    deadline?.cancel();
+    deadline = Timer(const Duration(seconds: 30), () {
+      unawaited(stop('Voice reply timed out. Try sending another message.'));
+    });
+    setState(() => thinking = true);
+  }
+
+  Future<void> start({bool welcome = false, String? text}) async {
+    welcomeOnly = welcome;
+    pendingText = text;
     final current = Object();
     attempt = current;
     final language = widget.language;
@@ -204,8 +216,7 @@ class _ReportVoiceState extends State<ReportVoice>
     }
   }
 
-  Future<void> startMic(Object current) async {
-    deadline?.cancel();
+  void listenForPlayback(Object current) {
     channel.setMethodCallHandler((call) async {
       if (attempt != current) return;
       if (call.method == 'voicePcm' && !finishing) {
@@ -229,6 +240,9 @@ class _ReportVoiceState extends State<ReportVoice>
         );
       }
     });
+  }
+
+  Future<void> startMic(Object current) async {
     try {
       preparingMic = true;
       final ready = await channel.invokeMethod<bool>('startVoice', {
@@ -245,14 +259,6 @@ class _ReportVoiceState extends State<ReportVoice>
         return;
       }
       startedMic = true;
-      final history = supportsVoiceContext
-          ? widget.contextForVoice?.call()
-          : null;
-      if (history != null && history.isNotEmpty) {
-        socket?.add(jsonEncode({'context': history}));
-      } else if (supportsVoiceCues) {
-        socket?.add('greet');
-      }
       setState(() {
         starting = false;
         status = 'Listening';
@@ -284,9 +290,31 @@ class _ReportVoiceState extends State<ReportVoice>
       case 'state':
         switch (event['state']) {
           case 'ready':
-            if (!preparingMic && !startedMic) {
-              supportsVoiceCues = event['voice_cues'] == true;
-              supportsVoiceContext = event['voice_context'] == true;
+            if (!starting || preparingMic) return;
+            supportsVoiceCues = event['voice_cues'] == true;
+            supportsVoiceContext = event['voice_context'] == true;
+            listenForPlayback(current);
+            final text = pendingText;
+            pendingText = null;
+            if (welcomeOnly) {
+              if (supportsVoiceCues) {
+                socket?.add('greet');
+              } else {
+                unawaited(stop(''));
+              }
+              return;
+            }
+            final history = supportsVoiceContext
+                ? widget.contextForVoice?.call()
+                : null;
+            if (history != null && history.isNotEmpty) {
+              socket?.add(jsonEncode({'context': history, 'quiet': true}));
+            }
+            deadline?.cancel();
+            if (text != null) {
+              setState(() => starting = false);
+              submitText(text);
+            } else {
               unawaited(startMic(current));
             }
           case 'interrupted':
@@ -304,15 +332,20 @@ class _ReportVoiceState extends State<ReportVoice>
             });
           case 'listening':
           case 'closed_turn':
+            if (!finishing) deadline?.cancel();
             suppressReplyAudio = false;
             serverTurnComplete = true;
             lastAudioMs = null;
             setState(() => thinking = false);
-            if (finishing &&
-                (!supportsVoiceCues || event['state'] == 'closed_turn')) {
+            if (welcomeOnly || (finishing &&
+                (!supportsVoiceCues || event['state'] == 'closed_turn'))) {
               finishAfterDrain = true;
               if (!playing) scheduleFinish();
             }
+        }
+      case 'chat_title':
+        if (!welcomeOnly && !finishing) {
+          widget.onTitle?.call(event['title'] as String);
         }
       case 'ticket_draft':
         setState(() {
@@ -322,7 +355,7 @@ class _ReportVoiceState extends State<ReportVoice>
       case 'transcript':
         final text = event['text'] as String;
         final role = event['role'] as String;
-        if (event['partial'] != true && text.trim().isNotEmpty) {
+        if (!welcomeOnly && event['partial'] != true && text.trim().isNotEmpty) {
           widget.onTurn?.call(role, text.trim());
         }
         setState(() {
@@ -342,7 +375,7 @@ class _ReportVoiceState extends State<ReportVoice>
           }
         });
       case 'audio':
-        if (suppressReplyAudio) return;
+        if (!canRecord || suppressReplyAudio) return;
         serverTurnComplete = false;
         final mime = event['mime_type'] as String;
         if (!RegExp(
@@ -412,13 +445,14 @@ class _ReportVoiceState extends State<ReportVoice>
   }
 
   Future<void> finish() async {
+    deadline?.cancel();
     setState(() {
       finishing = true;
       status = 'Finishing the voice turn…';
     });
     final current = attempt;
     try {
-      await channel.invokeMethod<void>('stopMic');
+      if (startedMic) await channel.invokeMethod<void>('stopMic');
       if (attempt != current) return;
       socket?.add('end');
       deadline = Timer(const Duration(seconds: 15), () {
@@ -498,17 +532,16 @@ class _ReportVoiceState extends State<ReportVoice>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final controlsEnabled =
+        widget.enabled && !starting && !finishing && !stopping && !preparingMic;
     final VoidCallback? microphone =
-        !canRecord ||
-            !widget.enabled ||
-            starting ||
-            finishing ||
-            stopping ||
-            preparingMic
+        !canRecord || !controlsEnabled
         ? null
+        : startedMic
+        ? finish
         : attempt == null
-        ? start
-        : finish;
+        ? () => start()
+        : () => startMic(attempt!);
     final phase = finishing
         ? VoicePhase.ending
         : starting || preparingMic
@@ -517,15 +550,17 @@ class _ReportVoiceState extends State<ReportVoice>
         ? VoicePhase.speaking
         : thinking
         ? VoicePhase.thinking
-        : voiceError || !canRecord
+        : voiceError
         ? VoicePhase.error
-        : attempt != null
+        : startedMic
         ? VoicePhase.listening
         : VoicePhase.idle;
     if (widget.conversation case final conversation?) {
       return conversation((
         phase: phase,
-        active: attempt != null,
+        active: startedMic,
+        end: controlsEnabled && ready && !startedMic ? finish : null,
+        sendText: controlsEnabled && !thinking ? sendText : null,
         microphone: microphone,
         employeePreview: partial,
         assistantPreview: agentPartial,

@@ -1,4 +1,5 @@
 import 'voice_socket_fixture.dart';
+import 'package:anuvach_mobile/local_features.dart';
 import 'dart:convert';
 
 import 'package:anuvach_mobile/l10n/app_localizations.dart';
@@ -240,5 +241,120 @@ void main() {
     await tester.pumpAndSettle();
     expect(connections, 1);
     expect(calls, isNot(contains('startVoice')));
+  });
+  testWidgets(
+    'typed input uses live voice playback without opening microphone',
+    (tester) async {
+      final calls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(LocalFeatures.channel, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(LocalFeatures.channel, null),
+      );
+      final socket = VoiceSocketFixture(ready: false);
+      final messages = <Json>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CheckTab(
+              language: 'en',
+              messages: messages,
+              api: Api(voiceConnector: (_, _) async => socket),
+              sessionId: 'typed',
+              reviewVoiceTicket: (_, _) async {},
+              reviewStatement: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.enterText(
+        find.byType(TextField),
+        'A caller asked for my code',
+      );
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pump(const Duration(seconds: 15));
+      expect(socket.sent, isEmpty);
+      expect(find.text('A caller asked for my code'), findsOneWidget);
+      socket.emit({'type': 'state', 'state': 'ready', 'voice_cues': true});
+      await tester.pump();
+      expect(jsonDecode(socket.sent.single as String), {
+        'text': 'A caller asked for my code',
+      });
+      socket.emit({
+        'type': 'audio',
+        'mime_type': 'audio/pcm;rate=24000',
+        'data': base64Encode(Uint8List(4800)),
+      });
+      socket.emit({'type': 'state', 'state': 'listening'});
+      await tester.pump();
+      expect(calls, contains('playVoice'));
+      expect(calls, isNot(contains('startVoice')));
+      expect(messages.single['speaker'], 'employee');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
+
+  testWidgets('welcome leaves typed input available before greeting finishes', (
+    tester,
+  ) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      LocalFeatures.channel,
+      (_) async => null,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(LocalFeatures.channel, null),
+    );
+    final socket = VoiceSocketFixture();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CheckTab(
+            language: 'en',
+            messages: [],
+            autoStartVoice: true,
+            api: Api(voiceConnector: (_, _) async => socket),
+            sessionId: 'welcome-input',
+            reviewVoiceTicket: (_, _) async {},
+            reviewStatement: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(socket.sent, ['greet']);
+    await tester.enterText(
+      find.byType(TextField),
+      'Please help me check a call',
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump();
+    expect(jsonDecode(socket.sent.last as String), {
+      'text': 'Please help me check a call',
+    });
+    socket.emit({'type': 'state', 'state': 'listening'});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byType(TextField), 'It happened today');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump();
+    expect(jsonDecode(socket.sent.last as String), {
+      'text': 'It happened today',
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.content.pm.PackageManager
 import android.content.pm.PackageInfo
+import android.media.AudioDeviceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
@@ -42,6 +43,7 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
         .build()
     private var focusRequest: AudioFocusRequest? = null
     private var previousMode: Int? = null
+    private var previousSpeakerphone: Boolean? = null
     private var echoCanceler: AcousticEchoCanceler? = null
     private var trace = false
     private val playback = lazy {
@@ -73,8 +75,14 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
                     if (bytes == null || bytes.isEmpty() || bytes.size % 2 != 0) {
                         result.error("PLAYBACK_FAILED", "Invalid audio", null)
                     } else {
-                        playback.value.enqueue(bytes, trace)
-                        result.success(null)
+                        try {
+                            // Greetings and typed turns need audio focus even without a microphone.
+                            acquireFocus()
+                            playback.value.enqueue(bytes, trace)
+                            result.success(null)
+                        } catch (_: Exception) {
+                            result.error("PLAYBACK_FAILED", "Audio output unavailable", null)
+                        }
                     }
                 }
                 "releaseVoice" -> { stopVoiceSession(); result.success(null) }
@@ -278,6 +286,27 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
         check(grant == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
         previousMode = audioManager.mode
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        if (Build.VERSION.SDK_INT >= 31) {
+            val route = audioManager.communicationDevice
+            if (route == null || route.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE ||
+                route.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                audioManager.availableCommunicationDevices.firstOrNull {
+                    it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                }?.let { audioManager.setCommunicationDevice(it) }
+            }
+        } else {
+            val external = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
+                it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                it.type == AudioDeviceInfo.TYPE_USB_HEADSET
+            }
+            if (!external) {
+                previousSpeakerphone = audioManager.isSpeakerphoneOn
+                audioManager.isSpeakerphoneOn = true
+            }
+        }
     }
 
     fun stopPlayback() {
@@ -299,6 +328,11 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
     fun stopVoiceSession() {
         stopMic()
         stopPlayback()
+        if (previousMode != null && Build.VERSION.SDK_INT >= 31) {
+            audioManager.clearCommunicationDevice()
+        }
+        previousSpeakerphone?.let { audioManager.isSpeakerphoneOn = it }
+        previousSpeakerphone = null
         previousMode?.let { audioManager.mode = it }
         if (Build.VERSION.SDK_INT >= 26) {
             focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }

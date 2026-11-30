@@ -31,6 +31,7 @@ typedef VoiceView = ({
   VoidCallback? reviewDraft,
   bool hasDraft,
   bool permissionDenied,
+  String? error,
 });
 
 class ReportVoice extends StatefulWidget {
@@ -111,7 +112,9 @@ class _ReportVoiceState extends State<ReportVoice>
     WidgetsBinding.instance.addObserver(this);
     if (widget.autoStart && canRecord) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.enabled && attempt == null &&
+        if (mounted &&
+            widget.enabled &&
+            attempt == null &&
             (widget.claimWelcome?.call() ?? true)) {
           unawaited(start(welcome: true));
         }
@@ -130,6 +133,11 @@ class _ReportVoiceState extends State<ReportVoice>
   }
 
   void sendText(String text) {
+    if (text.trim().isEmpty || !widget.enabled || stopping || finishing) return;
+    // Typed input uses the same live audio session; it never opens the mic.
+    welcomeOnly = false;
+    finishAfterDrain = false;
+    finishDelay?.cancel();
     if (ready) {
       submitText(text);
     } else {
@@ -168,7 +176,7 @@ class _ReportVoiceState extends State<ReportVoice>
       thinking = voiceError = permissionDenied = false;
       supportsVoiceCues = false;
     });
-    deadline = Timer(const Duration(seconds: 12), () {
+    deadline = Timer(const Duration(seconds: 40), () {
       unawaited(stop('Voice connection timed out. Continue with text.'));
     });
     try {
@@ -243,6 +251,10 @@ class _ReportVoiceState extends State<ReportVoice>
   }
 
   Future<void> startMic(Object current) async {
+    welcomeOnly = false;
+    finishAfterDrain = false;
+    finishDelay?.cancel();
+    deadline?.cancel();
     try {
       preparingMic = true;
       final ready = await channel.invokeMethod<bool>('startVoice', {
@@ -285,7 +297,7 @@ class _ReportVoiceState extends State<ReportVoice>
         }
       case 'error':
         unawaited(
-          stop('Voice disconnected. Start again or continue with text.'),
+          stop('The voice service could not complete the reply. Please retry.'),
         );
       case 'state':
         switch (event['state']) {
@@ -294,11 +306,16 @@ class _ReportVoiceState extends State<ReportVoice>
             supportsVoiceCues = event['voice_cues'] == true;
             supportsVoiceContext = event['voice_context'] == true;
             listenForPlayback(current);
+            deadline?.cancel();
+            setState(() => starting = false);
             final text = pendingText;
             pendingText = null;
             if (welcomeOnly) {
               if (supportsVoiceCues) {
                 socket?.add('greet');
+                deadline = Timer(const Duration(seconds: 40), () {
+                  unawaited(stop('Voice reply timed out. Please retry.'));
+                });
               } else {
                 unawaited(stop(''));
               }
@@ -337,8 +354,11 @@ class _ReportVoiceState extends State<ReportVoice>
             serverTurnComplete = true;
             lastAudioMs = null;
             setState(() => thinking = false);
-            if (welcomeOnly || (finishing &&
-                (!supportsVoiceCues || event['state'] == 'closed_turn'))) {
+            if (welcomeOnly) {
+              welcomeOnly = false;
+            }
+            if (finishing &&
+                (!supportsVoiceCues || event['state'] == 'closed_turn')) {
               finishAfterDrain = true;
               if (!playing) scheduleFinish();
             }
@@ -355,7 +375,9 @@ class _ReportVoiceState extends State<ReportVoice>
       case 'transcript':
         final text = event['text'] as String;
         final role = event['role'] as String;
-        if (!welcomeOnly && event['partial'] != true && text.trim().isNotEmpty) {
+        if (!welcomeOnly &&
+            event['partial'] != true &&
+            text.trim().isNotEmpty) {
           widget.onTurn?.call(role, text.trim());
         }
         setState(() {
@@ -490,7 +512,8 @@ class _ReportVoiceState extends State<ReportVoice>
             message.contains('unavailable') ||
             message.contains('disconnected') ||
             message.contains('timed out') ||
-            message.contains('failed');
+            message.contains('failed') ||
+            message.contains('could not');
         thinking = false;
       });
     }
@@ -534,8 +557,7 @@ class _ReportVoiceState extends State<ReportVoice>
     super.build(context);
     final controlsEnabled =
         widget.enabled && !starting && !finishing && !stopping && !preparingMic;
-    final VoidCallback? microphone =
-        !canRecord || !controlsEnabled
+    final VoidCallback? microphone = !canRecord || !controlsEnabled
         ? null
         : startedMic
         ? finish
@@ -569,6 +591,7 @@ class _ReportVoiceState extends State<ReportVoice>
             : null,
         hasDraft: ticketDraft != null,
         permissionDenied: permissionDenied,
+        error: voiceError ? status : null,
       ));
     }
     final strings = AppLocalizations.of(context);

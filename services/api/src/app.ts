@@ -80,8 +80,36 @@ export async function buildApp(
         : "Storage or server error. Retry safely.",
     });
   });
-  function employeeView({ triage: _triage, ...report }: Report) {
+  function employeeView({
+    triage: _triage,
+    autoClosure: _autoClosure,
+    ...report
+  }: Report) {
     return report;
+  }
+
+  function automaticClosureReason(
+    report: Report,
+    triage: NonNullable<Report["triage"]>,
+  ) {
+    const proposal = triage.result?.proposal;
+    if (
+      report.status !== "submitted" ||
+      report.assignment ||
+      report.triage?.review ||
+      triage.result?.responder !== "Gemini responder" ||
+      !proposal?.severity_rubric ||
+      !proposal.severity_explanation ||
+      proposal.proposed_severity !== "low" ||
+      report.facts.reporting?.unknowns?.length ||
+      proposal.unknowns.length ||
+      proposal.recommended_next_questions.length
+    )
+      return undefined;
+    return report.facts.incidentType === "mistaken_report" &&
+      proposal.incident_type === "mistaken_report"
+      ? "Employee-reported mistake corroborated by grounded triage"
+      : "Grounded low severity with no outstanding risk or material unknowns";
   }
 
   async function processTriage(base: string) {
@@ -117,17 +145,35 @@ export async function buildApp(
       report.id,
       ({ report: current }) => {
         if (current.triage?.status !== "pending") return;
+        const reason =
+          current.version === report.version
+            ? automaticClosureReason(current, triage)
+            : undefined;
+        const at = now().toISOString();
         current.triage = triage;
         current.version++;
+        if (reason) {
+          current.status = "closed";
+          current.updatedAt = at;
+          current.autoClosure = { at, reason };
+        }
         return {
           actor: "local-agents",
-          action: "triage_" + triage.status,
-          at: now().toISOString(),
+          action: reason ? "automatic_closure" : "triage_" + triage.status,
+          at,
           data: {
             attempts,
             failure: triage.failure,
             taskId: triage.result?.taskId,
             responder: triage.result?.responder,
+            ...(reason
+              ? {
+                  status: "closed",
+                  reason,
+                  proposalId: triage.result?.proposal.proposal_id,
+                  source: triage.result?.proposal.severity_rubric?.citation,
+                }
+              : {}),
           },
         };
       },
@@ -206,31 +252,15 @@ export async function buildApp(
   }));
   function queueSeverity(report: Report) {
     const reviewed = report.triage?.review?.severity;
-    const proposed = report.triage?.result?.proposal.proposed_severity;
-    const description = report.facts.description;
-    const exposure =
-      /(?:stole|stolen|ਚੋਰੀ|चोरी).{0,35}(?:password|laptop|device|ਪਾਸਵਰਡ|ਲੈਪਟਾਪ)|(?:password|laptop|device|ਪਾਸਵਰਡ|ਲੈਪਟਾਪ).{0,35}(?:stole|stolen|ਚੋਰੀ|चोरी)/iu.test(
-        description,
-      );
-    const request = /\b(?:otp|password|pin|remote access|phishing)\b/iu.test(
-      description,
-    );
-    const category = ticketIncidentType(report);
-    const fallback =
-      exposure ||
-      request ||
-      !["other", "support_call", "mistaken_report"].includes(category)
-        ? ("moderate" as const)
-        : ["support_call", "mistaken_report"].includes(category)
-          ? ("low" as const)
-          : null;
-    return reviewed && reviewed !== "unassessed"
-      ? { severity: reviewed, source: "reviewed" as const }
-      : proposed && proposed !== "unassessed"
-        ? { severity: proposed, source: "suggested" as const }
-        : fallback
-          ? { severity: fallback, source: "suggested" as const }
-          : { severity: "unassessed" as const, source: null };
+    if (reviewed) return { severity: reviewed, source: "reviewed" as const };
+    const proposal = report.triage?.result?.proposal;
+    if (proposal?.severity_rubric && proposal.severity_explanation) {
+      return {
+        severity: proposal.proposed_severity,
+        source: "suggested" as const,
+      };
+    }
+    return { severity: "unassessed" as const, source: null };
   }
 
   function reportSummary(report: Report) {
@@ -464,6 +494,7 @@ export async function buildApp(
       .object({
         view: z.enum(["employee", "admin"]).default("employee"),
         translate: agentLanguage.optional(),
+        assess: z.literal("true").optional(),
       })
       .strict()
       .parse(req.query);
@@ -489,15 +520,30 @@ export async function buildApp(
         fail(503, "Description translation is unavailable");
       }
     }
-    return q.view === "admin"
-      ? {
-          ...report,
-          audit: await store.events(id),
-          incidentCategory: ticketIncidentType(report),
-          policyCitations: null,
-          aiSeverity: null,
-        }
-      : employeeView(report);
+    if (q.view !== "admin") return employeeView(report);
+    const stored = report.triage?.result?.proposal;
+    let assessment: Awaited<ReturnType<typeof analyze>> | undefined;
+    if (
+      q.assess &&
+      agentBase &&
+      process.env.RAG_ENABLED?.trim().toLowerCase() === "true" &&
+      report.triage?.status !== "pending" &&
+      (!stored?.root_cause || !stored?.severity_rubric)
+    ) {
+      try {
+        assessment = await analyze(agentBase, report);
+      } catch {
+        // A historical ticket remains viewable when the assessment is unavailable.
+      }
+    }
+    return {
+      ...report,
+      audit: await store.events(id),
+      incidentCategory: ticketIncidentType(report),
+      policyCitations: null,
+      aiSeverity: null,
+      ...(assessment ? { assessment } : {}),
+    };
   });
   for (const kind of [
     "status",
@@ -563,8 +609,11 @@ export async function buildApp(
             at: now().toISOString(),
           };
         }
-        if (kind === "status")
-          report.status = statusChange.parse(change).status;
+        if (kind === "status") {
+          const next = statusChange.parse(change).status;
+          if (next !== report.status) delete report.autoClosure;
+          report.status = next;
+        }
         if (kind === "assignment") {
           const c = assignmentChange.parse(change);
           report.assignment = { team: c.team, reviewer: c.reviewer };
@@ -572,8 +621,10 @@ export async function buildApp(
         if (
           kind === "escalations" &&
           escalationChange.parse(change).decision === "escalate"
-        )
+        ) {
+          delete report.autoClosure;
           report.status = "escalated";
+        }
         report.updatedAt = now().toISOString();
         report.version++;
         return {

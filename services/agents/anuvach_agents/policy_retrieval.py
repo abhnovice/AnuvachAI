@@ -171,6 +171,26 @@ class AlloyDBPolicyRetrieval:
         except Exception as error:
             raise PolicyUnavailable("Policy sources are temporarily unavailable.") from error
 
+    async def severity_rubric(self) -> PolicyPassage | None:
+        def lookup():
+            with self.settings.connect() as conn:
+                row = conn.execute(
+                    f"""
+                    SELECT {PASSAGE_FIELDS}, 1.0::float AS relevance
+                    {CORPUS}
+                    AND d.source_type = 'external_template' AND d.title = %s
+                    AND c.section_ref = %s
+                    ORDER BY c.chunk_id LIMIT 1
+                    """,
+                    ("incident-management.md", "2. Severity ladder"),
+                ).fetchone()
+            return passage_from_row(row) if row else None
+
+        try:
+            return await asyncio.to_thread(lookup)
+        except Exception as error:
+            raise PolicyUnavailable("The severity rubric is unavailable.") from error
+
     def _retrieve(self, question: str) -> list[PolicyPassage]:
         with self.settings.connect() as conn:
             try:

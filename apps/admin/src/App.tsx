@@ -5,7 +5,11 @@ import { AnalyticsOverview, type DashboardData } from "./AnalyticsOverview";
 import { Icon } from "./Icon";
 import { IncidentNotifications, WebsiteAssistant } from "./WorkspaceTools";
 import { incidentGroups } from "../../../services/api/src/incident-groups";
-import { TriageReview, type LocalTriage } from "./TriageReview";
+import {
+  GroundedAssessment,
+  TriageReview,
+  type LocalTriage,
+} from "./TriageReview";
 import { TicketJourney } from "./TicketJourney";
 import { ThemePicker } from "./ThemePicker";
 import { MaterialNavIcon } from "./MaterialNavIcon";
@@ -22,6 +26,8 @@ export type Report = {
   updatedAt: string;
   version: number;
   triage?: LocalTriage;
+  assessment?: Pick<LocalTriage, "result" | "evidence">;
+  autoClosure?: { at: string; reason: string };
   incidentCategory?: string;
   queueSeverity?: { severity: string; source: "reviewed" | "suggested" | null };
   facts: {
@@ -344,6 +350,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
               ? updated
               : current,
           );
+          if (updated.autoClosure) void load();
         }
       } catch {
         // The existing manual refresh remains available during a network failure.
@@ -366,7 +373,9 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     setNote("");
     setMessage("");
     try {
-      const r = await request<Report>("/reports/" + id + "?view=admin");
+      const r = await request<Report>(
+        "/reports/" + id + "?view=admin&assess=true",
+      );
       setDetail(r);
       setTeam(r.assignment?.team ?? "security");
       setReviewer(r.assignment?.reviewer ?? "");
@@ -768,7 +777,9 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                           </td>
                           <td>
                             <span className={"badge status-" + r.status}>
-                              {statusLabel(r.status)}
+                              {r.autoClosure
+                                ? "Automatically closed"
+                                : statusLabel(r.status)}
                             </span>
                           </td>
                           <td>
@@ -851,6 +862,16 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                     <br />
                     Updated {new Date(detail.updatedAt).toLocaleString()}
                   </small>
+                  {detail.autoClosure && (
+                    <p>
+                      <strong>Automatically closed.</strong>{" "}
+                      {detail.autoClosure.reason}
+                    </p>
+                  )}
+                  <GroundedAssessment
+                    triage={detail.triage}
+                    assessment={detail.assessment}
+                  />
                   <TicketJourney report={detail} />
                   <h3>
                     <Icon name="message" size={18} />
@@ -902,21 +923,13 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                     Client-reported observations do not establish remote access,
                     compromise, or permission use.
                   </p>
-                  <p>
-                    {t("policyCitations")} <strong>{t("notAvailable")}</strong>
-                    {!detail.triage && (
-                      <>
-                        <br />
-                        {t("severity")} <strong>{t("notAvailable")}</strong>
-                      </>
-                    )}
-                  </p>
                   <fieldset disabled={busy}>
                     <legend>{t("adminActions")}</legend>
                     {detail.triage && (
                       <TriageReview
                         key={`${detail.id}:${detail.version}`}
                         triage={detail.triage}
+                        automaticallyClosed={!!detail.autoClosure}
                         save={(review) => void mutate("triage-review", review)}
                       />
                     )}

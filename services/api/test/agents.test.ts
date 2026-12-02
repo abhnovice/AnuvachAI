@@ -297,3 +297,132 @@ test("all report languages preserve reviewed native-script descriptions", async 
     await app.close();
   }
 });
+
+test("only grounded low severity is automatically closed and audited", async () => {
+  const peer = createServer(async (request, response) => {
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    const { report_id, facts } = JSON.parse(body);
+    const incomplete = facts[0].text.includes("unverified");
+    const ungrounded = facts[0].text.includes("no rubric");
+    const reason = {
+      text: "The report describes the outcome.",
+      fact_ids: ["F001"],
+    };
+    response.setHeader("Content-Type", "application/json");
+    response.end(
+      JSON.stringify({
+        taskId: "grounded-task",
+        latencyMs: 5,
+        responder: "Gemini responder",
+        proposal: {
+          proposal_id: "grounded-" + report_id,
+          report_id,
+          report_revision: 1,
+          incident_type: "mistaken_report",
+          proposed_severity: "low",
+          proposed_team: "unknown",
+          reasons: [reason],
+          evidence_references: [
+            { fact_id: "F001", explains: "Reported outcome" },
+          ],
+          unknowns: incomplete ? ["Caller not verified"] : [],
+          recommended_next_questions: [],
+          human_review_required: true,
+          severity_explanation: reason,
+          severity_rubric: ungrounded
+            ? null
+            : {
+                citation:
+                  "incident-management.md — 2. Severity ladder (External policy template)",
+                source_url: "https://example.com/incident-management.md",
+              },
+          root_cause: { status: "hypothesis", explanation: reason },
+        },
+      }),
+    );
+  });
+  peer.listen(0, "127.0.0.1");
+  await once(peer, "listening");
+  const address = peer.address();
+  assert(address && typeof address === "object");
+  const app = await buildApp(
+    ":memory:",
+    undefined,
+    "http://127.0.0.1:" + address.port,
+  );
+  try {
+    const descriptions = [
+      "I confirmed this was my own test. No access was granted.",
+      "The person is still unverified.",
+      "My report is resolved but the tool has no rubric.",
+    ];
+    const tickets = [];
+    for (const [index, description] of descriptions.entries()) {
+      const created = await app.inject({
+        method: "POST",
+        url: "/api/v1/reports",
+        headers: { "idempotency-key": "grounded-fixture-" + index },
+        payload: {
+          employeeId: "demo-employee",
+          description,
+          language: "english",
+          incidentType: "mistaken_report",
+          confirmed: true,
+        },
+      });
+      assert.equal(created.statusCode, 201);
+      tickets.push(created.json().id);
+    }
+    async function detail(id: string) {
+      return (await app.inject("/api/v1/reports/" + id + "?view=admin")).json();
+    }
+    let reports = await Promise.all(tickets.map(detail));
+    for (
+      let index = 0;
+      index < 60 &&
+      reports.some((report) => report.triage?.status === "pending");
+      index++
+    ) {
+      await delay(100);
+      reports = await Promise.all(tickets.map(detail));
+    }
+    assert.deepEqual(
+      reports.map((report) => report.triage.status),
+      ["completed", "completed", "completed"],
+    );
+    assert.deepEqual(
+      reports.map((report) => report.status),
+      ["closed", "submitted", "submitted"],
+    );
+    const first = reports[0];
+    assert.match(first.autoClosure.reason, /mistake corroborated/);
+    assert.equal(
+      first.audit.filter(
+        (event: { action: string }) => event.action === "automatic_closure",
+      ).length,
+      1,
+    );
+    assert.equal(first.triage.result.proposal.root_cause.status, "hypothesis");
+    const dashboard = (await app.inject("/api/v1/dashboard")).json();
+    assert.equal(dashboard.metrics.automaticallyClosed, 1);
+    assert.equal(dashboard.metrics.closed, 1);
+    assert.equal(dashboard.metrics.closeSampleSize, 1);
+    const reopened = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/reports/" + first.id + "/status",
+      payload: { expectedVersion: first.version, status: "in_review" },
+    });
+    assert.equal(reopened.statusCode, 200);
+    const after = await detail(first.id);
+    assert.equal(after.status, "in_review");
+    assert.equal(after.autoClosure, undefined);
+    const refreshed = (await app.inject("/api/v1/dashboard")).json();
+    assert.equal(refreshed.metrics.automaticallyClosed, 0);
+    assert.equal(refreshed.metrics.closed, 0);
+  } finally {
+    await app.close();
+    peer.close();
+    await once(peer, "close");
+  }
+});

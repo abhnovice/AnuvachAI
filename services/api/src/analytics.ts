@@ -89,7 +89,10 @@ export function buildDashboard(
       if (at < Date.parse(report.createdAt)) continue;
       if (event.action !== "created" && firstAction === null) firstAction = at;
       let next: string | undefined;
-      if (event.action === "status" && typeof event.data.status === "string")
+      if (
+        ["status", "automatic_closure"].includes(event.action) &&
+        typeof event.data.status === "string"
+      )
         next = event.data.status;
       if (event.action === "escalations" && event.data.decision === "escalate")
         next = "escalated";
@@ -206,6 +209,7 @@ export function buildDashboard(
         : null,
       open: open.length,
       closed: closed.length,
+      automaticallyClosed: closed.filter((report) => report.autoClosure).length,
       closedSharePercent: cohort.length
         ? (closed.length / cohort.length) * 100
         : null,

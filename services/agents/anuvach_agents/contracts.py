@@ -122,6 +122,16 @@ class EvidenceReference(StrictModel):
     explains: str = Field(min_length=1, max_length=500)
 
 
+class CauseAssessment(StrictModel):
+    status: Literal["hypothesis", "undetermined"]
+    explanation: TriageReason
+
+
+class SeverityRubric(StrictModel):
+    citation: str
+    source_url: str | None = None
+
+
 class TriageProposal(StrictModel):
     proposal_id: str = Field(min_length=1)
     report_id: str = Field(min_length=1)
@@ -134,6 +144,9 @@ class TriageProposal(StrictModel):
     unknowns: list[str] = Field(default_factory=list)
     recommended_next_questions: list[str] = Field(default_factory=list)
     human_review_required: Literal[True] = True
+    severity_explanation: TriageReason | None = None
+    severity_rubric: SeverityRubric | None = None
+    root_cause: CauseAssessment | None = None
 
 
 class PolicyPassage(StrictModel):
@@ -198,6 +211,10 @@ def validate_proposal_for_report(
     known_fact_ids = {fact.fact_id for fact in report.facts}
     cited_ids = {fact_id for reason in proposal.reasons for fact_id in reason.fact_ids}
     cited_ids.update(reference.fact_id for reference in proposal.evidence_references)
+    if proposal.severity_explanation:
+        cited_ids.update(proposal.severity_explanation.fact_ids)
+    if proposal.root_cause:
+        cited_ids.update(proposal.root_cause.explanation.fact_ids)
     if not cited_ids or not cited_ids.issubset(known_fact_ids):
         raise ValueError("triage evidence must reference facts in the confirmed report")
     if proposal.proposed_severity == Severity.CRITICAL:

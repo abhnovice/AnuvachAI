@@ -91,6 +91,7 @@ export type Report = {
   assignment: { team: Role; reviewer: string } | null;
   version: number;
   triage?: Triage;
+  autoClosure?: { at: string; reason: string };
 };
 export function ticketIncidentType(report: Report) {
   return (

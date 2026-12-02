@@ -695,6 +695,11 @@ export function AnalyticsOverview({
                     : m!.closedSharePercent.toFixed(0) + "%"}
                 </em>
               </strong>
+              <div className="metric-context">
+                <small>
+                  {m!.automaticallyClosed ?? 0} automatically closed
+                </small>
+              </div>
             </button>
             <button
               type="button"

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { incidentCategories, useLocalization } from "./localization";
 
+type Explanation = { text: string; fact_ids: string[] };
+
 export type LocalTriage = {
   status: "pending" | "completed" | "human_review";
   failure?: "unavailable" | "invalid_analysis";
@@ -12,7 +14,13 @@ export type LocalTriage = {
       incident_type: string;
       proposed_severity: string;
       proposed_team: string;
-      reasons: { text: string; fact_ids: string[] }[];
+      reasons: Explanation[];
+      severity_explanation?: Explanation | null;
+      severity_rubric?: { citation: string; source_url?: string | null } | null;
+      root_cause?: {
+        status: "hypothesis" | "undetermined";
+        explanation: Explanation;
+      } | null;
       evidence_references: { fact_id: string; explains: string }[];
       unknowns: string[];
       recommended_next_questions: string[];
@@ -29,11 +37,85 @@ export type LocalTriage = {
 
 const label = (value: string) => value.replaceAll("_", " ");
 
+export function GroundedAssessment({
+  triage,
+  assessment,
+}: {
+  triage?: LocalTriage;
+  assessment?: Pick<LocalTriage, "result" | "evidence">;
+}) {
+  const displayed = assessment?.result?.proposal?.root_cause
+    ? assessment
+    : triage;
+  const proposal = displayed?.result?.proposal;
+  const rubric = proposal?.severity_rubric;
+  function explain(reason: Explanation) {
+    return (
+      <>
+        <p>{reason.text}</p>
+        <ul>
+          {reason.fact_ids.map((id) => (
+            <li key={id}>
+              <strong>{id}</strong>{" "}
+              {displayed?.evidence?.find((item) => item.fact_id === id)?.text}
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+  return (
+    <section aria-label="Incident assessment">
+      <h3>Severity explanation</h3>
+      {proposal?.severity_explanation ? (
+        <>
+          <p>Suggested severity: {label(proposal.proposed_severity)}</p>
+          {explain(proposal.severity_explanation)}
+        </>
+      ) : (
+        <p>Severity explanation is unavailable.</p>
+      )}
+      {rubric ? (
+        <p>
+          {rubric.source_url ? (
+            <a href={rubric.source_url} target="_blank" rel="noreferrer">
+              {rubric.citation}
+            </a>
+          ) : (
+            rubric.citation
+          )}
+        </p>
+      ) : (
+        <p>Severity rubric unavailable.</p>
+      )}
+      <h3>Root cause analysis</h3>
+      {proposal?.root_cause ? (
+        <>
+          <p>
+            {proposal.root_cause.status === "hypothesis"
+              ? "Working hypothesis"
+              : "Cause undetermined"}
+          </p>
+          {explain(proposal.root_cause.explanation)}
+        </>
+      ) : (
+        <p>
+          {triage?.status === "pending"
+            ? "Awaiting triage."
+            : "Root cause analysis is unavailable."}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function TriageReview({
   triage,
   save,
+  automaticallyClosed = false,
 }: {
   triage: LocalTriage;
+  automaticallyClosed?: boolean;
   save: (review: {
     proposalId: string;
     incidentType: string;
@@ -76,8 +158,10 @@ export function TriageReview({
         </p>
       )}
       <p>
-        Human review required. Suggested severity{" "}
-        {label(proposal.proposed_severity)}, team{" "}
+        {automaticallyClosed
+          ? "Automatically closed. You can still review this proposal."
+          : "Human review required."}{" "}
+        Suggested severity {label(proposal.proposed_severity)}, team{" "}
         {label(proposal.proposed_team)}, incident type{" "}
         {enumLabel(proposal.incident_type)}.
       </p>

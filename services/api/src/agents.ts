@@ -27,6 +27,17 @@ export const teams = [
   "data_protection",
 ] as const;
 
+const explanation = z.object({
+  text: id,
+  fact_ids: z.array(id).min(1),
+});
+const severityRubric = z.object({
+  citation: id,
+  source_url: z
+    .url({ protocol: /^https$/ })
+    .nullable()
+    .optional(),
+});
 const proposal = z.object({
   proposal_id: id,
   report_id: id,
@@ -39,6 +50,14 @@ const proposal = z.object({
   unknowns: z.array(z.string()),
   recommended_next_questions: z.array(z.string()),
   human_review_required: z.literal(true),
+  severity_explanation: explanation.nullish(),
+  severity_rubric: severityRubric.nullish(),
+  root_cause: z
+    .object({
+      status: z.enum(["hypothesis", "undetermined"]),
+      explanation,
+    })
+    .nullish(),
 });
 const result = z.object({
   proposal,
@@ -210,6 +229,8 @@ export async function analyze(base: string, report: Report) {
   const references = [
     ...output.reasons.flatMap((item) => item.fact_ids),
     ...output.evidence_references.map((item) => item.fact_id),
+    ...(output.severity_explanation?.fact_ids ?? []),
+    ...(output.root_cause?.explanation.fact_ids ?? []),
   ];
   if (
     output.report_id !== report.id ||

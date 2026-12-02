@@ -21,6 +21,8 @@ it("links a verified severity source and labels a fact-backed RCA as a hypothesi
         evidence_references: [],
         unknowns: [],
         recommended_next_questions: [],
+        policy_basis:
+          "Section 2, Severity ladder, is cited because it provides the criteria for prioritizing this reported code request. The employee describes possible social engineering, while successful access and resulting impact remain unconfirmed. The suggested moderate rating reflects that uncertainty and requires administrator review against the external policy template.",
         severity_explanation: evidence,
         analysis_version: 2,
         fact_summaries: [
@@ -54,6 +56,9 @@ it("links a verified severity source and labels a fact-backed RCA as a hypothesi
   expect(
     screen.getByRole("link", { name: /severity ladder/i }).getAttribute("href"),
   ).toBe("https://example.com/incident-management.md");
+  expect(
+    screen.getByText(/Section 2, Severity ladder, is cited because/),
+  ).toBeTruthy();
   expect(screen.getByText("Working hypothesis")).toBeTruthy();
   expect(screen.getByText("Possible support impersonation.")).toBeTruthy();
   expect(screen.getAllByText("A caller asked me to read a code.")).toHaveLength(

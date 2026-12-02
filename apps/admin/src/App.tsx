@@ -345,6 +345,85 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     setQueuePage(0);
     void load();
   }, [status, type, days]);
+  // Assess queue items independently of opening the report/RCA panel.
+  const queueAssessmentKey = JSON.stringify(
+    reports.map(({ id, version }) => [id, version]),
+  );
+  useEffect(() => {
+    let active = true;
+    const waiting = reports.filter((row) => !row.queueSeverity?.source);
+    const updateSeverity = (
+      id: string,
+      version: number,
+      queueSeverity: Report["queueSeverity"],
+    ) => {
+      if (!active) return;
+      setReports((rows) =>
+        rows.map((row) =>
+          row.id === id &&
+          row.version === version &&
+          row.queueSeverity?.source !== "reviewed"
+            ? { ...row, queueSeverity }
+            : row,
+        ),
+      );
+    };
+    for (const row of waiting) {
+      updateSeverity(row.id, row.version, {
+        severity: "loading",
+        source: null,
+      });
+    }
+    async function assessQueue() {
+      while (active && waiting.length) {
+        const row = waiting.shift()!;
+        try {
+          let updated: Report;
+          do {
+            updated = await request<Report>(
+              "/reports/" +
+                encodeURIComponent(row.id) +
+                "?view=admin&assess=true",
+            );
+            if (!active) return;
+            if (updated.triage?.status === "pending") {
+              await new Promise((resolve) => window.setTimeout(resolve, 3000));
+            }
+          } while (active && updated.triage?.status === "pending");
+          const proposal =
+            updated.assessment?.result?.proposal ??
+            updated.triage?.result?.proposal;
+          updateSeverity(
+            row.id,
+            row.version,
+            updated.reviewedSeverity || updated.triage?.review?.severity
+              ? {
+                  severity:
+                    updated.reviewedSeverity ??
+                    updated.triage!.review!.severity,
+                  source: "reviewed",
+                }
+              : proposal?.severity_explanation
+                ? { severity: proposal.proposed_severity, source: "suggested" }
+                : { severity: "unassessed", source: null },
+          );
+        } catch {
+          updateSeverity(row.id, row.version, {
+            severity: "unassessed",
+            source: null,
+          });
+        }
+      }
+    }
+    const concurrency = Math.min(3, waiting.length);
+    for (let worker = 0; worker < concurrency; worker++) {
+      void assessQueue();
+    }
+    return () => {
+      active = false;
+    };
+  }, [queueAssessmentKey]);
+
   const pendingTriageId =
     detail?.triage?.status === "pending" ? detail.id : undefined;
   useEffect(() => {
@@ -862,7 +941,12 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                             <span
                               className={`badge queue-severity severity-${severity?.severity ?? "unassessed"}`}
                             >
-                              {t(severityLabels[value] ?? "severityUnassessed")}
+                              {severity?.severity === "loading"
+                                ? "Loading…"
+                                : t(
+                                    severityLabels[value] ??
+                                      "severityUnassessed",
+                                  )}
                             </span>
                           </td>
                           <td>

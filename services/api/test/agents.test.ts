@@ -500,7 +500,13 @@ test("historical ticket detail loads independently of on-demand RCA", async () =
     const original = (await app.inject(path + "?view=admin")).json();
     assert.equal(original.assessment, undefined);
     assert.equal(peerCalls, 0);
-    const result = await app.inject(path + "?view=admin&assess=true");
+    const [result, concurrent] = await Promise.all([
+      app.inject(path + "?view=admin&assess=true"),
+      app.inject(path + "?view=admin&assess=true"),
+    ]);
+    assert.equal(concurrent.statusCode, 200);
+    await app.inject(path + "?view=admin&assess=true");
+    assert.equal(peerCalls, 1);
     assert.equal(result.statusCode, 200);
     const assessed = result.json();
     assert.equal(

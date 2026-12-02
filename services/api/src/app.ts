@@ -252,6 +252,27 @@ export async function buildApp(
     ok: true,
     mode: options.access ? "firebase-authenticated" : "synthetic-demo-no-auth",
   }));
+  // Share historical assessments between queue and detail requests. Versioned keys
+  // prevent reuse after an administrator changes the report; failures can retry.
+  const assessments = new Map<
+    string,
+    Promise<Awaited<ReturnType<typeof analyze>>>
+  >();
+  function historicalAssessment(report: Report) {
+    const key = `${report.id}:${report.version}`;
+    let pending = assessments.get(key);
+    if (!pending) {
+      pending = analyze(agentBase!, report).catch((error) => {
+        if (assessments.get(key) === pending) assessments.delete(key);
+        throw error;
+      });
+      assessments.set(key, pending);
+      if (assessments.size > 200)
+        assessments.delete(assessments.keys().next().value!);
+    }
+    return pending;
+  }
+
   function queueSeverity(report: Report) {
     const reviewed = report.reviewedSeverity ?? report.triage?.review?.severity;
     if (reviewed) return { severity: reviewed, source: "reviewed" as const };
@@ -564,7 +585,7 @@ export async function buildApp(
       (!stored?.root_cause || stored.analysis_version !== 2)
     ) {
       try {
-        assessment = await analyze(agentBase, report);
+        assessment = await historicalAssessment(report);
       } catch {
         // A historical ticket remains viewable when the assessment is unavailable.
       }

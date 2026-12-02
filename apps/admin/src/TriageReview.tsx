@@ -15,6 +15,7 @@ export type LocalTriage = {
       proposed_severity: string;
       proposed_team: string;
       reasons: Explanation[];
+      policy_basis?: string | null;
       severity_explanation?: Explanation | null;
       analysis_version?: 2 | null;
       fact_summaries?: { fact_id: string; explains: string }[];
@@ -57,6 +58,10 @@ export function GroundedAssessment({
     : triage;
   const proposal = displayed?.result?.proposal;
   const rubric = proposal?.severity_rubric;
+  const policyBasis = rubric
+    ? proposal?.policy_basis ||
+      `Policy reference: ${rubric.citation}. This section supplies the criteria for the suggested severity. ${proposal?.severity_explanation?.text ?? ""} It is cited to explain how the reported evidence informs prioritization. This external template supports a recommendation requiring human review.`
+    : undefined;
   const severityHeading = "Severity explanation";
   const causeHeading = "Root cause analysis";
   const severity = proposal?.severity_explanation
@@ -69,6 +74,7 @@ export function GroundedAssessment({
   const payload = JSON.stringify([
     ...new Set(
       [
+        policyBasis,
         severityHeading,
         causeHeading,
         severity,
@@ -154,15 +160,22 @@ export function GroundedAssessment({
         </p>
       )}
       {rubric ? (
-        <p>
-          {rubric.source_url ? (
-            <a href={rubric.source_url} target="_blank" rel="noreferrer">
-              {rubric.citation}
-            </a>
-          ) : (
-            rubric.citation
+        <div>
+          <p>
+            {rubric.source_url ? (
+              <a href={rubric.source_url} target="_blank" rel="noreferrer">
+                {rubric.citation}
+              </a>
+            ) : (
+              rubric.citation
+            )}
+          </p>
+          {policyBasis && (
+            <p className="muted">
+              <small>{display(policyBasis)}</small>
+            </p>
           )}
-        </p>
+        </div>
       ) : loading ? null : (
         <p>Severity rubric unavailable.</p>
       )}

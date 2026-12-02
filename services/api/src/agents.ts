@@ -50,6 +50,7 @@ const proposal = z.object({
   unknowns: z.array(z.string()),
   recommended_next_questions: z.array(z.string()),
   human_review_required: z.literal(true),
+  policy_basis: z.string().max(1200).nullish(),
   severity_explanation: explanation.nullish(),
   analysis_version: z.literal(2).nullish(),
   fact_summaries: z

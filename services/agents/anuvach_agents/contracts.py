@@ -144,6 +144,7 @@ class TriageProposal(StrictModel):
     unknowns: list[str] = Field(default_factory=list)
     recommended_next_questions: list[str] = Field(default_factory=list)
     human_review_required: Literal[True] = True
+    policy_basis: str | None = Field(default=None, max_length=1200)
     severity_explanation: TriageReason | None = None
     severity_rubric: SeverityRubric | None = None
     root_cause: CauseAssessment | None = None

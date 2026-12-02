@@ -324,8 +324,71 @@ it.each([true, false])(
           path.includes("/reports/ANV-legacy?") && !path.includes("translate="),
       );
     expect(detailCalls).toEqual([
+      "/api/v1/reports/ANV-legacy?view=admin&assess=true",
       "/api/v1/reports/ANV-legacy?view=admin",
       "/api/v1/reports/ANV-legacy?view=admin&assess=true",
     ]);
   },
 );
+
+it("loads suggested queue severity without opening RCA and preserves reviewed severity", async () => {
+  history.replaceState(null, "", "#reports");
+  const report = {
+    id: "ANV-auto-severity",
+    version: 1,
+    status: "submitted",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    assignment: null,
+    facts: {
+      description: "The employee reported a stolen password.",
+      incidentType: "other",
+      language: "english",
+      observations: [],
+    },
+    queueSeverity: { severity: "unassessed", source: null },
+  };
+  const reviewed = {
+    ...report,
+    id: "ANV-reviewed",
+    queueSeverity: { severity: "low", source: "reviewed" },
+  };
+  let resolveAssessment!: (value: unknown) => void;
+  const pending = new Promise((resolve) => {
+    resolveAssessment = resolve;
+  });
+  const fetchMock = vi.fn(async (path: string) => ({
+    ok: true,
+    json: async () =>
+      path.includes("assess=true")
+        ? pending
+        : path.includes("/dashboard")
+          ? buildDashboard([], [], new Date())
+          : [report, reviewed],
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  render(<App />);
+  await screen.findByRole("button", { name: report.id });
+  expect(await screen.findByText("Loading…")).toBeTruthy();
+  expect(screen.getByText("Low")).toBeTruthy();
+  expect(screen.queryByText("Severity explanation")).toBeNull();
+  resolveAssessment({
+    ...report,
+    assessment: {
+      result: {
+        proposal: {
+          proposed_severity: "high",
+          severity_explanation: {
+            text: "Reported credential compromise.",
+            fact_ids: ["F001"],
+          },
+        },
+      },
+    },
+  });
+  expect(await screen.findByText("High")).toBeTruthy();
+  expect(screen.getByText("Low")).toBeTruthy();
+  expect(
+    fetchMock.mock.calls.some(([path]) => path.includes("ANV-reviewed?")),
+  ).toBe(false);
+});

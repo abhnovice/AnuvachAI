@@ -64,7 +64,11 @@ async def prepare_triage_input(
                 "to low when there is no remaining material risk. Use moderate for "
                 "unresolved suspicious activity, plausible exposure, or a missing work device "
                 "when the report does not support a higher category. State the assumptions "
-                "that affect the rating.\n" + rubric.text,
+                "that affect the rating. In policy_basis, write about 50 words naming the "
+                "supplied policy section and explaining why its criteria apply to the reported "
+                "facts and suggested severity. Preserve uncertainty; do not invent policy rules. "
+                "This is an external reference, not employer-approved policy.\n"
+                + rubric.citation + "\n" + rubric.text,
             ]
         )
     return None
@@ -85,6 +89,8 @@ def attach_verified_rubric(callback_context: Context, llm_response: LlmResponse)
     proposal.severity_rubric = (
         SeverityRubric.model_validate(source) if source and proposal.severity_explanation else None
     )
+    if not proposal.severity_rubric:
+        proposal.policy_basis = None
     proposal.analysis_version = 2
     content.parts = [types.Part.from_text(text=proposal.model_dump_json())]
 

@@ -395,3 +395,101 @@ it("loads suggested queue severity without opening RCA and preserves reviewed se
     ),
   ).toBe(false);
 });
+
+it("confirms queue severity, focuses corrections, and retains saved reviews after reload", async () => {
+  history.replaceState(null, "", "#reports");
+  const reason = {
+    text: "Reported credential exposure requires review.",
+    fact_ids: ["F001"],
+  };
+  const makeReport = (id: string, severity: string) => ({
+    id,
+    status: "submitted",
+    version: 2,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    assignment: null,
+    facts: {
+      description: "The employee reported a stolen password.",
+      incidentType: "other",
+      language: "english",
+      observations: [],
+    },
+    queueSeverity: { severity, source: "suggested" },
+    reviewedSeverity: undefined as string | undefined,
+    assessment: {
+      result: {
+        proposal: {
+          proposal_id: id + "-proposal",
+          proposed_severity: severity,
+          severity_explanation: reason,
+          analysis_version: 2,
+          root_cause: { status: "undetermined", explanation: reason },
+        },
+      },
+    },
+  });
+  const reports = [
+    makeReport("ANV-confirm", "high"),
+    makeReport("ANV-correct", "moderate"),
+  ];
+  const saved: { id: string; severity: string }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string, options: RequestInit) => {
+      const report = reports.find((row) => path.includes(row.id));
+      if (path.endsWith("/severity-review")) {
+        const body = JSON.parse(options.body as string);
+        expect(body.expectedVersion).toBe(report!.version);
+        report!.reviewedSeverity = body.severity;
+        report!.version++;
+        report!.queueSeverity = { severity: body.severity, source: "reviewed" };
+        saved.push({ id: report!.id, severity: body.severity });
+      }
+      const result = path.includes("/dashboard")
+        ? buildDashboard([], [], new Date())
+        : path.includes("/notifications")
+          ? []
+          : (report ?? reports);
+      return { ok: true, json: async () => structuredClone(result) };
+    }),
+  );
+  const user = userEvent.setup();
+  const view = render(<App />);
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Confirm severity for ANV-confirm",
+    }),
+  );
+  await waitFor(() =>
+    expect(saved).toEqual([{ id: "ANV-confirm", severity: "high" }]),
+  );
+  expect(
+    screen.queryByRole("button", { name: "Confirm severity for ANV-confirm" }),
+  ).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Confirm severity for ANV-correct" }),
+  ).toBeTruthy();
+  await user.click(
+    screen.getByRole("button", { name: "Change severity for ANV-correct" }),
+  );
+  const detail = screen.getByRole("region", { name: "Report detail" });
+  const editor = await within(detail).findByLabelText("Reviewed severity");
+  await waitFor(() => expect(document.activeElement).toBe(editor));
+  await user.selectOptions(editor, "critical");
+  await user.click(
+    within(detail).getByRole("button", { name: "Save reviewed severity" }),
+  );
+  await waitFor(() =>
+    expect(saved.at(-1)).toEqual({ id: "ANV-correct", severity: "critical" }),
+  );
+  expect(await screen.findByText("Confirmed severity: critical")).toBeTruthy();
+  view.unmount();
+  render(<App />);
+  await screen.findByRole("button", { name: "ANV-correct" });
+  expect(screen.getByText("Critical")).toBeTruthy();
+  expect(screen.getByText("High")).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: /Confirm severity for/ }),
+  ).toBeNull();
+});

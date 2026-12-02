@@ -552,3 +552,52 @@ test("historical assessments and confirmed severity persist across restarts with
     else process.env.RAG_ENABLED = previousRag;
   }
 });
+
+test("missing assessment service is explicit and manual severity remains durable", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "anuvach-manual-severity-"));
+  const filename = join(directory, "api.sqlite");
+  let app = await buildApp(filename);
+  try {
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/reports",
+      headers: { "idempotency-key": "manual-severity" },
+      payload: {
+        employeeId: "demo-employee",
+        description: "An unexpected caller requested my password.",
+        incidentType: "voice_phishing",
+        language: "english",
+        confirmed: true,
+      },
+    });
+    const id = created.json().id;
+    const path = "/api/v1/reports/" + id;
+    const detail = (await app.inject(path + "?view=admin&assess=true")).json();
+    assert.equal(detail.assessmentFailure, "not_configured");
+    assert.equal(detail.assessment, undefined);
+    const saved = await app.inject({
+      method: "POST",
+      url: path + "/severity-review",
+      payload: { expectedVersion: detail.version, severity: "moderate" },
+    });
+    assert.equal(saved.statusCode, 200);
+    assert.deepEqual(saved.json().queueSeverity, {
+      severity: "moderate",
+      source: "reviewed",
+    });
+    const conflict = await app.inject({
+      method: "POST",
+      url: path + "/severity-review",
+      payload: { expectedVersion: detail.version, severity: "low" },
+    });
+    assert.equal(conflict.statusCode, 409);
+    await app.close();
+    app = await buildApp(filename);
+    const restored = (await app.inject(path + "?view=admin")).json();
+    assert.equal(restored.reviewedSeverity, "moderate");
+    assert.equal(restored.audit.at(-1).action, "severity-review");
+  } finally {
+    await app.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

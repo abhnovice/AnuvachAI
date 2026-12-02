@@ -490,15 +490,19 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
         const assessment = updated.assessment;
         const proposal = assessment?.result?.proposal;
         if (proposal?.severity_explanation) {
+          const reviewed =
+            updated.reviewedSeverity ?? updated.triage?.review?.severity;
           setReports((rows) =>
             rows.map((row) =>
               row.id === assessmentId &&
+              row.version <= updated.version &&
               row.queueSeverity?.source !== "reviewed"
                 ? {
                     ...row,
+                    ...updated,
                     queueSeverity: {
-                      severity: proposal.proposed_severity,
-                      source: "suggested",
+                      severity: reviewed ?? proposal.proposed_severity,
+                      source: reviewed ? "reviewed" : "suggested",
                     },
                   }
                 : row,

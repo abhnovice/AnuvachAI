@@ -364,7 +364,49 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     };
   }, [pendingTriageId, busy]);
 
+  const assessmentId =
+    detail &&
+    detail.triage?.status !== "pending" &&
+    (!detail.triage?.result?.proposal.root_cause ||
+      !detail.triage?.result?.proposal.severity_rubric)
+      ? detail.id
+      : undefined;
+  const assessmentVersion = detail?.version;
+  const [assessmentLoading, setAssessmentLoading] = useState(false);
+  useEffect(() => {
+    if (!assessmentId) {
+      setAssessmentLoading(false);
+      return;
+    }
+    let active = true;
+    setAssessmentLoading(true);
+    void request<Report>(
+      "/reports/" +
+        encodeURIComponent(assessmentId) +
+        "?view=admin&assess=true",
+    )
+      .then(({ assessment }) => {
+        if (!active || !assessment) return;
+        setDetail((current) =>
+          current?.id === assessmentId && current.version === assessmentVersion
+            ? { ...current, assessment }
+            : current,
+        );
+      })
+      .catch(() => {
+        // An older backend or unavailable analysis must leave the ticket usable.
+      })
+      .finally(() => {
+        if (active) setAssessmentLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [assessmentId, assessmentVersion]);
+  const detailRequestGeneration = useRef(0);
+
   async function open(id: string) {
+    const generation = ++detailRequestGeneration.current;
     setLoading(true);
     setError("");
     setDetail(null);
@@ -374,16 +416,19 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     setMessage("");
     try {
       const r = await request<Report>(
-        "/reports/" + id + "?view=admin&assess=true",
+        "/reports/" + encodeURIComponent(id) + "?view=admin",
       );
+      if (generation !== detailRequestGeneration.current) return;
       setDetail(r);
       setTeam(r.assignment?.team ?? "security");
       setReviewer(r.assignment?.reviewer ?? "");
       setNewStatus(r.status === "escalated" ? "in_review" : r.status);
     } catch (e) {
-      setError((e as Error).message);
+      if (generation === detailRequestGeneration.current) {
+        setError((e as Error).message);
+      }
     } finally {
-      setLoading(false);
+      if (generation === detailRequestGeneration.current) setLoading(false);
     }
   }
   useEffect(() => {
@@ -871,6 +916,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                   <GroundedAssessment
                     triage={detail.triage}
                     assessment={detail.assessment}
+                    loading={assessmentLoading}
                   />
                   <TicketJourney report={detail} />
                   <h3>

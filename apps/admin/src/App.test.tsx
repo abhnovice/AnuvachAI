@@ -246,3 +246,86 @@ it("filters the report queue to tickets in the selected dashboard week", async (
   );
   history.replaceState(null, "", "#reports");
 });
+
+it.each([true, false])(
+  "opens a historical ticket independently of RCA availability (%s)",
+  async (supportsAssessment) => {
+    history.replaceState(null, "", "#reports");
+    const report: Report = {
+      id: "ANV-legacy",
+      status: "closed",
+      version: 3,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      assignment: null,
+      facts: {
+        employeeId: "demo-employee",
+        confirmed: true,
+        description:
+          "The employee found the laptop after reporting it missing.",
+        incidentType: "other",
+        language: "english",
+        appName: "",
+        evidenceNotes: "",
+        observations: [],
+      },
+    };
+    const reason = {
+      text: "The report does not establish why the laptop went missing.",
+      fact_ids: ["F001"],
+    };
+    const assessment = {
+      evidence: [{ fact_id: "F001", text: report.facts.description }],
+      result: {
+        proposal: {
+          proposed_severity: "unassessed",
+          severity_explanation: reason,
+          root_cause: { status: "undetermined", explanation: reason },
+        },
+      },
+    };
+    const fetchMock = vi.fn(async (path: string) => {
+      if (path.endsWith("?view=admin&assess=true")) {
+        return supportsAssessment
+          ? { ok: true, json: async () => ({ ...report, assessment }) }
+          : {
+              ok: false,
+              status: 400,
+              json: async () => ({ error: "Invalid input" }),
+            };
+      }
+      return {
+        ok: true,
+        json: async () =>
+          path.includes("/dashboard")
+            ? buildDashboard([report], [], new Date())
+            : path.endsWith("?view=admin")
+              ? report
+              : [report],
+      };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "ANV-legacy" }));
+    expect(
+      await screen.findByText(
+        supportsAssessment
+          ? "Cause undetermined"
+          : "Root cause analysis is unavailable.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Report detail" })).toBeTruthy();
+    expect(screen.queryByText("Invalid input")).toBeNull();
+    const detailCalls = fetchMock.mock.calls
+      .map(([path]) => path)
+      .filter(
+        (path) =>
+          path.includes("/reports/ANV-legacy?") && !path.includes("translate="),
+      );
+    expect(detailCalls).toEqual([
+      "/api/v1/reports/ANV-legacy?view=admin",
+      "/api/v1/reports/ANV-legacy?view=admin&assess=true",
+    ]);
+  },
+);

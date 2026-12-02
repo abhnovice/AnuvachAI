@@ -40,8 +40,10 @@ const label = (value: string) => value.replaceAll("_", " ");
 export function GroundedAssessment({
   triage,
   assessment,
+  loading = false,
 }: {
   triage?: LocalTriage;
+  loading?: boolean;
   assessment?: Pick<LocalTriage, "result" | "evidence">;
 }) {
   const displayed = assessment?.result?.proposal?.root_cause
@@ -73,7 +75,11 @@ export function GroundedAssessment({
           {explain(proposal.severity_explanation)}
         </>
       ) : (
-        <p>Severity explanation is unavailable.</p>
+        <p>
+          {loading
+            ? "Loading severity explanation…"
+            : "Severity explanation is unavailable."}
+        </p>
       )}
       {rubric ? (
         <p>
@@ -85,7 +91,7 @@ export function GroundedAssessment({
             rubric.citation
           )}
         </p>
-      ) : (
+      ) : loading ? null : (
         <p>Severity rubric unavailable.</p>
       )}
       <h3>Root cause analysis</h3>
@@ -102,7 +108,9 @@ export function GroundedAssessment({
         <p>
           {triage?.status === "pending"
             ? "Awaiting triage."
-            : "Root cause analysis is unavailable."}
+            : loading
+              ? "Generating root cause analysis…"
+              : "Root cause analysis is unavailable."}
         </p>
       )}
     </section>

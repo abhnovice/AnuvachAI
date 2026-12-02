@@ -426,3 +426,100 @@ test("only grounded low severity is automatically closed and audited", async () 
     await once(peer, "close");
   }
 });
+
+test("historical ticket detail loads independently of on-demand RCA", async () => {
+  const previousRag = process.env.RAG_ENABLED;
+  process.env.RAG_ENABLED = "true";
+  const directory = await mkdtemp(join(tmpdir(), "anuvach-historical-"));
+  const filename = join(directory, "api.sqlite");
+  let peerCalls = 0;
+  const peer = createServer(async (request, response) => {
+    peerCalls++;
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    const { report_id } = JSON.parse(body);
+    const reason = {
+      text: "The report does not establish a cause.",
+      fact_ids: ["F001"],
+    };
+    response.setHeader("Content-Type", "application/json");
+    response.end(
+      JSON.stringify({
+        taskId: "historical-assessment",
+        responder: "Gemini responder",
+        latencyMs: 1,
+        proposal: {
+          proposal_id: "historical-" + report_id,
+          report_id,
+          report_revision: 1,
+          incident_type: "other",
+          proposed_severity: "unassessed",
+          proposed_team: "unknown",
+          reasons: [reason],
+          evidence_references: [
+            { fact_id: "F001", explains: "Original statement." },
+          ],
+          unknowns: ["Cause"],
+          recommended_next_questions: [],
+          human_review_required: true,
+          severity_explanation: reason,
+          root_cause: { status: "undetermined", explanation: reason },
+        },
+      }),
+    );
+  });
+  peer.listen(0, "127.0.0.1");
+  await once(peer, "listening");
+  const address = peer.address();
+  assert(address && typeof address === "object");
+  let app = await buildApp(filename);
+  try {
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/reports",
+      headers: { "idempotency-key": "historical-fixture" },
+      payload: {
+        employeeId: "demo-employee",
+        description: "My laptop went missing.",
+        incidentType: "other",
+        language: "english",
+        confirmed: true,
+        appName: "",
+        evidenceNotes: "",
+        observations: [],
+      },
+    });
+    assert.equal(created.statusCode, 201);
+    const path = "/api/v1/reports/" + created.json().id;
+    await app.close();
+    app = await buildApp(
+      filename,
+      undefined,
+      "http://127.0.0.1:" + address.port,
+    );
+    const original = (await app.inject(path + "?view=admin")).json();
+    assert.equal(original.assessment, undefined);
+    assert.equal(peerCalls, 0);
+    const result = await app.inject(path + "?view=admin&assess=true");
+    assert.equal(result.statusCode, 200);
+    const assessed = result.json();
+    assert.equal(
+      assessed.assessment.result.proposal.root_cause.status,
+      "undetermined",
+    );
+    assert.equal(
+      assessed.assessment.evidence[0].text,
+      "My laptop went missing.",
+    );
+    assert.equal(assessed.version, original.version);
+    assert.equal(assessed.status, original.status);
+    assert.deepEqual(assessed.audit, original.audit);
+  } finally {
+    await app.close();
+    peer.close();
+    await once(peer, "close");
+    await rm(directory, { recursive: true, force: true });
+    if (previousRag === undefined) delete process.env.RAG_ENABLED;
+    else process.env.RAG_ENABLED = previousRag;
+  }
+});

@@ -29,6 +29,7 @@ export type Report = {
   triage?: LocalTriage;
   reviewedSeverity?: string;
   assessment?: Pick<LocalTriage, "result" | "evidence">;
+  assessmentFailure?: "not_configured" | "unavailable" | "invalid_analysis";
   autoClosure?: { at: string; reason: string };
   incidentCategory?: string;
   queueSeverity?: { severity: string; source: "reviewed" | "suggested" | null };
@@ -219,6 +220,8 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     start: string;
     end: string;
   } | null>(null);
+  const [severitySaving, setSeveritySaving] = useState<string | null>(null);
+  const [severityEditorId, setSeverityEditorId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false),
     [team, setTeam] = useState("security"),
     [reviewer, setReviewer] = useState(""),
@@ -327,6 +330,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
           ? rows.filter((row) => row.status !== "closed")
           : rows,
       );
+      setQueueAssessmentEpoch((epoch) => epoch + 1);
       setOverview(metrics);
     } catch (e) {
       if (generation === requestGeneration.current) {
@@ -346,30 +350,35 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     void load();
   }, [status, type, days]);
   // Assess queue items independently of opening the report/RCA panel.
-  const queueAssessmentKey = JSON.stringify(
-    reports.map(({ id, version }) => [id, version]),
-  );
+  const [queueAssessmentEpoch, setQueueAssessmentEpoch] = useState(0);
+  const queueAssessmentKey = JSON.stringify(reports.map(({ id }) => id));
   useEffect(() => {
     let active = true;
     const waiting = reports.filter((row) => !row.queueSeverity?.source);
     const updateSeverity = (
       id: string,
-      version: number,
       queueSeverity: Report["queueSeverity"],
+      updated?: Report,
     ) => {
       if (!active) return;
       setReports((rows) =>
         rows.map((row) =>
           row.id === id &&
-          row.version === version &&
-          row.queueSeverity?.source !== "reviewed"
-            ? { ...row, queueSeverity }
+          row.queueSeverity?.source !== "reviewed" &&
+          (!updated || row.version <= updated.version)
+            ? { ...row, ...updated, queueSeverity }
             : row,
         ),
       );
+      if (updated)
+        setDetail((current) =>
+          current?.id === id && current.version <= updated.version
+            ? { ...current, ...updated }
+            : current,
+        );
     };
     for (const row of waiting) {
-      updateSeverity(row.id, row.version, {
+      updateSeverity(row.id, {
         severity: "loading",
         source: null,
       });
@@ -393,22 +402,19 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
           const proposal =
             updated.assessment?.result?.proposal ??
             updated.triage?.result?.proposal;
+          const reviewed =
+            updated.reviewedSeverity ?? updated.triage?.review?.severity;
           updateSeverity(
             row.id,
-            row.version,
-            updated.reviewedSeverity || updated.triage?.review?.severity
-              ? {
-                  severity:
-                    updated.reviewedSeverity ??
-                    updated.triage!.review!.severity,
-                  source: "reviewed",
-                }
+            reviewed
+              ? { severity: reviewed, source: "reviewed" }
               : proposal?.severity_explanation
                 ? { severity: proposal.proposed_severity, source: "suggested" }
                 : { severity: "unassessed", source: null },
+            updated,
           );
         } catch {
-          updateSeverity(row.id, row.version, {
+          updateSeverity(row.id, {
             severity: "unassessed",
             source: null,
           });
@@ -422,7 +428,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     return () => {
       active = false;
     };
-  }, [queueAssessmentKey]);
+  }, [queueAssessmentKey, queueAssessmentEpoch]);
 
   const pendingTriageId =
     detail?.triage?.status === "pending" ? detail.id : undefined;
@@ -459,6 +465,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
 
   const assessmentId =
     detail &&
+    !detail.assessment &&
     detail.triage?.status !== "pending" &&
     (!detail.triage?.result?.proposal.root_cause ||
       detail.triage?.result?.proposal.analysis_version !== 2)
@@ -478,9 +485,10 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
         encodeURIComponent(assessmentId) +
         "?view=admin&assess=true",
     )
-      .then(({ assessment }) => {
-        if (!active || !assessment) return;
-        const proposal = assessment.result?.proposal;
+      .then((updated) => {
+        if (!active) return;
+        const assessment = updated.assessment;
+        const proposal = assessment?.result?.proposal;
         if (proposal?.severity_explanation) {
           setReports((rows) =>
             rows.map((row) =>
@@ -499,7 +507,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
         }
         setDetail((current) =>
           current?.id === assessmentId && current.version === assessmentVersion
-            ? { ...current, assessment }
+            ? { ...current, ...updated }
             : current,
         );
       })
@@ -514,6 +522,99 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     };
   }, [assessmentId, assessmentVersion]);
   const detailRequestGeneration = useRef(0);
+
+  useEffect(() => {
+    if (!severityEditorId || detail?.id !== severityEditorId) return;
+    const editor = document.getElementById("severity-editor");
+    editor?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    editor?.focus();
+    setSeverityEditorId(null);
+  }, [severityEditorId, detail?.id]);
+
+  async function confirmSeverity(report: Report) {
+    const suggested =
+      report.queueSeverity?.severity ??
+      report.assessment?.result?.proposal.proposed_severity ??
+      report.triage?.result?.proposal.proposed_severity;
+    if (!suggested || ["loading", "unassessed"].includes(suggested)) return;
+    setSeveritySaving(report.id);
+    setError("");
+    try {
+      const updated = await request<Report>(
+        "/reports/" + encodeURIComponent(report.id) + "/severity-review",
+        "POST",
+        {
+          expectedVersion: report.version,
+          severity: suggested,
+        },
+      );
+      setReports((rows) =>
+        rows.map((row) =>
+          row.id === updated.id
+            ? {
+                ...row,
+                ...updated,
+                queueSeverity: { severity: suggested, source: "reviewed" },
+              }
+            : row,
+        ),
+      );
+      setDetail((current) =>
+        current?.id === updated.id ? { ...current, ...updated } : current,
+      );
+      setMessage("Severity confirmed and saved.");
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setSeveritySaving(null);
+    }
+  }
+
+  function severityActions(report: Report) {
+    const reviewed =
+      report.reviewedSeverity ??
+      report.triage?.review?.severity ??
+      (report.queueSeverity?.source === "reviewed"
+        ? report.queueSeverity.severity
+        : undefined);
+    if (reviewed)
+      return (
+        <small className="severity-confirmed">
+          <Icon name="check" size={14} /> Confirmed
+        </small>
+      );
+    const suggested =
+      report.queueSeverity?.severity ??
+      report.assessment?.result?.proposal.proposed_severity ??
+      report.triage?.result?.proposal.proposed_severity;
+    return (
+      <span className="severity-actions">
+        {suggested && !["loading", "unassessed"].includes(suggested) && (
+          <button
+            type="button"
+            aria-label={`Confirm severity for ${report.id}`}
+            title="Confirm and save severity"
+            disabled={busy || severitySaving !== null}
+            onClick={() => void confirmSeverity(report)}
+          >
+            <Icon name="check" size={15} />
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={`Change severity for ${report.id}`}
+          title="Assign a different severity"
+          disabled={busy || severitySaving !== null}
+          onClick={() => {
+            setSeverityEditorId(report.id);
+            if (detail?.id !== report.id) void open(report.id);
+          }}
+        >
+          <Icon name="close" size={15} />
+        </button>
+      </span>
+    );
+  }
 
   async function open(id: string) {
     const generation = ++detailRequestGeneration.current;
@@ -948,6 +1049,14 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                                       "severityUnassessed",
                                   )}
                             </span>
+                            {severityActions(r)}
+                            {r.assessmentFailure && (
+                              <small className="muted">
+                                {r.assessmentFailure === "not_configured"
+                                  ? "Analysis not configured"
+                                  : "Analysis unavailable"}
+                              </small>
+                            )}
                           </td>
                           <td>
                             {r.assignment?.team
@@ -1029,14 +1138,14 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                     </p>
                   )}
                   <GroundedAssessment
-                    triage={
-                      detail.triage?.status === "pending" ||
-                      detail.triage?.result?.proposal.analysis_version === 2
-                        ? detail.triage
-                        : undefined
-                    }
+                    triage={detail.triage}
                     assessment={detail.assessment}
                     loading={assessmentLoading}
+                    failure={detail.assessmentFailure}
+                    severityActions={severityActions(detail)}
+                    reviewedSeverity={
+                      detail.reviewedSeverity ?? detail.triage?.review?.severity
+                    }
                     language={locale}
                     translate={translateAssessment}
                   />
@@ -1093,18 +1202,21 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                   </p>
                   <fieldset disabled={busy}>
                     <legend>{t("adminActions")}</legend>
-                    {!detail.triage?.result?.proposal && (
+                    <div id="severity-review-section">
                       <SeverityReview
                         key={`${detail.id}:${detail.version}:${detail.assessment?.result?.proposal.proposed_severity ?? ""}`}
                         severity={
                           detail.reviewedSeverity ??
-                          detail.assessment?.result?.proposal.proposed_severity
+                          detail.triage?.review?.severity ??
+                          detail.assessment?.result?.proposal
+                            .proposed_severity ??
+                          detail.triage?.result?.proposal.proposed_severity
                         }
                         save={(severity) =>
                           void mutate("severity-review", { severity })
                         }
                       />
-                    )}
+                    </div>
                     {detail.triage && (
                       <TriageReview
                         key={`${detail.id}:${detail.version}:${detail.assessment?.result?.proposal.proposed_severity ?? ""}`}

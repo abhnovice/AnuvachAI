@@ -389,6 +389,9 @@ it("loads suggested queue severity without opening RCA and preserves reviewed se
   expect(await screen.findByText("High")).toBeTruthy();
   expect(screen.getByText("Low")).toBeTruthy();
   expect(
-    fetchMock.mock.calls.some(([path]) => path.includes("ANV-reviewed?")),
+    fetchMock.mock.calls.some(
+      ([path]) =>
+        path.includes("ANV-reviewed?") && path.includes("assess=true"),
+    ),
   ).toBe(false);
 });

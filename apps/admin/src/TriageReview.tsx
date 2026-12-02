@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { incidentCategories, useLocalization } from "./localization";
 
 type Explanation = { text: string; fact_ids: string[] };
@@ -46,14 +46,20 @@ export function GroundedAssessment({
   loading = false,
   language = "en",
   translate,
+  failure,
+  severityActions,
+  reviewedSeverity,
 }: {
   triage?: LocalTriage;
+  severityActions?: ReactNode;
+  reviewedSeverity?: string;
   loading?: boolean;
+  failure?: "not_configured" | "unavailable" | "invalid_analysis";
   language?: string;
   translate?: (language: string, texts: string[]) => Promise<string[]>;
   assessment?: Pick<LocalTriage, "result" | "evidence">;
 }) {
-  const displayed = assessment?.result?.proposal?.root_cause
+  const displayed = assessment?.result?.proposal?.severity_explanation
     ? assessment
     : triage;
   const proposal = displayed?.result?.proposal;
@@ -64,9 +70,11 @@ export function GroundedAssessment({
     : undefined;
   const severityHeading = "Severity explanation";
   const causeHeading = "Root cause analysis";
-  const severity = proposal?.severity_explanation
-    ? "Suggested severity: " + label(proposal.proposed_severity)
-    : "";
+  const severity = reviewedSeverity
+    ? "Confirmed severity: " + label(reviewedSeverity)
+    : proposal?.severity_explanation
+      ? "Suggested severity: " + label(proposal.proposed_severity)
+      : "";
   const cause =
     proposal?.root_cause?.status === "hypothesis"
       ? "Working hypothesis"
@@ -147,18 +155,32 @@ export function GroundedAssessment({
   return (
     <section aria-label="Incident assessment">
       <h3>{display(severityHeading)}</h3>
+      {reviewedSeverity && !proposal?.severity_explanation && (
+        <p>
+          {display(severity)} {severityActions}
+        </p>
+      )}
       {proposal?.severity_explanation ? (
         <>
-          <p>{display(severity)}</p>
+          <p>
+            {display(severity)} {severityActions}
+          </p>
           {explain(proposal.severity_explanation)}
         </>
       ) : (
         <p>
           {loading
             ? "Loading severity explanation…"
-            : "Severity explanation is unavailable."}
+            : triage?.status === "pending"
+              ? "Loading severity explanation…"
+              : failure === "not_configured"
+                ? "Severity analysis is not configured. Assign a reviewed severity below."
+                : failure === "invalid_analysis"
+                  ? "Severity analysis could not be validated. Assign a reviewed severity below."
+                  : "Severity analysis is temporarily unavailable. Retry or assign a reviewed severity below."}
         </p>
       )}
+      {!reviewedSeverity && !proposal?.severity_explanation && severityActions}
       {rubric ? (
         <div>
           <p>
@@ -380,6 +402,7 @@ export function SeverityReview({
       <label>
         Reviewed severity
         <select
+          id="severity-editor"
           value={value}
           onChange={(event) => setValue(event.target.value)}
         >

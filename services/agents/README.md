@@ -167,3 +167,19 @@ The container starts the proxy on `ALLOYDB_PORT` (default `5432`) using the
 Cloud Run service account. Give that account the AlloyDB Client and Service
 Usage Consumer roles for the AlloyDB project. Supply `ALLOYDB_PASSWORD` via
 Secret Manager along with the database name and user settings above.
+
+### Saved administrator severity
+
+The admin queue loads missing recommendations without requiring the RCA panel to
+be opened. The API stores successful historical assessments (including policy
+citations and explanations) with the report in SQLite or Firestore and records an
+`assessment_completed` audit event. Saved recommendations survive API restarts.
+The API needs `AGENTS_BASE_URL` to generate missing assessments; `RAG_ENABLED`
+is configured on the Python agent service and controls policy retrieval there.
+Missing configuration, agent outages, and invalid analysis are reported separately;
+no policy citation is invented when retrieval is unavailable.
+
+A tick beside an unconfirmed severity saves the recommendation as reviewed. A
+cross opens the report and focuses the severity editor; saving the replacement
+persists and audits it. Confirmed ratings take priority over AI recommendations.
+Concurrent edits use the report version and require refresh on conflict.

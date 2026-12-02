@@ -427,9 +427,9 @@ test("only grounded low severity is automatically closed and audited", async () 
   }
 });
 
-test("historical ticket detail loads independently of on-demand RCA", async () => {
+test("historical assessments and confirmed severity persist across restarts without API RAG configuration", async () => {
   const previousRag = process.env.RAG_ENABLED;
-  process.env.RAG_ENABLED = "true";
+  delete process.env.RAG_ENABLED;
   const directory = await mkdtemp(join(tmpdir(), "anuvach-historical-"));
   const filename = join(directory, "api.sqlite");
   let peerCalls = 0;
@@ -517,16 +517,27 @@ test("historical ticket detail loads independently of on-demand RCA", async () =
       assessed.assessment.evidence[0].text,
       "My laptop went missing.",
     );
-    assert.equal(assessed.version, original.version);
+    assert.equal(assessed.version, original.version + 1);
     assert.equal(assessed.status, original.status);
-    assert.deepEqual(assessed.audit, original.audit);
+    assert.equal(assessed.audit.at(-1).action, "assessment_completed");
+    await app.close();
+    app = await buildApp(filename);
+    const restored = (
+      await app.inject(path + "?view=admin&assess=true")
+    ).json();
+    assert.deepEqual(restored.assessment, assessed.assessment);
+    assert.equal(peerCalls, 1);
+    const employee = (await app.inject(path)).json();
+    assert.equal(employee.assessment, undefined);
     const reviewed = await app.inject({
       method: "POST",
       url: path + "/severity-review",
-      payload: { expectedVersion: original.version, severity: "high" },
+      payload: { expectedVersion: assessed.version, severity: "high" },
     });
     assert.equal(reviewed.statusCode, 200);
     assert.equal(reviewed.json().reviewedSeverity, "high");
+    await app.close();
+    app = await buildApp(filename);
     const queue = (await app.inject("/api/v1/reports")).json();
     assert.deepEqual(
       queue.find((row: { id: string }) => row.id === original.id).queueSeverity,

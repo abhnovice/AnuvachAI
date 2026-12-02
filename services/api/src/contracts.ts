@@ -91,6 +91,7 @@ export type Report = {
   assignment: { team: Role; reviewer: string } | null;
   version: number;
   triage?: Triage;
+  assessment?: Awaited<ReturnType<typeof import("./agents.js").analyze>>;
   autoClosure?: { at: string; reason: string };
   reviewedSeverity?: (typeof import("./agents.js").severities)[number];
 };

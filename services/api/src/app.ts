@@ -66,6 +66,7 @@ export async function buildApp(
     closing = true;
     clearInterval(timer);
     await worker;
+    await Promise.allSettled([...assessments.values()]);
     store.close();
   });
   app.setErrorHandler((error, _req, reply) => {
@@ -82,6 +83,7 @@ export async function buildApp(
   });
   function employeeView({
     triage: _triage,
+    assessment: _assessment,
     autoClosure: _autoClosure,
     reviewedSeverity: _reviewedSeverity,
     ...report
@@ -252,23 +254,31 @@ export async function buildApp(
     ok: true,
     mode: options.access ? "firebase-authenticated" : "synthetic-demo-no-auth",
   }));
-  // Share historical assessments between queue and detail requests. Versioned keys
-  // prevent reuse after an administrator changes the report; failures can retry.
-  const assessments = new Map<
-    string,
-    Promise<Awaited<ReturnType<typeof analyze>>>
-  >();
+  // Only in-flight requests are cached. Successful assessments live in the
+  // report store so recommendations survive reloads and API restarts.
+  const assessments = new Map<string, Promise<void>>();
   function historicalAssessment(report: Report) {
-    const key = `${report.id}:${report.version}`;
-    let pending = assessments.get(key);
+    let pending = assessments.get(report.id);
     if (!pending) {
-      pending = analyze(agentBase!, report).catch((error) => {
-        if (assessments.get(key) === pending) assessments.delete(key);
-        throw error;
+      pending = (async () => {
+        const assessment = await analyze(agentBase!, report);
+        if (!assessment.result.proposal.severity_explanation)
+          throw new AgentError(true);
+        await store.update(report.id, ({ report: current }) => {
+          if (current.assessment?.result.proposal.severity_explanation) return;
+          current.assessment = assessment;
+          current.version++;
+          return {
+            actor: "local-agents",
+            action: "assessment_completed",
+            at: now().toISOString(),
+            data: { proposalId: assessment.result.proposal.proposal_id },
+          };
+        });
+      })().finally(() => {
+        assessments.delete(report.id);
       });
-      assessments.set(key, pending);
-      if (assessments.size > 200)
-        assessments.delete(assessments.keys().next().value!);
+      assessments.set(report.id, pending);
     }
     return pending;
   }
@@ -276,7 +286,8 @@ export async function buildApp(
   function queueSeverity(report: Report) {
     const reviewed = report.reviewedSeverity ?? report.triage?.review?.severity;
     if (reviewed) return { severity: reviewed, source: "reviewed" as const };
-    const proposal = report.triage?.result?.proposal;
+    const proposal =
+      report.assessment?.result.proposal ?? report.triage?.result?.proposal;
     if (proposal?.severity_explanation) {
       return {
         severity: proposal.proposed_severity,
@@ -538,6 +549,7 @@ export async function buildApp(
               ...employeeView(report),
               incidentCategory: ticketIncidentType(report),
               queueSeverity: queueSeverity(report),
+              assessment: report.assessment,
             }
           : employeeView(report),
       );
@@ -552,7 +564,7 @@ export async function buildApp(
       })
       .strict()
       .parse(req.query);
-    const { report, owner } = await store.get(id);
+    let { report, owner } = await store.get(id);
     if (employeeUid(req) && employeeUid(req) !== owner)
       fail(404, "Report not found");
     if (q.translate) {
@@ -575,19 +587,33 @@ export async function buildApp(
       }
     }
     if (q.view !== "admin") return employeeView(report);
-    const stored = report.triage?.result?.proposal;
-    let assessment: Awaited<ReturnType<typeof analyze>> | undefined;
+    const stored =
+      report.assessment?.result.proposal ?? report.triage?.result?.proposal;
+    let assessmentFailure:
+      "not_configured" | "unavailable" | "invalid_analysis" | undefined;
     if (
       q.assess &&
-      agentBase &&
-      process.env.RAG_ENABLED?.trim().toLowerCase() === "true" &&
       report.triage?.status !== "pending" &&
-      (!stored?.root_cause || stored.analysis_version !== 2)
+      !report.assessment &&
+      (!stored?.severity_explanation ||
+        !stored.root_cause ||
+        stored.analysis_version !== 2)
     ) {
-      try {
-        assessment = await historicalAssessment(report);
-      } catch {
-        // A historical ticket remains viewable when the assessment is unavailable.
+      if (!agentBase) assessmentFailure = "not_configured";
+      else {
+        try {
+          await historicalAssessment(report);
+          report = (await store.get(id)).report;
+        } catch (error) {
+          assessmentFailure =
+            error instanceof AgentError && error.invalid
+              ? "invalid_analysis"
+              : "unavailable";
+          app.log.warn(
+            { reportId: id, failure: assessmentFailure },
+            "Assessment unavailable",
+          );
+        }
       }
     }
     return {
@@ -596,7 +622,8 @@ export async function buildApp(
       incidentCategory: ticketIncidentType(report),
       policyCitations: null,
       aiSeverity: null,
-      ...(assessment ? { assessment } : {}),
+      queueSeverity: queueSeverity(report),
+      ...(assessmentFailure ? { assessmentFailure } : {}),
     };
   });
   const triageReview = z
@@ -703,6 +730,7 @@ export async function buildApp(
         audit: await store.events(id),
         policyCitations: null,
         aiSeverity: null,
+        queueSeverity: queueSeverity(report),
       };
     };
     if (kind === "status" || kind === "assignment")

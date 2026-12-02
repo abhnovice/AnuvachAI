@@ -43,6 +43,7 @@ class ReportVoice extends StatefulWidget {
     required this.reviewTicket,
     this.conversation,
     this.onTurn,
+    this.onDeviceReview,
     this.onTitle,
     this.autoStart = false,
     this.claimWelcome,
@@ -58,6 +59,7 @@ class ReportVoice extends StatefulWidget {
   final Widget Function(VoiceView voice)? conversation;
   final void Function(String role, String text)? onTurn;
   final ValueChanged<String>? onTitle;
+  final Future<String> Function()? onDeviceReview;
 
   @override
   State<ReportVoice> createState() => _ReportVoiceState();
@@ -105,6 +107,56 @@ class _ReportVoiceState extends State<ReportVoice>
   bool supportsVoiceCues = false;
   bool supportsVoiceContext = false;
   bool permissionDenied = false;
+  bool typedDraftAllowed = false;
+  bool typedTurn = false;
+  bool checkingDevice = false;
+  bool micStoppedForGoodbye = false;
+
+  static final _ticketRequest = RegExp(
+    r'^\s*(?:(?:can|could|would) you |please |i (?:want|need) (?:you )?to )*(?:prepare|draft|create|raise|file|open|submit|log) (?:me |a |an |the |this )*(?:security |incident |support )*(?:ticket|report)\b',
+    caseSensitive: false,
+  );
+  static final _deviceRequest = RegExp(
+    r'^\s*(?:(?:can|could|would) you |please )*(?:check|review|scan|inspect|run|invoke|open) (?:my |the |android )*(?:accessibility|settings|security settings|device settings|device security|device)\b',
+    caseSensitive: false,
+  );
+  static final _goodbye = RegExp(
+    r"^\s*(?:i(?: am|'m) (?:all )?done|that(?: is|'s) all|nothing else|goodbye|bye|stop listening|end (?:the|this) (?:chat|call|session)|(?:thank you|thanks)[,.! ]+(?:goodbye|bye|that(?: is|'s) all))[.! ]*$",
+    caseSensitive: false,
+  );
+
+  Future<void> runDeviceReview({String? role, String? text}) async {
+    final review = widget.onDeviceReview;
+    if (review == null || checkingDevice) return;
+    setState(() => checkingDevice = true);
+    if (role != null && text != null) widget.onTurn?.call(role, text);
+    try {
+      await stop('');
+      if (!mounted || !widget.enabled) return;
+      final briefing = await review();
+      if (mounted) widget.onTurn?.call('local', briefing);
+    } finally {
+      if (mounted) setState(() => checkingDevice = false);
+    }
+  }
+
+  Future<void> stopCaptureForGoodbye() async {
+    if (!startedMic || finishing || micStoppedForGoodbye) return;
+    setState(() {
+      micStoppedForGoodbye = true;
+      finishing = true;
+      status = 'Finishing the voice turn…';
+    });
+    deadline?.cancel();
+    deadline = Timer(const Duration(seconds: 8), () {
+      unawaited(stop('Voice stopped.'));
+    });
+    try {
+      await channel.invokeMethod<void>('stopMic');
+    } catch (_) {
+      await stop('Voice stopped.');
+    }
+  }
 
   @override
   void initState() {
@@ -134,6 +186,10 @@ class _ReportVoiceState extends State<ReportVoice>
 
   void sendText(String text) {
     if (text.trim().isEmpty || !widget.enabled || stopping || finishing) return;
+    if (widget.onDeviceReview != null && _deviceRequest.hasMatch(text)) {
+      unawaited(runDeviceReview(role: 'typed', text: text));
+      return;
+    }
     // Typed input uses the same live audio session; it never opens the mic.
     welcomeOnly = false;
     finishAfterDrain = false;
@@ -146,6 +202,8 @@ class _ReportVoiceState extends State<ReportVoice>
   }
 
   void submitText(String text) {
+    typedTurn = true;
+    typedDraftAllowed = _ticketRequest.hasMatch(text);
     widget.onTurn?.call('typed', text);
     socket?.add(jsonEncode({'text': text}));
     deadline?.cancel();
@@ -153,6 +211,9 @@ class _ReportVoiceState extends State<ReportVoice>
       unawaited(stop('Voice reply timed out. Try sending another message.'));
     });
     setState(() => thinking = true);
+    if (_goodbye.hasMatch(text.replaceAll('’', "'"))) {
+      unawaited(stopCaptureForGoodbye());
+    }
   }
 
   Future<void> start({bool welcome = false, String? text}) async {
@@ -168,6 +229,7 @@ class _ReportVoiceState extends State<ReportVoice>
     maxArrivalGapMs = interruptions = 0;
     setState(() {
       starting = true;
+      typedTurn = typedDraftAllowed = micStoppedForGoodbye = false;
       finishing = false;
       output = agentPartial = partial = '';
       suppressReplyAudio = false;
@@ -347,6 +409,10 @@ class _ReportVoiceState extends State<ReportVoice>
               thinking = false;
               if (!finishing) status = 'Listening';
             });
+          case 'device_review':
+            unawaited(runDeviceReview());
+          case 'stop_capture':
+            unawaited(stopCaptureForGoodbye());
           case 'listening':
           case 'closed_turn':
             if (!finishing) deadline?.cancel();
@@ -358,7 +424,9 @@ class _ReportVoiceState extends State<ReportVoice>
               welcomeOnly = false;
             }
             if (finishing &&
-                (!supportsVoiceCues || event['state'] == 'closed_turn')) {
+                (micStoppedForGoodbye ||
+                    !supportsVoiceCues ||
+                    event['state'] == 'closed_turn')) {
               finishAfterDrain = true;
               if (!playing) scheduleFinish();
             }
@@ -368,6 +436,7 @@ class _ReportVoiceState extends State<ReportVoice>
           widget.onTitle?.call(event['title'] as String);
         }
       case 'ticket_draft':
+        if (finishing || (typedTurn && !typedDraftAllowed)) return;
         setState(() {
           ticketDraft = event['draft'] as Json;
           ticketLanguage = widget.language;
@@ -375,6 +444,18 @@ class _ReportVoiceState extends State<ReportVoice>
       case 'transcript':
         final text = event['text'] as String;
         final role = event['role'] as String;
+        if (role == 'employee' &&
+            event['partial'] != true &&
+            text.trim().isNotEmpty) {
+          typedTurn = false;
+          if (widget.onDeviceReview != null && _deviceRequest.hasMatch(text)) {
+            unawaited(runDeviceReview(role: role, text: text.trim()));
+            return;
+          }
+          if (_goodbye.hasMatch(text.trim().replaceAll('’', "'"))) {
+            unawaited(stopCaptureForGoodbye());
+          }
+        }
         if (!welcomeOnly &&
             event['partial'] != true &&
             text.trim().isNotEmpty) {
@@ -556,7 +637,12 @@ class _ReportVoiceState extends State<ReportVoice>
   Widget build(BuildContext context) {
     super.build(context);
     final controlsEnabled =
-        widget.enabled && !starting && !finishing && !stopping && !preparingMic;
+        widget.enabled &&
+        !starting &&
+        !finishing &&
+        !stopping &&
+        !preparingMic &&
+        !checkingDevice;
     final VoidCallback? microphone = !canRecord || !controlsEnabled
         ? null
         : startedMic
@@ -582,7 +668,9 @@ class _ReportVoiceState extends State<ReportVoice>
         phase: phase,
         active: startedMic,
         end: controlsEnabled && ready && !startedMic ? finish : null,
-        sendText: controlsEnabled && !thinking ? sendText : null,
+        sendText: controlsEnabled && !thinking && !checkingDevice
+            ? sendText
+            : null,
         microphone: microphone,
         employeePreview: partial,
         assistantPreview: agentPartial,

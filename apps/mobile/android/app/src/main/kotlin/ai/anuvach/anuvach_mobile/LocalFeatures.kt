@@ -2,6 +2,9 @@ package ai.anuvach.anuvach_mobile
 
 import android.Manifest
 import android.app.AlertDialog
+import android.app.KeyguardManager
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.view.accessibility.AccessibilityManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
@@ -99,6 +102,27 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
                 "appIcon" -> executor.execute {
                     val icon = appIcon(call.argument<String>("package"))
                     activity.runOnUiThread { result.success(icon) }
+                }
+                "securitySettings" -> {
+                    try {
+                        val keyguard = activity.getSystemService(KeyguardManager::class.java)
+                        val accessibility = activity.getSystemService(AccessibilityManager::class.java)
+                        val services = accessibility
+                            .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                            .map {
+                                mapOf(
+                                    "label" to it.resolveInfo.loadLabel(activity.packageManager).toString(),
+                                    "readsScreen" to (it.capabilities and
+                                        AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT != 0),
+                                    "performsGestures" to (it.capabilities and
+                                        AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0),
+                                )
+                            }
+                            .sortedBy { it["label"] as String }
+                        result.success(mapOf("screenLock" to keyguard.isDeviceSecure, "services" to services))
+                    } catch (_: Exception) {
+                        result.error("UNAVAILABLE", "Device settings unavailable", null)
+                    }
                 }
                 "openAccessibility" -> {
                     try {

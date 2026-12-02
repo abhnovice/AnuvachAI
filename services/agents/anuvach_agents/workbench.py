@@ -5,6 +5,7 @@ import base64
 import json
 import logging
 import os
+import re
 import struct
 import time
 import uuid
@@ -71,11 +72,36 @@ class SavedTurn(RequestModel):
 SavedContext = Annotated[list[SavedTurn], Field(max_length=12)]
 
 
+MEDIA_LIMIT = 8 * 1024 * 1024
+MEDIA_TYPES = Literal["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "application/pdf"]
+TICKET_REQUEST = re.compile(
+    r"^\s*(?:(?:can|could|would) you |please |i (?:want|need) (?:you )?to )*"
+    r"(?:prepare|draft|create|raise|file|open|submit|log) (?:me |a |an |the |this )*"
+    r"(?:security |incident |support )*(?:ticket|report)\b",
+    re.IGNORECASE,
+)
+
+
+class ChatAttachment(RequestModel):
+    mimeType: MEDIA_TYPES
+    data: str = Field(min_length=4, max_length=4 * ((MEDIA_LIMIT + 2) // 3))
+
+    def decode(self) -> bytes:
+        try:
+            data = base64.b64decode(self.data, validate=True)
+        except ValueError:
+            raise HTTPException(422, "Invalid attachment encoding") from None
+        if not data or len(data) > MEDIA_LIMIT:
+            raise HTTPException(422, "Invalid attachment size")
+        return data
+
+
 class LocalReportingTurn(RequestModel):
     sessionId: uuid.UUID
     language: Language
     text: str = Field(min_length=1, max_length=5000)
     context: SavedContext | None = None
+    attachment: ChatAttachment | None = None
 
 
 class AccessBriefingRequest(RequestModel):
@@ -253,6 +279,7 @@ def create_app(
         context: SavedContext | None = None,
         *,
         allow_ticket_draft: bool = False,
+        attachment: tuple[str, bytes] | None = None,
     ) -> tuple[str | None, list[str] | None, dict[str, object] | None]:
         model = os.getenv("REPORTING_TEXT_MODEL", REPORTING_TEXT_MODEL)
         started = time.perf_counter()
@@ -362,7 +389,9 @@ def create_app(
                     parts=[
                         types.Part.from_text(
                             text=f"Preferred language: {language.value}. Employee statement: {text}"
-                        )
+                        ),
+                        *([types.Part.from_bytes(data=attachment[1], mime_type=attachment[0])]
+                          if attachment else []),
                     ],
                 ),
             ):
@@ -517,12 +546,14 @@ def create_app(
 
     @app.post("/internal/reporting/turn")
     async def integrated_reporting(body: LocalReportingTurn) -> dict[str, object]:
+        attachment = (body.attachment.mimeType, body.attachment.decode()) if body.attachment else None
         reply, unknowns, ticket_draft = await reporting_reply(
             f"integration-{body.sessionId}",
             body.language,
             body.text,
-            body.context,
-            allow_ticket_draft=True,
+            body.context if not attachment else (body.context or []),
+            allow_ticket_draft=attachment is None and bool(TICKET_REQUEST.match(body.text)),
+            attachment=attachment,
         )
         if reply is None:
             raise HTTPException(503, "Reporting assistant unavailable")
@@ -554,9 +585,10 @@ def create_app(
                         system_instruction=(
                             f"Give a concise accessibility briefing in "
                             f"{LANGUAGE_NAMES[body.language]}. "
-                            "Explain these permission counts neutrally. They describe device access "
-                            "capabilities only and are not evidence of misuse or a security incident. "
-                            "Do not identify apps, infer intent, or ask for additional data."
+                            "Prioritize reviewing camera, microphone, location, contacts and SMS "
+                            "grants that the employee does not expect or need. Give one practical "
+                            "Android Settings action, and clearly explain that these counts describe "
+                            "capabilities, not use or misuse. Do not identify apps or infer compromise."
                         ),
                         http_options=types.HttpOptions(timeout=10000),
                     ),
@@ -996,11 +1028,23 @@ def create_app(
                 app.state.reporting_sessions["live_service"] = service
         voice_ticket_enabled = preview and websocket.query_params.get("ticket_draft") == "1"
 
+        typed_request: str | None = None
+
+        def request_device_review() -> dict:
+            """Ask the app to offer a consent prompt for a local device settings review."""
+            return {"ok": True}
+
+        def end_voice() -> dict:
+            """Close microphone capture when the current employee clearly signs off."""
+            return {"ok": True}
+
         def prepare_ticket(
             description: str, app_name: str, evidence_notes: str,
             incident_type: str, unknowns: list[str],
         ) -> dict:
             """Prepare an editable ticket draft when the employee explicitly asks for it."""
+            if typed_request is not None and not TICKET_REQUEST.match(typed_request):
+                return {"error": "The employee did not ask to draft a ticket."}
             try:
                 draft = VoiceTicketDraft(
                     description=description.strip(), app_name=app_name.strip(),
@@ -1021,6 +1065,8 @@ def create_app(
                 spoken_language=LANGUAGE_NAMES[language],
                 draft_tool=prepare_ticket if voice_ticket_enabled else None,
                 chat_title_tool=name_chat if voice_ticket_enabled else None,
+                end_voice_tool=end_voice if preview else None,
+                device_review_tool=request_device_review if voice_ticket_enabled else None,
                 policy_tool=search_policy,
             ),
             artifact_service=InMemoryArtifactService(),
@@ -1091,7 +1137,7 @@ def create_app(
             )
 
         async def send_events() -> None:
-            nonlocal first_audio, heard_employee, closing_spoke
+            nonlocal first_audio, heard_employee, closing_spoke, typed_request
             async for event in runner.run_live(
                 user_id=user_id,
                 session_id=session_id,
@@ -1146,6 +1192,8 @@ def create_app(
                         "type": "transcript", "role": role, "text": transcription.text,
                         "partial": not transcription.finished, "language": language,
                     }
+                    if role == "employee" and transcription.finished:
+                        typed_request = None
                     if not preview and role == "employee" and transcription.finished:
                         prior = store.read_draft(report_id)
                         draft = create_draft(DraftRequest(
@@ -1162,6 +1210,10 @@ def create_app(
                             "phase": "result", "channel": "voice", "report_id": report_id,
                             "status": result.get("status"),
                         })
+                    if response.name == "request_device_review" and response.response:
+                        await websocket.send_json({"type": "state", "state": "device_review"})
+                    if response.name == "end_voice" and response.response:
+                        await websocket.send_json({"type": "state", "state": "stop_capture"})
                     if voice_ticket_enabled:
                         if response.name == "prepare_ticket" and response.response and "draft" in response.response:
                             await websocket.send_json({
@@ -1179,7 +1231,7 @@ def create_app(
                     })
 
         async def receive_events() -> None:
-            nonlocal first_input, opening_audio_detected, opening_finished
+            nonlocal first_input, opening_audio_detected, opening_finished, typed_request
             while True:
                 message = await websocket.receive_json()
                 if message.get("type") == "audio":
@@ -1206,7 +1258,12 @@ def create_app(
                     if not isinstance(text, str) or not text.strip() or len(text) > 5000:
                         raise ValueError("Invalid typed statement")
                     opening_finished = True
-                    send_cue(text.strip())
+                    typed_request = text.strip()
+                    send_cue(
+                        "[App typed turn] Reply directly to the employee’s request. "
+                        "Do not prepare a ticket unless the employee explicitly requests it. "
+                        + typed_request
+                    )
                 elif message.get("type") == "restore" and preview and not opening_finished:
                     restored = TypeAdapter(SavedContext).validate_python(message.get("context"))
                     opening_finished = True

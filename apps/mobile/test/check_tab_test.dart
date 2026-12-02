@@ -10,6 +10,29 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Security briefing stays out of assistant context', (tester) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(LocalFeatures.channel, (call) async {
+      expect(call.method, 'securitySettings');
+      return {
+        'screenLock': false,
+        'services': [
+          {'label': 'Example service', 'readsScreen': true, 'performsGestures': false},
+        ],
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(LocalFeatures.channel, null));
+    final briefing = await LocalFeatures().securityBriefing();
+    expect(briefing, contains('Set a PIN'));
+    expect(briefing, contains('Example service: can read screen content'));
+    const question = {'speaker': 'employee', 'text': 'Check my settings'};
+    expect(
+      reportingContext([question, {'speaker': 'local', 'text': briefing}]),
+      [question],
+    );
+  });
+
   testWidgets(
     'Check sends a reporting turn and stages only an employee statement',
     (tester) async {
@@ -188,6 +211,16 @@ void main() {
     await tester.tap(find.text('Use in report'));
     await tester.pumpAndSettle();
     expect(used, ['A caller asked for a code.']);
+    connection.emit({
+      'type': 'transcript',
+      'role': 'employee',
+      'text': 'I am done.',
+      'partial': false,
+    });
+    await tester.pump();
+    expect(calls, contains('stopMic'));
+    connection.emit({'type': 'state', 'state': 'listening'});
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 100));
     expect(calls, containsAllInOrder(['startVoice', 'stopMic', 'clearVoice']));
@@ -287,6 +320,12 @@ void main() {
       expect(jsonDecode(socket.sent.single as String), {
         'text': 'A caller asked for my code',
       });
+      socket.emit({
+        'type': 'ticket_draft',
+        'draft': {'description': 'Unsolicited draft', 'incident_type': 'other'},
+      });
+      await tester.pump();
+      expect(find.text('Review ticket draft'), findsNothing);
       socket.emit({
         'type': 'audio',
         'mime_type': 'audio/pcm;rate=24000',

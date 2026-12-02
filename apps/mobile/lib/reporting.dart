@@ -7,15 +7,20 @@ import 'package:uuid/uuid.dart';
 
 typedef Json = Map<String, dynamic>;
 
-List<Json> reportingContext(List<Json> messages) => [
-  for (final turn in messages.skip(
-    messages.length > 12 ? messages.length - 12 : 0,
-  ))
-    {
-      'speaker': turn['speaker'],
-      'text': String.fromCharCodes((turn['text'] as String).runes.take(600)),
-    },
-];
+List<Json> reportingContext(List<Json> messages) {
+  final shareable = messages
+      .where((turn) => turn['speaker'] != 'local')
+      .toList();
+  return [
+    for (final turn in shareable.skip(
+      shareable.length > 12 ? shareable.length - 12 : 0,
+    ))
+      {
+        'speaker': turn['speaker'],
+        'text': String.fromCharCodes((turn['text'] as String).runes.take(600)),
+      },
+  ];
+}
 
 class ApiRequestException implements Exception {
   const ApiRequestException(this.status, this.message, this.details);

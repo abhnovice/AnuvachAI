@@ -263,7 +263,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         children: [
           for (final report in unread)
             ListTile(
-              title: Text(report['id'] as String),
+              title: Text(
+                (report['facts'] as Json?)?['description'] as String? ??
+                    AppLocalizations.of(sheet)!.notSupplied,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
               subtitle: statusPill(report['status'] as String),
               onTap: () async {
                 Navigator.pop(sheet);
@@ -531,7 +536,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 if (activeChat.deleted || activeChat.suggestedTitle != null) return;
                 setState(() => activeChat.suggestedTitle = title);
                 unawaited(savedChats.save().catchError((Object failure) {
-                  if (mounted) {
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(failure.toString())),
                     );

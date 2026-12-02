@@ -203,30 +203,34 @@ export async function buildApp(
 
   registerVoice(app, agentBase);
 
-  app.post("/api/v1/reporting/turns", async (req, reply) => {
-    const turn = reportingTurn.parse(req.body);
-    const uid = employeeUid(req);
-    if (uid) {
-      // Namespace client-supplied session IDs by authenticated employee.
-      const digest = createHash("sha256")
-        .update(JSON.stringify([uid, turn.sessionId]))
-        .digest("hex");
-      turn.sessionId = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
-    }
-    if (!agentBase)
-      return reply.code(503).send({
-        error: "Reporting assistant is unavailable. Continue with text.",
-      });
-    try {
-      return reportingResult.parse(
-        await agentPost(agentBase, "/internal/reporting/turn", turn, 35_000),
-      );
-    } catch {
-      return reply.code(503).send({
-        error: "Reporting assistant is unavailable. Continue with text.",
-      });
-    }
-  });
+  app.post(
+    "/api/v1/reporting/turns",
+    { bodyLimit: 12 * 1024 * 1024 },
+    async (req, reply) => {
+      const turn = reportingTurn.parse(req.body);
+      const uid = employeeUid(req);
+      if (uid) {
+        // Namespace client-supplied session IDs by authenticated employee.
+        const digest = createHash("sha256")
+          .update(JSON.stringify([uid, turn.sessionId]))
+          .digest("hex");
+        turn.sessionId = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
+      }
+      if (!agentBase)
+        return reply.code(503).send({
+          error: "Reporting assistant is unavailable. Continue with text.",
+        });
+      try {
+        return reportingResult.parse(
+          await agentPost(agentBase, "/internal/reporting/turn", turn, 35_000),
+        );
+      } catch {
+        return reply.code(503).send({
+          error: "Reporting assistant is unavailable. Continue with text.",
+        });
+      }
+    },
+  );
 
   app.post("/api/v1/reporting/access-briefing", async (req, reply) => {
     const body = accessBriefing.parse(req.body);

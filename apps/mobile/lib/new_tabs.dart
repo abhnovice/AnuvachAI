@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'report_voice.dart';
 import 'design.dart';
 import 'reporting.dart';
@@ -56,6 +58,96 @@ class _CheckTabState extends State<CheckTab>
   bool reviewing = false;
   String? error;
   String lastPreview = '';
+  PlatformFile? attachment;
+  bool attachmentSent = false;
+  bool pickingAttachment = false;
+  bool sendingAttachment = false;
+  static const maxAttachmentBytes = 8 * 1024 * 1024;
+  static const attachmentTypes = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'webp': 'image/webp',
+    'mp4': 'video/mp4',
+    'mov': 'video/quicktime',
+    'pdf': 'application/pdf',
+  };
+
+  Future<void> chooseAttachment() async {
+    setState(() => pickingAttachment = true);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: attachmentTypes.keys.toList(),
+        withData: false,
+      );
+      if (!mounted || result == null) return;
+      final file = result.files.single;
+      if (file.path == null ||
+          !attachmentTypes.containsKey(file.extension?.toLowerCase()) ||
+          file.size <= 0 ||
+          file.size > maxAttachmentBytes) {
+        setState(() => error = 'Choose an image, video, or PDF up to 8 MB.');
+        return;
+      }
+      setState(() {
+        attachment = file;
+        attachmentSent = false;
+        error = null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not open the selected file.');
+    } finally {
+      if (mounted) setState(() => pickingAttachment = false);
+    }
+  }
+
+  Future<void> sendAttachment(PlatformFile file, String text) async {
+    if (sendingAttachment) return;
+    setState(() {
+      sendingAttachment = true;
+      error = null;
+    });
+    try {
+      final source = await File(file.path!).open();
+      final List<int> bytes;
+      try {
+        bytes = await source.read(maxAttachmentBytes + 1);
+      } finally {
+        await source.close();
+      }
+      if (bytes.isEmpty || bytes.length > maxAttachmentBytes) {
+        throw const FormatException('Invalid attachment size');
+      }
+      if (!mounted || !widget.active) return;
+      final question = text.isEmpty
+          ? 'What should I notice in this attachment?'
+          : text;
+      final reply = await widget.api.reportingTurn({
+        'sessionId': widget.sessionId,
+        'language': widget.language,
+        'text': question,
+        if (widget.restoreContext) 'context': reportingContext(widget.messages),
+        'attachment': {
+          'mimeType': attachmentTypes[file.extension!.toLowerCase()],
+          'data': base64Encode(bytes),
+        },
+      });
+      if (!mounted) return;
+      addVoiceTurn(
+        'typed',
+        attachmentSent ? question : '$question\nAttachment: ${file.name}',
+      );
+      setState(() => attachmentSent = true);
+      addVoiceTurn('agent', reply['reply'] as String);
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Could not send the attachment. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => sendingAttachment = false);
+    }
+  }
 
   @override
   void initState() {
@@ -101,7 +193,7 @@ class _CheckTabState extends State<CheckTab>
 
   void addVoiceTurn(String role, String text) {
     if (role == 'typed') controller.clear();
-    if (role != 'typed' && role != 'employee' && role != 'agent') return;
+    if (!['typed', 'employee', 'agent', 'local'].contains(role)) return;
     setState(
       () => widget.messages.add({
         'speaker': role == 'typed' ? 'employee' : role,
@@ -111,6 +203,38 @@ class _CheckTabState extends State<CheckTab>
     );
     unawaited(persist(widget.onMessagesChanged));
     scrollToLatest();
+  }
+
+  Future<String> reviewDeviceSettings() async {
+    if (!Platform.isAndroid) {
+      return 'Device settings review is available on Android.';
+    }
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Review device settings?'),
+        content: const Text(
+          'Anuvach will check your screen lock and enabled accessibility services. '
+          'The results stay on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(AppLocalizations.of(context)!.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Review settings'),
+          ),
+        ],
+      ),
+    );
+    if (approved != true) return 'Device settings review canceled.';
+    try {
+      return await LocalFeatures().securityBriefing();
+    } catch (_) {
+      return 'Device settings are unavailable. Review them in Android Settings.';
+    }
   }
 
   Future<void> correct(Json turn) async {
@@ -153,7 +277,7 @@ class _CheckTabState extends State<CheckTab>
     return ReportVoice(
       api: widget.api,
       language: widget.language,
-      enabled: widget.active && !reviewing,
+      enabled: widget.active && !reviewing && !sendingAttachment,
       autoStart: widget.autoStartVoice,
       claimWelcome: widget.claimWelcome,
       contextForVoice: widget.restoreContext
@@ -161,6 +285,7 @@ class _CheckTabState extends State<CheckTab>
           : null,
       reviewTicket: widget.reviewVoiceTicket,
       onTurn: addVoiceTurn,
+      onDeviceReview: reviewDeviceSettings,
       onTitle: widget.onTitle,
       conversation: buildConversation,
     );
@@ -184,10 +309,6 @@ class _CheckTabState extends State<CheckTab>
           (turn['text'] as String).trim().isNotEmpty,
     );
     final latestStatement = statements.lastOrNull;
-    final typedStatements = statements
-        .where((turn) => turn['captured'] != true)
-        .map((turn) => turn['text'] as String)
-        .toSet();
     final empty = widget.messages.isEmpty && preview.isEmpty && !voice.hasDraft;
     final showWelcome =
         voice.employeePreview.isEmpty &&
@@ -200,7 +321,14 @@ class _CheckTabState extends State<CheckTab>
     final phase = voice.phase;
     void send(String value) {
       final text = value.trim();
-      if (text.isNotEmpty) voice.sendText?.call(text);
+      if (sendingAttachment || pickingAttachment) return;
+      if (attachment case final file?) {
+        if (!attachmentSent || text.isNotEmpty) {
+          unawaited(sendAttachment(file, text));
+        }
+      } else if (text.isNotEmpty) {
+        voice.sendText?.call(text);
+      }
     }
 
     final stateLabel = switch (phase) {
@@ -242,7 +370,7 @@ class _CheckTabState extends State<CheckTab>
                         key: ObjectKey(turn),
                         duration: motion,
                         child: _ConversationBubble(
-                          speaker: turn['speaker'] == 'agent'
+                          speaker: turn['speaker'] != 'employee'
                               ? strings.voiceAssistant
                               : strings.voiceYou,
                           text: turn['text'] as String,
@@ -294,15 +422,11 @@ class _CheckTabState extends State<CheckTab>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (voice.hasDraft || typedStatements.isNotEmpty)
+                    if (voice.hasDraft)
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: OutlinedButton.icon(
-                          onPressed: voice.hasDraft
-                              ? voice.reviewDraft
-                              : reviewing
-                              ? null
-                              : () => review(typedStatements.join('\n')),
+                          onPressed: voice.reviewDraft,
                           icon: const Icon(Icons.edit_note_rounded, size: 20),
                           label: Text(strings.voiceDraft),
                         ),
@@ -350,6 +474,25 @@ class _CheckTabState extends State<CheckTab>
                         ),
                       ),
                     const SizedBox(height: 8),
+                    if (attachment case final file?)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: InputChip(
+                          avatar: const Icon(Icons.attach_file, size: 18),
+                          tooltip: attachmentSent
+                              ? 'Included in follow-up text messages'
+                              : 'Included when you send this message',
+                          label: Text(
+                            file.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onDeleted: sendingAttachment
+                              ? null
+                              : () => setState(() => attachment = null),
+                        ),
+                      ),
+                    if (sendingAttachment)
+                      const LinearProgressIndicator(minHeight: 2),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -372,6 +515,7 @@ class _CheckTabState extends State<CheckTab>
                           child: TextField(
                             controller: controller,
                             focusNode: composerFocus,
+                            readOnly: sendingAttachment,
                             maxLength: 5000,
                             minLines: 1,
                             maxLines: 3,
@@ -391,11 +535,28 @@ class _CheckTabState extends State<CheckTab>
                             onSubmitted: send,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Attach a file',
+                          onPressed:
+                              pickingAttachment ||
+                                  sendingAttachment ||
+                                  voice.phase == VoicePhase.connecting ||
+                                  voice.phase == VoicePhase.thinking
+                              ? null
+                              : chooseAttachment,
+                          icon: const Icon(Icons.attach_file_rounded),
+                        ),
                         ListenableBuilder(
                           listenable: controller,
                           builder: (context, _) => IconButton.filled(
-                            onPressed: voice.sendText == null || controller.text.trim().isEmpty
+                            onPressed:
+                                sendingAttachment ||
+                                    pickingAttachment ||
+                                    (attachment == null
+                                        ? voice.sendText == null ||
+                                            controller.text.trim().isEmpty
+                                        : attachmentSent &&
+                                            controller.text.trim().isEmpty)
                                 ? null
                                 : () => send(controller.text),
                             tooltip: strings.send,
@@ -800,26 +961,25 @@ class _AccessTabState extends State<AccessTab>
     'READ_SMS': ('Messages', Icons.message_outlined),
   };
 
-  bool granted(Json app, String permission) =>
-      (app['permissions'] as List).any((entry) =>
-        entry['name'] == 'android.permission.$permission' && entry['granted'] == true);
+  bool granted(Json app, String permission) => (app['permissions'] as List).any(
+    (entry) =>
+        entry['name'] == 'android.permission.$permission' &&
+        entry['granted'] == true,
+  );
 
   Future<void> loadBriefing() async {
     final inventory = apps;
-    if (inventory == null || briefingBusy) return;
+    if (briefingBusy) return;
     setState(() => briefingBusy = true);
     try {
-      final result = await widget.api.call('/reporting/access-briefing', body: {
-        'language': widget.language,
-        'visibleApps': inventory.length,
-        'grants': {
-          for (final permission in sensitive.keys)
-            permission: inventory.where((app) => granted(app, permission)).length,
-        },
-      }) as Json;
-      if (mounted && identical(apps, inventory)) setState(() => briefing = result['reply'] as String);
+      final result = await features.securityBriefing();
+      if (mounted && identical(apps, inventory)) {
+        setState(() => briefing = result);
+      }
     } catch (_) {
-      if (mounted) setState(() => briefing = AppLocalizations.of(context)!.accessBriefingUnavailable);
+      if (mounted) {
+        setState(() => briefing = AppLocalizations.of(context)!.accessBriefingUnavailable);
+      }
     } finally {
       if (mounted) setState(() => briefingBusy = false);
     }
@@ -928,13 +1088,33 @@ class _AccessTabState extends State<AccessTab>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    briefing ?? "Explain the permission counts Gemini will receive.",
+                    briefing ??
+                        "Review your screen lock and enabled accessibility services for settings you don’t recognize.",
                     style: TextStyle(color: scheme.onPrimaryContainer),
                   ),
                   TextButton(
-                    onPressed: briefingBusy || apps == null || loading ? null : loadBriefing,
-                    child: Text(briefingBusy ? strings.checking : 'Get briefing'),
+                    onPressed: briefingBusy || loading ? null : loadBriefing,
+                    child: Text(
+                      briefingBusy
+                          ? strings.checking
+                          : 'Review device settings',
+                    ),
                   ),
+                  if (briefing != null)
+                    TextButton(
+                      onPressed: () async {
+                        try {
+                          await features.openAccessibility();
+                        } catch (_) {
+                          if (context.mounted) {
+                            setState(
+                              () => briefing = strings.accessBriefingUnavailable,
+                            );
+                          }
+                        }
+                      },
+                      child: Text(strings.openAccessibilitySettings),
+                    ),
                 ],
               ),
             ),
@@ -961,13 +1141,15 @@ class _AccessTabState extends State<AccessTab>
                     contentPadding: EdgeInsets.zero,
                     title: Text(strings.launcherApps),
                     value: showLauncherApps,
-                    onChanged: (value) => setState(() => showLauncherApps = value),
+                    onChanged: (value) =>
+                        setState(() => showLauncherApps = value),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(strings.nonLauncherApps),
                     value: showNonLauncherApps,
-                    onChanged: (value) => setState(() => showNonLauncherApps = value),
+                    onChanged: (value) =>
+                        setState(() => showNonLauncherApps = value),
                   ),
                 ],
               ),
@@ -1027,8 +1209,11 @@ class _AccessTabState extends State<AccessTab>
     MapEntry<String, (String, IconData)> entry,
     List<Json> inventory,
   ) {
-    final requested = inventory.where((app) => (app['permissions'] as List)
-        .any((permission) => permission['name'] == 'android.permission.${entry.key}'));
+    final requested = inventory.where(
+      (app) => (app['permissions'] as List).any(
+        (permission) => permission['name'] == 'android.permission.${entry.key}',
+      ),
+    );
     final count = requested.where((app) => granted(app, entry.key)).length;
     final label = entry.value.$1;
     return ListTile(
@@ -1036,11 +1221,7 @@ class _AccessTabState extends State<AccessTab>
       leading: Icon(entry.value.$2),
       title: Text(label),
       subtitle: Text(requested.isEmpty ? 'Not observed' : '$count apps'),
-      onTap: () => showApps(
-        label,
-        requested.toList(),
-        permission: entry.key,
-      ),
+      onTap: () => showApps(label, requested.toList(), permission: entry.key),
     );
   }
 
@@ -1078,8 +1259,11 @@ class _AccessTabState extends State<AccessTab>
                             final app = entries[index];
                             if (permission != null) {
                               final details = (app['permissions'] as List)
-                                  .firstWhere((item) =>
-                                      item['name'] == 'android.permission.$permission');
+                                  .firstWhere(
+                                    (item) =>
+                                        item['name'] ==
+                                        'android.permission.$permission',
+                                  );
                               final state = switch (details['granted']) {
                                 true => strings.granted,
                                 false => strings.notGranted,

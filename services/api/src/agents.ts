@@ -90,6 +90,20 @@ export const reportingTurn = z
     language: agentLanguage,
     text: z.string().trim().min(1).max(5000),
     context: reportingContext.optional(),
+    attachment: z
+      .object({
+        mimeType: z.enum([
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "video/mp4",
+          "video/quicktime",
+          "application/pdf",
+        ]),
+        data: z.string().min(4).max(4 * Math.ceil((8 * 1024 * 1024) / 3)),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export const reportingResult = z.object({

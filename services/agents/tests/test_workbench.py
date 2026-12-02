@@ -217,6 +217,50 @@ def test_reporting_agent_supports_language_switches_and_text_ticket_drafts() -> 
     assert "differs from the default" in voice_agent.instruction
 
 
+def test_chat_media_reaches_model_without_a_draft_tool(tmp_path, monkeypatch):
+    import base64
+    import uuid
+
+    from google.adk.events import Event
+    from google.adk.runners import Runner
+    from google.genai import types
+
+    media = b"%PDF-1.7\nfixture"
+    received = []
+
+    async def run_async(runner, *, new_message, **_):
+        assert "prepare_ticket" not in [tool.__name__ for tool in runner.agent.tools]
+        received.append(new_message.parts[-1].inline_data)
+        yield Event(
+            author=runner.agent.name,
+            content=types.Content(
+                role="model",
+                parts=[types.Part.from_text(text="The attachment is a PDF.")],
+            ),
+        )
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "fixture")
+    monkeypatch.setattr(Runner, "run_async", run_async)
+    client = TestClient(create_app(SQLiteFakeAdapters(tmp_path / "media.sqlite")))
+    body = {
+        "sessionId": str(uuid.uuid4()),
+        "language": "en",
+        "text": "What is shown in this document?",
+        "attachment": {
+            "mimeType": "application/pdf",
+            "data": base64.b64encode(media).decode("ascii"),
+        },
+    }
+    response = client.post("/internal/reporting/turn", json=body)
+    assert response.status_code == 200
+    assert response.json() == {"reply": "The attachment is a PDF.", "unknowns": []}
+    assert received[0].mime_type == "application/pdf"
+    assert received[0].data == media
+    body["attachment"]["data"] = "!!!!"
+    assert client.post("/internal/reporting/turn", json=body).status_code == 422
+    assert len(received) == 1
+
+
 def test_accessibility_briefing_uses_reporting_text_model(tmp_path, monkeypatch) -> None:
     from types import SimpleNamespace
 
@@ -268,7 +312,9 @@ def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, m
     async def run_live(runner, **kwargs):
         assert kwargs["run_config"].realtime_input_config is None
         tools = {tool.__name__: tool for tool in runner.agent.tools}
-        assert set(tools) == {"prepare_ticket", "name_chat", "search_policy"}
+        assert set(tools) == {
+            "prepare_ticket", "name_chat", "search_policy", "end_voice", "request_device_review",
+        }
         searched = await tools["search_policy"]("Who do the Directions apply to?")
         yield Event(
             author=runner.agent.name,
@@ -383,7 +429,8 @@ def test_live_opening_and_closing_cues_are_spoken_without_drafting(tmp_path, mon
             assert voice.receive_json()["state"] == "closed_turn"
     assert len(cues) == 7
     assert cues[4].startswith("[App history]")
-    assert cues[5] == "It happened this morning."
+    assert cues[5].startswith("[App typed turn]")
+    assert cues[5].endswith("It happened this morning.")
     assert "A caller asked for a code." in cues[3]
     assert "सब ठीक है?" in cues[0]
     assert "latest language" in cues[1]

@@ -350,8 +350,8 @@ class FlowSteps extends StatelessWidget {
                 child: Column(
                   children: [
                     Divider(
-                      height: 8,
-                      thickness: 3,
+                      height: 5,
+                      thickness: 2,
                       color: i <= current
                           ? theme.colorScheme.primary
                           : theme.colorScheme.outlineVariant,
@@ -417,6 +417,14 @@ Widget page(
     ),
   ),
 );
+String incidentLabel(AppLocalizations strings, String type) => switch (type) {
+  'support_call' => strings.supportCall,
+  'suspicious_message' => strings.suspiciousMessage,
+  'mistaken_report' => strings.mistakenReport,
+  'other' => strings.otherIncident,
+  _ => type.replaceAll('_', ' '),
+};
+
 Widget facts(Json data, {bool submitted = true}) => Builder(
   builder: (context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -469,7 +477,15 @@ Widget facts(Json data, {bool submitted = true}) => Builder(
                       Text(AppLocalizations.of(context)!.notSupplied)
                     else
                       SelectableText(
-                        '${data[key]}',
+                        switch (key) {
+                          'incidentType' => incidentLabel(
+                            AppLocalizations.of(context)!,
+                            data[key] as String,
+                          ),
+                          'language' when data[key] == 'english' =>
+                            AppLocalizations.of(context)!.englishLanguage,
+                          _ => '${data[key]}',
+                        },
                         textDirection:
                             Bidi.detectRtlDirectionality('${data[key]}')
                             ? TextDirection.rtl
@@ -483,13 +499,6 @@ Widget facts(Json data, {bool submitted = true}) => Builder(
                   ],
                 ),
               ),
-            Text(
-              AppLocalizations.of(context)!.demoEmployeeIdentity,
-              style: TextStyle(
-                fontSize: 11,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
           ],
         ),
       ),

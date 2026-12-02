@@ -153,7 +153,7 @@ export function GroundedAssessment({
     );
   }
   return (
-    <section aria-label="Incident assessment">
+    <section className="incident-assessment" aria-label="Incident assessment">
       <h3>{display(severityHeading)}</h3>
       {reviewedSeverity && !proposal?.severity_explanation && (
         <p>
@@ -162,9 +162,13 @@ export function GroundedAssessment({
       )}
       {proposal?.severity_explanation ? (
         <>
-          <p>
-            {display(severity)} {severityActions}
-          </p>
+          <div className="assessment-severity">
+            <strong>{display(severity)}</strong>
+            {severityActions}
+            {!reviewedSeverity && (
+              <small>AI recommendation pending human review</small>
+            )}
+          </div>
           {explain(proposal.severity_explanation)}
         </>
       ) : (
@@ -182,7 +186,8 @@ export function GroundedAssessment({
       )}
       {!reviewedSeverity && !proposal?.severity_explanation && severityActions}
       {rubric ? (
-        <div>
+        <div className="assessment-policy">
+          <h4>Policy reference</h4>
           <p>
             {rubric.source_url ? (
               <a href={rubric.source_url} target="_blank" rel="noreferrer">
@@ -193,9 +198,7 @@ export function GroundedAssessment({
             )}
           </p>
           {policyBasis && (
-            <p className="muted">
-              <small>{display(policyBasis)}</small>
-            </p>
+            <p>{display(policyBasis)}</p>
           )}
         </div>
       ) : loading ? null : (

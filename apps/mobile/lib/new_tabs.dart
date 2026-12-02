@@ -74,7 +74,7 @@ class _CheckTabState extends State<CheckTab>
   void scrollToLatest() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) {
-        scroll.jumpTo(scroll.position.maxScrollExtent);
+        scroll.jumpTo(scroll.position.minScrollExtent);
       }
     });
   }
@@ -174,10 +174,20 @@ class _CheckTabState extends State<CheckTab>
     if (preview != lastPreview) {
       lastPreview = preview;
       if (preview.isNotEmpty &&
-          (!scroll.hasClients || scroll.position.extentAfter < 120)) {
+          (!scroll.hasClients || scroll.position.extentBefore < 120)) {
         scrollToLatest();
       }
     }
+    final statements = widget.messages.where(
+      (turn) =>
+          turn['speaker'] == 'employee' &&
+          (turn['text'] as String).trim().isNotEmpty,
+    );
+    final latestStatement = statements.lastOrNull;
+    final typedStatements = statements
+        .where((turn) => turn['captured'] != true)
+        .map((turn) => turn['text'] as String)
+        .toSet();
     final empty = widget.messages.isEmpty && preview.isEmpty && !voice.hasDraft;
     final showWelcome =
         voice.employeePreview.isEmpty &&
@@ -192,6 +202,7 @@ class _CheckTabState extends State<CheckTab>
       final text = value.trim();
       if (text.isNotEmpty) voice.sendText?.call(text);
     }
+
     final stateLabel = switch (phase) {
       VoicePhase.idle => strings.voiceReady,
       VoicePhase.connecting => strings.voiceConnecting,
@@ -212,6 +223,7 @@ class _CheckTabState extends State<CheckTab>
               child: LayoutBuilder(
                 builder: (context, viewport) => ListView(
                   controller: scroll,
+                  reverse: true,
                   padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 12),
                   children: [
                     if (showWelcome)
@@ -235,23 +247,23 @@ class _CheckTabState extends State<CheckTab>
                               : strings.voiceYou,
                           text: turn['text'] as String,
                           employee: turn['speaker'] == 'employee',
-                          actions: turn['speaker'] == 'employee'
-                              ? [
-                                  if (turn['captured'] == true)
-                                    TextButton(
-                                      onPressed: reviewing
-                                          ? null
-                                          : () => correct(turn),
-                                      child: Text(strings.voiceCorrect),
-                                    ),
-                                  TextButton(
-                                    onPressed: reviewing
-                                        ? null
-                                        : () => review(turn['text'] as String),
-                                    child: Text(strings.voiceUse),
-                                  ),
-                                ]
-                              : const [],
+                          onUse: !reviewing && statements.contains(turn)
+                              ? () => review(turn['text'] as String)
+                              : null,
+                          showUse:
+                              identical(turn, latestStatement) &&
+                              !voice.hasDraft,
+                          useLabel: strings.voiceUse,
+                          actions: [
+                            if (turn['speaker'] == 'employee' &&
+                                turn['captured'] == true)
+                              TextButton(
+                                onPressed: reviewing
+                                    ? null
+                                    : () => correct(turn),
+                                child: Text(strings.voiceCorrect),
+                              ),
+                          ],
                         ),
                       ),
                     if (voice.employeePreview.isNotEmpty)
@@ -268,48 +280,33 @@ class _CheckTabState extends State<CheckTab>
                         text: voice.assistantPreview,
                         employee: false,
                       ),
-                    if (!voice.hasDraft &&
-                        widget.messages.any((turn) =>
-                            turn['speaker'] == 'employee' &&
-                            turn['captured'] != true))
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OutlinedButton.icon(
-                          onPressed: reviewing ? null : () => review(widget.messages
-                            .where((turn) => turn['speaker'] == 'employee' && turn['captured'] != true)
-                            .map((turn) => turn['text'] as String).toSet().join('\n')),
-                          icon: const Icon(Icons.edit_note_rounded),
-                          label: Text(strings.voiceDraft),
-                        ),
-                      ),
-                    if (voice.hasDraft)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OutlinedButton.icon(
-                          onPressed: voice.reviewDraft,
-                          icon: const Icon(Icons.edit_note_rounded),
-                          label: Text(strings.voiceDraft),
-                        ),
-                      ),
                     if (error != null)
                       Text(error!, style: TextStyle(color: colors.error)),
-                  ],
+                  ].reversed.toList(),
                 ),
               ),
             ),
             Material(
               color: colors.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(22),
-                ),
-                side: BorderSide(color: colors.outlineVariant),
-              ),
+              shape: Border(top: BorderSide(color: colors.outlineVariant)),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(18, 10, 18, 10),
+                padding: const EdgeInsetsDirectional.fromSTEB(18, 6, 18, 6),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (voice.hasDraft || typedStatements.isNotEmpty)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: OutlinedButton.icon(
+                          onPressed: voice.hasDraft
+                              ? voice.reviewDraft
+                              : reviewing
+                              ? null
+                              : () => review(typedStatements.join('\n')),
+                          icon: const Icon(Icons.edit_note_rounded, size: 20),
+                          label: Text(strings.voiceDraft),
+                        ),
+                      ),
                     Semantics(
                       liveRegion: true,
                       child: AnimatedSwitcher(
@@ -629,12 +626,18 @@ class _ConversationBubble extends StatelessWidget {
     required this.text,
     required this.employee,
     this.actions = const [],
+    this.onUse,
+    this.showUse = false,
+    this.useLabel,
   });
 
   final String speaker;
   final String text;
   final bool employee;
   final List<Widget> actions;
+  final VoidCallback? onUse;
+  final bool showUse;
+  final String? useLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -644,43 +647,77 @@ class _ConversationBubble extends StatelessWidget {
       alignment: employee
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
-      child: FractionallySizedBox(
-        widthFactor: employee ? .89 : .95,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
-          decoration: BoxDecoration(
-            color: employee
-                ? colors.primaryContainer
-                : colors.surfaceContainerLow,
-            borderRadius: BorderRadiusDirectional.only(
-              topStart: const Radius.circular(23),
-              topEnd: const Radius.circular(23),
-              bottomStart: Radius.circular(employee ? 23 : 7),
-              bottomEnd: Radius.circular(employee ? 7 : 23),
+      child: LayoutBuilder(
+        builder: (context, constraints) => ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: constraints.maxWidth * .9),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
+            decoration: BoxDecoration(
+              color: employee
+                  ? colors.primaryContainer
+                  : colors.surfaceContainerLow,
+              borderRadius: BorderRadiusDirectional.only(
+                topStart: const Radius.circular(23),
+                topEnd: const Radius.circular(23),
+                bottomStart: Radius.circular(employee ? 23 : 7),
+                bottomEnd: Radius.circular(employee ? 7 : 23),
+              ),
+              border: employee
+                  ? null
+                  : Border.all(color: colors.outlineVariant),
             ),
-            border: employee ? null : Border.all(color: colors.outlineVariant),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                speaker,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: employee ? colors.onPrimaryContainer : colors.primary,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  speaker,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: employee
+                        ? colors.onPrimaryContainer
+                        : colors.primary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              SelectableText(
-                text,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: employee
-                      ? colors.onPrimaryContainer
-                      : colors.onSurface,
+                const SizedBox(height: 4),
+                SelectableText(
+                  text,
+                  contextMenuBuilder: (context, state) =>
+                      AdaptiveTextSelectionToolbar.buttonItems(
+                        anchors: state.contextMenuAnchors,
+                        buttonItems: [
+                          ...state.contextMenuButtonItems,
+                          if (onUse != null && !showUse)
+                            ContextMenuButtonItem(
+                              label: useLabel!,
+                              onPressed: () {
+                                ContextMenuController.removeAny();
+                                onUse!();
+                              },
+                            ),
+                        ],
+                      ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: employee
+                        ? colors.onPrimaryContainer
+                        : colors.onSurface,
+                  ),
                 ),
-              ),
-              if (actions.isNotEmpty) Wrap(children: actions),
-            ],
+                if (actions.isNotEmpty || showUse)
+                  Wrap(
+                    children: [
+                      ...actions,
+                      if (showUse)
+                        TextButton(
+                          onPressed: onUse,
+                          child: Text(
+                            useLabel!,
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -750,7 +787,6 @@ class _AccessTabState extends State<AccessTab>
     with AutomaticKeepAliveClientMixin<AccessTab> {
   @override
   bool get wantKeepAlive => true;
-
   bool showLauncherApps = false;
   bool showNonLauncherApps = false;
   String? briefing;
@@ -788,6 +824,7 @@ class _AccessTabState extends State<AccessTab>
       if (mounted) setState(() => briefingBusy = false);
     }
   }
+
   final features = LocalFeatures();
   List<Map<String, dynamic>>? apps;
   String search = '';

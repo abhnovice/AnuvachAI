@@ -783,14 +783,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 }
 
-String incidentLabel(AppLocalizations strings, String type) => switch (type) {
-  'support_call' => strings.supportCall,
-  'suspicious_message' => strings.suspiciousMessage,
-  'mistaken_report' => strings.mistakenReport,
-  'other' => strings.otherIncident,
-  _ => type.replaceAll('_', ' '),
-};
-
 List<Widget> reportingTranscript(Json? reporting) {
   if (reporting == null) return [];
   return [
@@ -863,10 +855,13 @@ class _ReportFormState extends State<ReportForm> {
       controller: isDescription ? description : null,
       initialValue: isDescription ? null : draft.fields[key],
       enabled: !draft.locked && !reviewing,
-      minLines: key == 'appName' ? 1 : 3,
+      minLines: isDescription ? 4 : (key == 'appName' ? 1 : 3),
       maxLines: key == 'appName' ? 1 : 6,
       maxLength: limit,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(
+        labelText: label,
+        alignLabelWithHint: key != 'appName',
+      ),
       textDirection: key != 'appName' && reportLanguage == 'ur'
           ? TextDirection.rtl
           : null,
@@ -887,9 +882,17 @@ class _ReportFormState extends State<ReportForm> {
     final strings = AppLocalizations.of(context)!;
     return page(context, strings.describeIncident, [
       const FlowSteps(current: 0),
-      const SizedBox(height: 4),
-      heading(AppLocalizations.of(context)!.whatHappened),
-      Text(AppLocalizations.of(context)!.syntheticExample),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading(strings.whatHappened),
+          const SizedBox(height: 6),
+          Text(
+            strings.syntheticExample,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
       if (error != null)
         Text(
           error!,
@@ -1003,86 +1006,90 @@ class _ReportFormState extends State<ReportForm> {
           ],
         ),
       ),
-      SurfaceCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            heading(AppLocalizations.of(context)!.optionalDeviceReview),
-            const SizedBox(height: 12),
-            Text(
-              device.available
-                  ? AppLocalizations.of(context)!.androidDeviceReview
-                  : AppLocalizations.of(context)!.iosDeviceReview,
-            ),
-            if (device.available)
-              OutlinedButton(
-                onPressed: draft.locked || checking
-                    ? null
-                    : () async {
-                        final agreed = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text(
-                              AppLocalizations.of(context)!.allowOneCheck,
-                            ),
-                            content: Text(
-                              AppLocalizations.of(context)!.checkExplanation,
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: Text(
-                                  AppLocalizations.of(context)!.cancelAction,
-                                ),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: Text(
-                                  AppLocalizations.of(context)!.checkAndInclude,
-                                ),
-                              ),
-                            ],
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(),
+          Text(
+            strings.optionalDeviceReview,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            device.available
+                ? AppLocalizations.of(context)!.androidDeviceReview
+                : AppLocalizations.of(context)!.iosDeviceReview,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (device.available)
+            TextButton(
+              onPressed: draft.locked || checking
+                  ? null
+                  : () async {
+                      final agreed = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: Text(
+                            AppLocalizations.of(context)!.allowOneCheck,
                           ),
-                        );
-                        if (agreed != true || !mounted) return;
-                        setState(() => checking = true);
-                        try {
-                          final observation = await device.checkSecureLock();
-                          draft.update('observations', [observation]);
-                          await save();
-                        } catch (e) {
-                          if (mounted) {
-                            setState(() => error = 'Check unavailable: $e');
-                          }
-                        } finally {
-                          if (mounted) setState(() => checking = false);
+                          content: Text(
+                            AppLocalizations.of(context)!.checkExplanation,
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: Text(
+                                AppLocalizations.of(context)!.cancelAction,
+                              ),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: Text(
+                                AppLocalizations.of(context)!.checkAndInclude,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (agreed != true || !mounted) return;
+                      setState(() => checking = true);
+                      try {
+                        final observation = await device.checkSecureLock();
+                        draft.update('observations', [observation]);
+                        await save();
+                      } catch (e) {
+                        if (mounted) {
+                          setState(() => error = 'Check unavailable: $e');
                         }
-                      },
-                child: Text(
-                  checking
-                      ? AppLocalizations.of(context)!.checking
-                      : AppLocalizations.of(context)!.reviewDeviceCheck,
-                ),
+                      } finally {
+                        if (mounted) setState(() => checking = false);
+                      }
+                    },
+              child: Text(
+                checking
+                    ? AppLocalizations.of(context)!.checking
+                    : AppLocalizations.of(context)!.reviewDeviceCheck,
               ),
-            if ((draft.fields['observations'] as List).isNotEmpty) ...[
-              Text(
-                'Included check: secure screen lock · ${draft.fields['observations'][0]['checkedAt']}',
-              ),
-              TextButton(
-                onPressed: draft.locked
-                    ? null
-                    : () {
-                        draft.update('observations', <dynamic>[]);
-                        save();
-                        setState(() {});
-                      },
-                child: Text(AppLocalizations.of(context)!.removeObservation),
-              ),
-            ],
+            ),
+          if ((draft.fields['observations'] as List).isNotEmpty) ...[
+            Text(
+              'Included check: secure screen lock · ${draft.fields['observations'][0]['checkedAt']}',
+            ),
+            TextButton(
+              onPressed: draft.locked
+                  ? null
+                  : () {
+                      draft.update('observations', <dynamic>[]);
+                      save();
+                      setState(() {});
+                    },
+              child: Text(AppLocalizations.of(context)!.removeObservation),
+            ),
           ],
-        ),
+        ],
       ),
-      FilledButton(
+      FilledButton.icon(
+        icon: const Icon(Icons.arrow_forward_rounded),
         onPressed: checking
             ? null
             : () async {
@@ -1104,7 +1111,7 @@ class _ReportFormState extends State<ReportForm> {
                 setState(() => reviewing = false);
                 if (submitted == true) Navigator.pop(context);
               },
-        child: Text(AppLocalizations.of(context)!.reviewReport),
+        label: Text(strings.reviewReport),
       ),
     ]);
   }
@@ -1139,8 +1146,6 @@ class _ReviewState extends State<Review> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(strings.reviewConfirmationIncluded),
-                const SizedBox(height: 8),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,

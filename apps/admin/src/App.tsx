@@ -1012,7 +1012,9 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                           }
                         >
                           <td className="queue-description">
-                            <span dir="auto">{description(r)}</span>
+                            <span dir="auto" title={description(r)}>
+                              {description(r)}
+                            </span>
                           </td>
                           <td>
                             <button
@@ -1042,18 +1044,23 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                                 : statusLabel(r.status)}
                             </span>
                           </td>
-                          <td>
-                            <span
-                              className={`badge queue-severity severity-${severity?.severity ?? "unassessed"}`}
-                            >
-                              {severity?.severity === "loading"
-                                ? "Loading…"
-                                : t(
-                                    severityLabels[value] ??
-                                      "severityUnassessed",
-                                  )}
-                            </span>
-                            {severityActions(r)}
+                          <td className="queue-severity-cell">
+                            <div className="queue-severity-line">
+                              <span
+                                className={`badge queue-severity severity-${severity?.severity ?? "unassessed"}`}
+                              >
+                                {severity?.severity === "loading"
+                                  ? "Loading…"
+                                  : t(
+                                      severityLabels[value] ??
+                                        "severityUnassessed",
+                                    )}
+                              </span>
+                              {severityActions(r)}
+                            </div>
+                            {severity?.source === "suggested" && (
+                              <small className="muted">AI suggestion</small>
+                            )}
                             {r.assessmentFailure && (
                               <small className="muted">
                                 {r.assessmentFailure === "not_configured"
@@ -1154,56 +1161,58 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                     translate={translateAssessment}
                   />
                   <TicketJourney report={detail} />
-                  <h3>
-                    <Icon name="message" size={18} />
-                    {t("employeeStatements")}
-                  </h3>
-                  <p className="statement" dir="auto">
-                    {description(detail)}
-                  </p>
-                  <dl>
-                    <dt>{t("reportLanguage")}</dt>
-                    <dd>{detail.facts.language}</dd>
-                    <dt>{t("incidentType")}</dt>
-                    <dd>
-                      {enumLabel(
-                        detail.incidentCategory ?? detail.facts.incidentType,
-                      )}
-                    </dd>
-                    {detail.incidentCategory &&
-                      detail.incidentCategory !== detail.facts.incidentType && (
-                        <>
-                          <dt>{t("reportedIncidentType")}</dt>
-                          <dd>{enumLabel(detail.facts.incidentType)}</dd>
-                        </>
-                      )}
-                    <dt>{t("appName")}</dt>
-                    <dd>{detail.facts.appName || t("notSupplied")}</dd>
-                    <dt>{t("evidenceNotes")}</dt>
-                    <dd>{detail.facts.evidenceNotes || t("notSupplied")}</dd>
-                  </dl>
-                  <h3>
-                    <Icon name="shield" size={18} />
-                    {t("deviceObservations")}
-                  </h3>
-                  {!detail.facts.observations.length ? (
-                    <p>{t("noChecks")}</p>
-                  ) : (
-                    detail.facts.observations.map((o, i) => (
-                      <p key={i}>
-                        {label(o.check)}:{" "}
-                        {o.value ? "configured" : "not configured"}
-                        <br />
-                        <small>
-                          {o.platform} · {o.source} · {o.checkedAt}
-                        </small>
-                      </p>
-                    ))
-                  )}
-                  <p className="muted">
-                    Client-reported observations do not establish remote access,
-                    compromise, or permission use.
-                  </p>
+                  <section className="reported-facts" aria-labelledby="reported-facts-heading">
+                    <h3 id="reported-facts-heading">
+                      <Icon name="message" size={18} />
+                      {t("employeeStatements")}
+                    </h3>
+                    <p className="statement" dir="auto">
+                      {description(detail)}
+                    </p>
+                    <dl>
+                      <dt>{t("reportLanguage")}</dt>
+                      <dd>{detail.facts.language}</dd>
+                      <dt>{t("incidentType")}</dt>
+                      <dd>
+                        {enumLabel(
+                          detail.incidentCategory ?? detail.facts.incidentType,
+                        )}
+                      </dd>
+                      {detail.incidentCategory &&
+                        detail.incidentCategory !== detail.facts.incidentType && (
+                          <>
+                            <dt>{t("reportedIncidentType")}</dt>
+                            <dd>{enumLabel(detail.facts.incidentType)}</dd>
+                          </>
+                        )}
+                      <dt>{t("appName")}</dt>
+                      <dd>{detail.facts.appName || t("notSupplied")}</dd>
+                      <dt>{t("evidenceNotes")}</dt>
+                      <dd>{detail.facts.evidenceNotes || t("notSupplied")}</dd>
+                    </dl>
+                    <h3>
+                      <Icon name="shield" size={18} />
+                      {t("deviceObservations")}
+                    </h3>
+                    {!detail.facts.observations.length ? (
+                      <p>{t("noChecks")}</p>
+                    ) : (
+                      detail.facts.observations.map((o, i) => (
+                        <p key={i}>
+                          {label(o.check)}:{" "}
+                          {o.value ? "configured" : "not configured"}
+                          <br />
+                          <small>
+                            {o.platform} · {o.source} · {o.checkedAt}
+                          </small>
+                        </p>
+                      ))
+                    )}
+                    <p className="muted">
+                      Client-reported observations do not establish remote access,
+                      compromise, or permission use.
+                    </p>
+                  </section>
                   <fieldset disabled={busy}>
                     <legend>{t("adminActions")}</legend>
                     <div id="severity-review-section">

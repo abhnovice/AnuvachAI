@@ -142,3 +142,39 @@ test(
     }
   },
 );
+
+test("a reconnect does not forward the same Live image or typed turn twice", { timeout: 8000 }, async () => {
+  const peer = Fastify();
+  await peer.register(websocket);
+  const received: unknown[] = [];
+  peer.get("/api/live", { websocket: true }, (socket) => {
+    socket.send(JSON.stringify({ type: "state", state: "Microphone stream open", voice_media: true }));
+    socket.on("message", (data) => received.push(JSON.parse(data.toString())));
+  });
+  const base = await peer.listen({ host: "127.0.0.1", port: 0 });
+  const app = await buildApp(":memory:", () => new Date(), base);
+  await app.ready();
+  const turn = {
+    id: "1d958238-6f9d-4239-9704-8dd8b75e16ea",
+    text: "What do you notice?",
+    attachment: { mimeType: "image/jpeg", data: Buffer.alloc(6000, 1).toString("base64") },
+  };
+  try {
+    for (const type of ["turn_accepted", "turn_duplicate"]) {
+      const socket = await app.injectWS("/api/v1/reporting/voice/stream?language=en&ticketDraft=1");
+      const [ready] = await once(socket, "message");
+      assert.equal(JSON.parse(ready.toString()).voice_media, true);
+      const result = once(socket, "message");
+      socket.send(JSON.stringify(turn));
+      const [event] = await result;
+      assert.deepEqual(JSON.parse(event.toString()), { type, id: turn.id });
+      const closed = once(socket, "close");
+      socket.close();
+      await closed;
+    }
+    assert.deepEqual(received, [{ type: "text", ...turn }]);
+  } finally {
+    await app.close();
+    await peer.close();
+  }
+});

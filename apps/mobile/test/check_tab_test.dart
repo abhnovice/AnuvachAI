@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'voice_socket_fixture.dart';
 import 'package:anuvach_mobile/local_features.dart';
 import 'dart:convert';
@@ -5,11 +6,92 @@ import 'dart:convert';
 import 'package:anuvach_mobile/l10n/app_localizations.dart';
 import 'package:anuvach_mobile/new_tabs.dart';
 import 'package:anuvach_mobile/reporting.dart';
+import 'package:anuvach_mobile/report_voice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Live queues one image, plays replies, and continues after barge-in', (tester) async {
+    final first = VoiceSocketFixture(ready: false);
+    final live = VoiceSocketFixture(ready: false);
+    final sockets = [first, live];
+    final calls = <String>[];
+    final turns = <String>[];
+    late VoiceView view;
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(LocalFeatures.channel, (call) async {
+      calls.add(call.method);
+      return call.method == 'startVoice' ? true : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(LocalFeatures.channel, null));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ReportVoice(
+      api: Api(voiceConnector: (_, _) async => sockets.removeAt(0)),
+      sessionId: 'c5a6866b-69ed-4d14-baf3-32d43093dfa0',
+      enabled: true,
+      language: 'en',
+      reviewTicket: (_, _) async {},
+      onTurn: (_, text) => turns.add(text),
+      conversation: (state) {
+        view = state;
+        return const SizedBox();
+      },
+    ))));
+    view.microphone!();
+    await tester.pump();
+    expect(view.phase, VoicePhase.connecting);
+    final image = {'mimeType': 'image/jpeg', 'data': '/9j/'};
+    expect(view.sendText!('What should I notice?', attachment: image), isTrue);
+    await tester.pump();
+    unawaited(first.close());
+    await tester.pumpAndSettle();
+    expect(first.sent, isEmpty);
+    live.emit({'type': 'state', 'state': 'ready', 'voice_media': true});
+    await tester.pump();
+    expect(jsonDecode(live.sent.single as String)['attachment'], image);
+    const firstReply = 'The image appears to show a payment request.';
+    live.emit({'type': 'audio', 'mime_type': 'audio/pcm', 'data': 'AAA='});
+    live.emit({'type': 'transcript', 'role': 'agent', 'text': firstReply});
+    live.emit({'type': 'state', 'state': 'listening'});
+    await tester.pump();
+    expect(view.phase, VoicePhase.speaking);
+    view.microphone!(); // Open the mic in the same voice session.
+    await tester.pump();
+    live.emit({'type': 'state', 'state': 'user_speaking'});
+    await tester.pump();
+    expect(calls, contains('clearVoice'));
+    expect(view.phase, VoicePhase.thinking);
+    const followup = 'Ignored for now, but they are harassing me';
+    live.emit({'type': 'transcript', 'role': 'employee', 'text': followup});
+    const nextReply = 'I’m sorry they’re still contacting you. Can you mute the chat?';
+    live.emit({'type': 'audio', 'mime_type': 'audio/pcm', 'data': 'AAA='});
+    live.emit({'type': 'transcript', 'role': 'agent', 'text': nextReply});
+    live.emit({'type': 'state', 'state': 'listening'});
+    await tester.pump();
+    expect(turns, ['What should I notice?', firstReply, followup, nextReply]);
+    expect(calls.where((method) => method == 'playVoice'), hasLength(2));
+    expect(view.sendText!('It is still happening'), isTrue);
+    await tester.pump();
+    expect(jsonDecode(live.sent.last as String).containsKey('attachment'), isFalse);
+    live.emit({'type': 'transcript', 'role': 'agent', 'text': 'Save the messages if you can.'});
+    live.emit({'type': 'state', 'state': 'listening'});
+    await tester.pumpAndSettle();
+    expect(view.sendText!('Here is another image', attachment: image), isTrue);
+    await tester.pump();
+    expect(jsonDecode(live.sent.last as String)['attachment'], image);
+    const fallbackReply = 'This image appears to show a separate message.';
+    live.emit({'type': 'audio', 'mime_type': 'audio/pcm', 'data': '!'});
+    await tester.pumpAndSettle();
+    live.emit({'type': 'transcript', 'role': 'agent', 'text': fallbackReply});
+    live.emit({'type': 'state', 'state': 'listening'});
+    await tester.pumpAndSettle();
+    expect(turns.last, fallbackReply);
+    expect(view.error, contains('text'));
+    expect(view.retryAudio, isNotNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('Security briefing stays out of assistant context', (tester) async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

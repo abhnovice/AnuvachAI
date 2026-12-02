@@ -11,10 +11,22 @@ List<Json> reportingContext(List<Json> messages) {
   final shareable = messages
       .where((turn) => turn['speaker'] != 'local')
       .toList();
+  const limit = 12;
+  final start = shareable.length > limit ? shareable.length - limit : 0;
+  final recent = shareable.skip(start).toList();
+  final priorObservation = shareable.take(start).lastWhere(
+    (turn) => turn['attachmentObservation'] == true,
+    orElse: () => const {},
+  );
+  // Keep the latest older observation without restoring image bytes or replaying the turn.
   return [
-    for (final turn in shareable.skip(
-      shareable.length > 12 ? shareable.length - 12 : 0,
-    ))
+    if (priorObservation.isNotEmpty)
+      {
+        'speaker': 'agent',
+        'text': 'Prior attachment observation (unverified): '
+            '${String.fromCharCodes((priorObservation['text'] as String).runes.take(240))}',
+      },
+    for (final turn in recent.skip(priorObservation.isEmpty ? 0 : 1))
       {
         'speaker': turn['speaker'],
         'text': String.fromCharCodes((turn['text'] as String).runes.take(600)),

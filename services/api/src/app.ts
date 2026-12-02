@@ -57,7 +57,7 @@ export async function buildApp(
     ],
     methods: ["GET", "HEAD", "POST", "PATCH"],
   });
-  await app.register(websocket, { options: { maxPayload: 4096 } });
+  await app.register(websocket, { options: { maxPayload: 12 * 1024 * 1024 } });
   registerAccess(app, options.access);
   let worker: Promise<void> | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;

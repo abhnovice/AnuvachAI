@@ -59,7 +59,6 @@ class _CheckTabState extends State<CheckTab>
   String? error;
   String lastPreview = '';
   PlatformFile? attachment;
-  bool attachmentSent = false;
   bool pickingAttachment = false;
   bool sendingAttachment = false;
   static const maxAttachmentBytes = 8 * 1024 * 1024;
@@ -92,7 +91,6 @@ class _CheckTabState extends State<CheckTab>
       }
       setState(() {
         attachment = file;
-        attachmentSent = false;
         error = null;
       });
     } catch (_) {
@@ -102,7 +100,11 @@ class _CheckTabState extends State<CheckTab>
     }
   }
 
-  Future<void> sendAttachment(PlatformFile file, String text) async {
+  Future<void> sendAttachment(
+    PlatformFile file,
+    String text,
+    VoiceView voice,
+  ) async {
     if (sendingAttachment) return;
     setState(() {
       sendingAttachment = true;
@@ -119,27 +121,31 @@ class _CheckTabState extends State<CheckTab>
       if (bytes.isEmpty || bytes.length > maxAttachmentBytes) {
         throw const FormatException('Invalid attachment size');
       }
+      var media = bytes;
+      var mimeType = attachmentTypes[file.extension!.toLowerCase()]!;
+      if (Platform.isAndroid && mimeType.startsWith('image/')) {
+        final jpeg = await LocalFeatures.channel.invokeMethod<Uint8List>(
+          'encodeLiveImage', {'bytes': Uint8List.fromList(bytes)},
+        );
+        if (jpeg == null || jpeg.isEmpty) {
+          throw const FormatException('Invalid image');
+        }
+        media = jpeg;
+        mimeType = 'image/jpeg';
+      }
       if (!mounted || !widget.active) return;
       final question = text.isEmpty
           ? 'What should I notice in this attachment?'
           : text;
-      final reply = await widget.api.reportingTurn({
-        'sessionId': widget.sessionId,
-        'language': widget.language,
-        'text': question,
-        if (widget.restoreContext) 'context': reportingContext(widget.messages),
-        'attachment': {
-          'mimeType': attachmentTypes[file.extension!.toLowerCase()],
-          'data': base64Encode(bytes),
+      final queued = voice.sendText?.call(
+        question,
+        attachment: {
+          'mimeType': mimeType,
+          'data': base64Encode(media),
         },
-      });
-      if (!mounted) return;
-      addVoiceTurn(
-        'typed',
-        attachmentSent ? question : '$question\nAttachment: ${file.name}',
+        filename: file.name,
       );
-      setState(() => attachmentSent = true);
-      addVoiceTurn('agent', reply['reply'] as String);
+      if (queued == true) setState(() => attachment = null);
     } catch (_) {
       if (mounted) {
         setState(() => error = 'Could not send the attachment. Try again.');
@@ -193,10 +199,15 @@ class _CheckTabState extends State<CheckTab>
 
   void addVoiceTurn(String role, String text) {
     if (role == 'typed') controller.clear();
-    if (!['typed', 'employee', 'agent', 'local'].contains(role)) return;
+    if (!['typed', 'employee', 'agent', 'local', 'evidence'].contains(role)) return;
     setState(
       () => widget.messages.add({
-        'speaker': role == 'typed' ? 'employee' : role,
+        'speaker': switch (role) {
+          'typed' => 'employee',
+          'evidence' => 'agent',
+          _ => role,
+        },
+        if (role == 'evidence') 'attachmentObservation': true,
         'text': text,
         'captured': role == 'employee',
       }),
@@ -277,7 +288,9 @@ class _CheckTabState extends State<CheckTab>
     return ReportVoice(
       api: widget.api,
       language: widget.language,
-      enabled: widget.active && !reviewing && !sendingAttachment,
+      enabled: widget.active && !reviewing,
+      sessionId: widget.sessionId,
+      pickerOpen: () => pickingAttachment,
       autoStart: widget.autoStartVoice,
       claimWelcome: widget.claimWelcome,
       contextForVoice: widget.restoreContext
@@ -323,8 +336,8 @@ class _CheckTabState extends State<CheckTab>
       final text = value.trim();
       if (sendingAttachment || pickingAttachment) return;
       if (attachment case final file?) {
-        if (!attachmentSent || text.isNotEmpty) {
-          unawaited(sendAttachment(file, text));
+        if (voice.sendText != null) {
+          unawaited(sendAttachment(file, text, voice));
         }
       } else if (text.isNotEmpty) {
         voice.sendText?.call(text);
@@ -479,9 +492,7 @@ class _CheckTabState extends State<CheckTab>
                         alignment: AlignmentDirectional.centerStart,
                         child: InputChip(
                           avatar: const Icon(Icons.attach_file, size: 18),
-                          tooltip: attachmentSent
-                              ? 'Included in follow-up text messages'
-                              : 'Included when you send this message',
+                          tooltip: 'Included when you send this message',
                           label: Text(
                             file.name,
                             overflow: TextOverflow.ellipsis,
@@ -490,6 +501,11 @@ class _CheckTabState extends State<CheckTab>
                               ? null
                               : () => setState(() => attachment = null),
                         ),
+                      ),
+                    if (voice.retryAudio case final retry?)
+                      TextButton(
+                        onPressed: retry,
+                        child: const Text('Retry voice'),
                       ),
                     if (sendingAttachment)
                       const LinearProgressIndicator(minHeight: 2),
@@ -538,10 +554,7 @@ class _CheckTabState extends State<CheckTab>
                         IconButton(
                           tooltip: 'Attach a file',
                           onPressed:
-                              pickingAttachment ||
-                                  sendingAttachment ||
-                                  voice.phase == VoicePhase.connecting ||
-                                  voice.phase == VoicePhase.thinking
+                              pickingAttachment || sendingAttachment
                               ? null
                               : chooseAttachment,
                           icon: const Icon(Icons.attach_file_rounded),
@@ -552,11 +565,9 @@ class _CheckTabState extends State<CheckTab>
                             onPressed:
                                 sendingAttachment ||
                                     pickingAttachment ||
-                                    (attachment == null
-                                        ? voice.sendText == null ||
-                                            controller.text.trim().isEmpty
-                                        : attachmentSent &&
-                                            controller.text.trim().isEmpty)
+                                    voice.sendText == null ||
+                                    (attachment == null &&
+                                        controller.text.trim().isEmpty)
                                 ? null
                                 : () => send(controller.text),
                             tooltip: strings.send,

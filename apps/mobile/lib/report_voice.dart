@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:uuid/uuid.dart';
 
 import 'local_features.dart';
 import 'l10n/app_localizations.dart';
@@ -25,7 +26,8 @@ typedef VoiceView = ({
   bool active,
   VoidCallback? microphone,
   VoidCallback? end,
-  void Function(String)? sendText,
+  bool Function(String, {Json? attachment, String? filename})? sendText,
+  VoidCallback? retryAudio,
   String employeePreview,
   String assistantPreview,
   VoidCallback? reviewDraft,
@@ -33,6 +35,20 @@ typedef VoiceView = ({
   bool permissionDenied,
   String? error,
 });
+
+class _LiveTurn {
+  _LiveTurn(this.text, this.context, {this.attachment, this.filename});
+  final String id = const Uuid().v4();
+  final String text;
+  final List<Json>? context;
+  final Json? attachment;
+  final String? filename;
+  bool recorded = false;
+  bool sent = false;
+  bool accepted = false;
+  bool retried = false;
+  bool answered = false;
+}
 
 class ReportVoice extends StatefulWidget {
   const ReportVoice({
@@ -48,11 +64,15 @@ class ReportVoice extends StatefulWidget {
     this.autoStart = false,
     this.claimWelcome,
     this.contextForVoice,
+    this.pickerOpen,
+    this.sessionId,
   });
   final Api api;
+  final String? sessionId;
   final bool autoStart;
   final bool Function()? claimWelcome;
   final List<Json> Function()? contextForVoice;
+  final bool Function()? pickerOpen;
   final String language;
   final bool enabled;
   final Future<void> Function(Json, String) reviewTicket;
@@ -89,7 +109,14 @@ class _ReportVoiceState extends State<ReportVoice>
   bool closed = false;
   bool startedMic = false;
   bool welcomeOnly = false;
-  String? pendingText;
+  _LiveTurn? pendingTurn;
+  bool supportsLiveMedia = false;
+  bool resumeCapture = false;
+  bool textFallback = false;
+  bool replyHadAudio = false;
+  bool employeeSpeaking = false;
+  bool pickerPaused = false;
+  bool restoreMicAfterPicker = false;
   bool get ready => attempt != null && !starting && socket != null;
   bool preparingMic = false;
   bool finishAfterDrain = false;
@@ -180,45 +207,215 @@ class _ReportVoiceState extends State<ReportVoice>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused && attempt != null && !preparingMic) {
-      unawaited(stop('Voice paused. Start again or continue with text.'));
+      if (widget.pickerOpen?.call() == true) {
+        // Android pauses native audio for the picker, but keep Live context.
+        pickerPaused = true;
+        restoreMicAfterPicker = startedMic;
+        suppressReplyAudio = !serverTurnComplete;
+        clearQueuedAudio(clearTranscript: false);
+        setState(() => startedMic = false);
+      } else {
+        unawaited(stop('Voice paused. Start again or continue with text.'));
+      }
+    } else if (state == AppLifecycleState.resumed && pickerPaused) {
+      pickerPaused = false;
+      if (restoreMicAfterPicker && ready && widget.enabled) {
+        unawaited(startMic(attempt!));
+      }
+      restoreMicAfterPicker = false;
     }
   }
 
-  void sendText(String text) {
-    if (text.trim().isEmpty || !widget.enabled || stopping || finishing) return;
-    if (widget.onDeviceReview != null && _deviceRequest.hasMatch(text)) {
+  bool sendText(String text, {Json? attachment, String? filename}) {
+    if (text.trim().isEmpty ||
+        !widget.enabled ||
+        stopping ||
+        finishing ||
+        pendingTurn != null ||
+        textFallback ||
+        checkingDevice) {
+      return false;
+    }
+    if (attachment == null &&
+        widget.onDeviceReview != null &&
+        _deviceRequest.hasMatch(text)) {
       unawaited(runDeviceReview(role: 'typed', text: text));
-      return;
+      return true;
     }
     // Typed input uses the same live audio session; it never opens the mic.
-    welcomeOnly = false;
-    finishAfterDrain = false;
-    finishDelay?.cancel();
-    if (ready) {
-      submitText(text);
-    } else {
-      unawaited(start(text: text));
+    final turn = _LiveTurn(
+      text,
+      widget.contextForVoice?.call(),
+      attachment: attachment,
+      filename: filename,
+    );
+    setState(() {
+      pendingTurn = turn;
+      voiceError = false;
+    });
+    if (ready && (welcomeOnly ? !supportsLiveMedia : !thinking)) {
+      welcomeOnly = false;
+      submitText(turn);
+    } else if (attempt == null) {
+      unawaited(start());
     }
+    return true;
   }
 
-  void submitText(String text) {
+  void recordTurn(_LiveTurn turn) {
+    if (turn.recorded) return;
+    turn.recorded = true;
+    widget.onTurn?.call(
+      'typed',
+      turn.filename == null
+          ? turn.text
+          : '${turn.text}\nAttachment: ${turn.filename}',
+    );
+  }
+
+  void clearQueuedAudio({bool clearTranscript = true}) {
+    if (canRecord) {
+      unawaited(
+        channel.invokeMethod<void>('clearVoice').catchError((Object _) {}),
+      );
+    }
+    playing = false;
+    if (clearTranscript) agentPartial = '';
+  }
+
+  void submitText(_LiveTurn turn) {
+    final attachment = turn.attachment;
+    if (attachment != null &&
+        (!supportsLiveMedia ||
+            !(attachment['mimeType'] as String).startsWith('image/'))) {
+      recordTurn(turn);
+      unawaited(
+        fallback(
+          turn,
+          'This attachment was answered in text. You can continue with voice.',
+        ),
+      );
+      return;
+    }
     typedTurn = true;
-    typedDraftAllowed = _ticketRequest.hasMatch(text);
-    widget.onTurn?.call('typed', text);
-    socket?.add(jsonEncode({'text': text}));
+    typedDraftAllowed = voiceDraftAllowed(turn);
+    if (playing) clearQueuedAudio();
+    recordTurn(turn);
+    turn.sent = true;
+    if (!supportsLiveMedia) turn.accepted = true;
+    replyHadAudio = false;
+    serverTurnComplete = false;
+    socket?.add(
+      jsonEncode({
+        'text': turn.text,
+        if (supportsLiveMedia) 'id': turn.id,
+        'attachment': ?attachment,
+      }),
+    );
     deadline?.cancel();
     deadline = Timer(const Duration(seconds: 30), () {
-      unawaited(stop('Voice reply timed out. Try sending another message.'));
+      unawaited(connectionLost('Live voice timed out.'));
     });
     setState(() => thinking = true);
-    if (_goodbye.hasMatch(text.replaceAll('’', "'"))) {
+    if (_goodbye.hasMatch(turn.text.replaceAll('’', "'"))) {
       unawaited(stopCaptureForGoodbye());
     }
   }
 
-  Future<void> start({bool welcome = false, String? text}) async {
+  Future<void> fallback(_LiveTurn turn, String message) async {
+    final sessionId = widget.sessionId;
+    if (!mounted || textFallback || pendingTurn != turn) return;
+    setState(() {
+      textFallback = true;
+      thinking = true;
+    });
+    final language = widget.language;
+    try {
+      if (sessionId == null) throw StateError('Text fallback unavailable');
+      if (turn.attachment != null && turn.sent) {
+        throw StateError('Image already sent to Live');
+      }
+      final response = await widget.api.reportingTurn({
+        'sessionId': sessionId,
+        'language': language,
+        'text': turn.text,
+        if (turn.context != null) 'context': turn.context,
+        if (turn.attachment != null) 'attachment': turn.attachment,
+      });
+      if (!mounted ||
+          !widget.enabled ||
+          pendingTurn != turn ||
+          widget.language != language) {
+        return;
+      }
+      recordTurn(turn);
+      widget.onTurn?.call(turn.attachment == null ? 'agent' : 'evidence', response['reply'] as String);
+      if (response['ticketDraft'] case final Json draft
+          when voiceDraftAllowed(turn)) {
+        ticketDraft = draft;
+        ticketLanguage = language;
+      }
+      setState(() {
+        voiceError = true;
+        status = message;
+      });
+    } catch (_) {
+      if (!mounted || pendingTurn != turn) return;
+      setState(() {
+        voiceError = true;
+        status = turn.attachment != null
+            ? 'Voice stopped before the image reply finished. Reattach it to try again.'
+            : 'The reply could not be completed. Retry voice or resend your message.';
+      });
+    } finally {
+      if (mounted && pendingTurn == turn) {
+        setState(() {
+          pendingTurn = null;
+          textFallback = thinking = false;
+        });
+      }
+    }
+  }
+
+  bool voiceDraftAllowed(_LiveTurn turn) =>
+      turn.attachment == null && _ticketRequest.hasMatch(turn.text);
+
+  Future<void> connectionLost(String message, {bool retry = true}) async {
+    if (stopping || attempt == null) return;
+    final turn = pendingTurn;
+    final resumeMic = startedMic;
+    final partialReply = agentPartial.trim();
+    await stop(message, preserveTurn: true);
+    if (!mounted || !widget.enabled || pendingTurn != turn) return;
+    if (turn == null) {
+      if (resumeMic && retry && !resumeCapture && widget.sessionId != null) {
+        await start(resumeMic: true);
+      }
+      return;
+    }
+    if (turn.sent && !turn.answered && partialReply.isNotEmpty) {
+      widget.onTurn?.call('agent', partialReply);
+      setState(() {
+        pendingTurn = null;
+        voiceError = true;
+        status = 'Voice disconnected. The partial reply is shown in text.';
+      });
+      return;
+    }
+    if (turn.answered) {
+      setState(() => pendingTurn = null);
+    } else if (retry && !turn.accepted && !turn.retried &&
+        (!turn.sent || turn.attachment == null)) {
+      turn.retried = true;
+      await start(resumeMic: resumeMic);
+    } else {
+      await fallback(turn, 'Voice unavailable. The reply is shown in text.');
+    }
+  }
+
+  Future<void> start({bool welcome = false, bool resumeMic = false}) async {
     welcomeOnly = welcome;
-    pendingText = text;
+    resumeCapture = resumeMic;
     final current = Object();
     attempt = current;
     final language = widget.language;
@@ -229,17 +426,17 @@ class _ReportVoiceState extends State<ReportVoice>
     maxArrivalGapMs = interruptions = 0;
     setState(() {
       starting = true;
-      typedTurn = typedDraftAllowed = micStoppedForGoodbye = false;
+      typedTurn = typedDraftAllowed = micStoppedForGoodbye = employeeSpeaking = false;
       finishing = false;
       output = agentPartial = partial = '';
       suppressReplyAudio = false;
       serverTurnComplete = true;
       status = 'Connecting to voice…';
       thinking = voiceError = permissionDenied = false;
-      supportsVoiceCues = false;
+      supportsVoiceCues = supportsLiveMedia = false;
     });
     deadline = Timer(const Duration(seconds: 40), () {
-      unawaited(stop('Voice connection timed out. Continue with text.'));
+      unawaited(connectionLost('Voice connection timed out.'));
     });
     try {
       final connected = await widget.api.openVoice(language);
@@ -254,15 +451,13 @@ class _ReportVoiceState extends State<ReportVoice>
           try {
             handleEvent(jsonDecode(message as String) as Json, current);
           } catch (_) {
-            unawaited(
-              stop('Voice disconnected. Start again or continue with text.'),
-            );
+            unawaited(connectionLost('Voice disconnected.'));
           }
         },
         onDone: () {
           if (attempt == current) {
             unawaited(
-              stop(
+              connectionLost(
                 connected.closeCode == 4001
                     ? 'Voice session expired. Start again or continue with text.'
                     : 'Voice disconnected. Start again or continue with text.',
@@ -272,16 +467,14 @@ class _ReportVoiceState extends State<ReportVoice>
         },
         onError: (Object _) {
           if (attempt == current) {
-            unawaited(
-              stop('Voice disconnected. Start again or continue with text.'),
-            );
+            unawaited(connectionLost('Voice disconnected.'));
           }
         },
         cancelOnError: true,
       );
     } catch (_) {
       if (attempt == current) {
-        await stop('Voice unavailable. Start again or continue with text.');
+        await connectionLost('Voice unavailable.');
       }
     }
   }
@@ -297,14 +490,15 @@ class _ReportVoiceState extends State<ReportVoice>
         final active = call.arguments == true;
         setState(() {
           playing = active;
-          if (active) thinking = false;
+          if (active && !serverTurnComplete) thinking = true;
           if (!finishing) status = active ? 'Speaking' : 'Listening';
         });
         if (!active && finishAfterDrain) scheduleFinish();
       } else if (call.method == 'voicePlaybackError') {
         playbackFailed();
-      } else if (call.method == 'voiceFocusLost' ||
-          (call.method == 'voiceMicStopped' && !finishing)) {
+      } else if ((call.method == 'voiceFocusLost' ||
+              (call.method == 'voiceMicStopped' && !finishing)) &&
+          !pickerPaused && widget.pickerOpen?.call() != true) {
         unawaited(
           stop('Microphone stopped. Start again or continue with text.'),
         );
@@ -359,7 +553,10 @@ class _ReportVoiceState extends State<ReportVoice>
         }
       case 'error':
         unawaited(
-          stop('The voice service could not complete the reply. Please retry.'),
+          connectionLost(
+            'The voice service could not complete the reply.',
+            retry: false,
+          ),
         );
       case 'state':
         switch (event['state']) {
@@ -367,14 +564,15 @@ class _ReportVoiceState extends State<ReportVoice>
             if (!starting || preparingMic) return;
             supportsVoiceCues = event['voice_cues'] == true;
             supportsVoiceContext = event['voice_context'] == true;
+            supportsLiveMedia = event['voice_media'] == true;
             listenForPlayback(current);
             deadline?.cancel();
             setState(() => starting = false);
-            final text = pendingText;
-            pendingText = null;
-            if (welcomeOnly) {
+            final turn = pendingTurn;
+            if (welcomeOnly && turn == null) {
               if (supportsVoiceCues) {
                 socket?.add('greet');
+                setState(() => thinking = true);
                 deadline = Timer(const Duration(seconds: 40), () {
                   unawaited(stop('Voice reply timed out. Please retry.'));
                 });
@@ -383,30 +581,37 @@ class _ReportVoiceState extends State<ReportVoice>
               }
               return;
             }
+            welcomeOnly = false;
             final history = supportsVoiceContext
-                ? widget.contextForVoice?.call()
+                ? (turn == null ? widget.contextForVoice?.call() : turn.context)
                 : null;
             if (history != null && history.isNotEmpty) {
               socket?.add(jsonEncode({'context': history, 'quiet': true}));
             }
             deadline?.cancel();
-            if (text != null) {
-              setState(() => starting = false);
-              submitText(text);
+            if (turn != null) {
+              if (resumeCapture && canRecord) unawaited(startMic(current));
+              submitText(turn);
             } else {
               unawaited(startMic(current));
             }
+          case 'user_speaking':
+            employeeSpeaking = true;
+            replyHadAudio = false;
+            continue interruptPlayback;
+          interruptPlayback:
           case 'interrupted':
             suppressReplyAudio = false;
             serverTurnComplete = true;
             interruptions++;
             lastAudioMs = null;
             finishDelay?.cancel();
-            unawaited(channel.invokeMethod<void>('clearVoice'));
+            clearQueuedAudio();
             setState(() {
               output = agentPartial = '';
               playing = false;
-              thinking = false;
+              thinking =
+                  employeeSpeaking || pendingTurn != null;
               if (!finishing) status = 'Listening';
             });
           case 'device_review':
@@ -420,8 +625,18 @@ class _ReportVoiceState extends State<ReportVoice>
             serverTurnComplete = true;
             lastAudioMs = null;
             setState(() => thinking = false);
-            if (welcomeOnly) {
+            final turn = pendingTurn;
+            if (welcomeOnly || (turn != null && !turn.sent)) {
               welcomeOnly = false;
+              if (turn != null && !textFallback && !finishing) submitText(turn);
+            } else if (turn != null && !textFallback) {
+              setState(() {
+                if (turn.answered && !replyHadAudio && canRecord) {
+                  voiceError = true;
+                  status = 'Voice audio unavailable. The reply is shown in text.';
+                }
+                pendingTurn = null;
+              });
             }
             if (finishing &&
                 (micStoppedForGoodbye ||
@@ -430,6 +645,13 @@ class _ReportVoiceState extends State<ReportVoice>
               finishAfterDrain = true;
               if (!playing) scheduleFinish();
             }
+        }
+      case 'turn_accepted':
+        if (pendingTurn?.id == event['id']) pendingTurn!.accepted = true;
+      case 'turn_duplicate':
+        if (pendingTurn?.id == event['id']) {
+          pendingTurn!.accepted = true;
+          unawaited(connectionLost('Voice was interrupted.', retry: false));
         }
       case 'chat_title':
         if (!welcomeOnly && !finishing) {
@@ -447,7 +669,14 @@ class _ReportVoiceState extends State<ReportVoice>
         if (role == 'employee' &&
             event['partial'] != true &&
             text.trim().isNotEmpty) {
-          typedTurn = false;
+          typedTurn = employeeSpeaking = false;
+          if (pendingTurn?.sent == true) pendingTurn = null;
+          if (pendingTurn == null && widget.sessionId != null) {
+            pendingTurn = _LiveTurn(text.trim(), widget.contextForVoice?.call())
+              ..recorded = true
+              ..sent = true
+              ..accepted = true;
+          }
           if (widget.onDeviceReview != null && _deviceRequest.hasMatch(text)) {
             unawaited(runDeviceReview(role: role, text: text.trim()));
             return;
@@ -459,7 +688,10 @@ class _ReportVoiceState extends State<ReportVoice>
         if (!welcomeOnly &&
             event['partial'] != true &&
             text.trim().isNotEmpty) {
-          widget.onTurn?.call(role, text.trim());
+          final turn = pendingTurn;
+          final fromAttachment = role == 'agent' && turn?.sent == true && turn?.attachment != null;
+          widget.onTurn?.call(fromAttachment ? 'evidence' : role, text.trim());
+          if (role == 'agent' && turn?.sent == true) turn!.answered = true;
         }
         setState(() {
           if (event['role'] == 'agent') {
@@ -478,17 +710,27 @@ class _ReportVoiceState extends State<ReportVoice>
           }
         });
       case 'audio':
-        if (!canRecord || suppressReplyAudio) return;
+        if (!canRecord || suppressReplyAudio || pickerPaused) return;
         serverTurnComplete = false;
         final mime = event['mime_type'] as String;
         if (!RegExp(
           r'^audio/pcm(?:;\s*rate=24000)?$',
           caseSensitive: false,
         ).hasMatch(mime)) {
-          throw StateError('Unexpected output format');
+          playbackFailed();
+          return;
         }
-        final pcm = base64Decode(event['data'] as String);
-        if (pcm.isEmpty || pcm.length.isOdd) throw StateError('Invalid PCM');
+        final Uint8List pcm;
+        try {
+          pcm = base64Decode(event['data'] as String);
+        } catch (_) {
+          playbackFailed();
+          return;
+        }
+        if (pcm.isEmpty || pcm.length.isOdd) {
+          playbackFailed();
+          return;
+        }
         final now = clock.elapsedMilliseconds;
         if (lastAudioMs case final last?) {
           if (now - last > maxArrivalGapMs) maxArrivalGapMs = now - last;
@@ -496,8 +738,9 @@ class _ReportVoiceState extends State<ReportVoice>
           debugPrint('VOICE_TRACE response_audio_received_ms=$now');
         }
         lastAudioMs = now;
+        replyHadAudio = true;
         finishDelay?.cancel();
-        playing = true;
+        setState(() => playing = true);
         unawaited(playAudio(pcm, current));
     }
   }
@@ -514,10 +757,13 @@ class _ReportVoiceState extends State<ReportVoice>
 
   void playbackFailed() {
     suppressReplyAudio = !serverTurnComplete;
+    clearQueuedAudio(clearTranscript: false);
     setState(() {
       playing = false;
       voiceError = true;
-      if (!finishing) status = 'Reply audio stopped. Still listening…';
+      if (!finishing) {
+        status = 'Voice playback failed. The reply is shown in text if available.';
+      }
     });
     if (finishAfterDrain) scheduleFinish();
   }
@@ -566,7 +812,11 @@ class _ReportVoiceState extends State<ReportVoice>
     }
   }
 
-  Future<void> stop(String message) async {
+  Future<void> stop(String message, {bool preserveTurn = false}) async {
+    if (!preserveTurn) {
+      pendingTurn = null;
+      textFallback = false;
+    }
     if (attempt == null) return;
     attempt = null;
     stopping = true;
@@ -668,8 +918,20 @@ class _ReportVoiceState extends State<ReportVoice>
         phase: phase,
         active: startedMic,
         end: controlsEnabled && ready && !startedMic ? finish : null,
-        sendText: controlsEnabled && !thinking && !checkingDevice
+        sendText:
+            widget.enabled &&
+                !finishing &&
+                !stopping &&
+                !textFallback &&
+                pendingTurn == null &&
+                !checkingDevice
             ? sendText
+            : null,
+        retryAudio: voiceError && controlsEnabled
+            ? () {
+                setState(() => voiceError = false);
+                if (!ready) unawaited(start());
+              }
             : null,
         microphone: microphone,
         employeePreview: partial,

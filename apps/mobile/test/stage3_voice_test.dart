@@ -115,7 +115,7 @@ void main() {
     expect(find.text('Review ticket draft'), findsNothing);
     await native('voicePlaybackError', null);
     await tester.pump();
-    expect(find.textContaining('Still listening'), findsOneWidget);
+    expect(find.textContaining('Voice playback failed'), findsOneWidget);
     await native('voicePcm', Uint8List(640));
     expect(socket.sent, hasLength(2));
     final proposal = {

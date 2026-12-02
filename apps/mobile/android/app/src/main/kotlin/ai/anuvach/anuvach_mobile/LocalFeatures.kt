@@ -8,6 +8,7 @@ import android.view.accessibility.AccessibilityManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.content.pm.PackageManager
 import android.content.pm.PackageInfo
@@ -91,6 +92,15 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
                 "releaseVoice" -> { stopVoiceSession(); result.success(null) }
                 "clearVoice" -> { stopPlayback(); result.success(null) }
                 "stopMic" -> { stopMic(); result.success(null) }
+                "encodeLiveImage" -> executor.execute {
+                    try {
+                        val bytes = requireNotNull(call.argument<ByteArray>("bytes"))
+                        val jpeg = encodeLiveImage(bytes)
+                        activity.runOnUiThread { result.success(jpeg) }
+                    } catch (_: Exception) {
+                        activity.runOnUiThread { result.error("IMAGE_FAILED", "Could not read the image", null) }
+                    }
+                }
                 "listApps" -> executor.execute {
                     try {
                         val apps = listApps()
@@ -159,6 +169,24 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
     }
 
     @Suppress("DEPRECATION")
+    private fun encodeLiveImage(bytes: ByteArray): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        require(bounds.outWidth > 0 && bounds.outHeight > 0)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val image = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options))
+        try {
+            return ByteArrayOutputStream().use { output ->
+                check(image.compress(Bitmap.CompressFormat.JPEG, 88, output))
+                output.toByteArray()
+            }
+        } finally {
+            image.recycle()
+        }
+    }
+
     private fun listApps(): List<Map<String, Any?>> {
         val pm = activity.packageManager
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

@@ -18,6 +18,13 @@ const voiceDraft = z.object({
 
 export function registerVoice(app: FastifyInstance, agentBase?: string) {
   let activeStreams = 0;
+  // A brief reconnect must not introduce the same image or typed turn twice.
+  const forwarded = new Map<string, number>();
+  const turnId = z.uuid();
+  const attachment = z.object({
+    mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+    data: z.string().min(4).max(4 * Math.ceil((8 * 1024 * 1024) / 3)),
+  }).strict();
   app.get(
     "/api/v1/reporting/voice/stream",
     {
@@ -77,7 +84,12 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
       agent.addEventListener("close", () => close());
       agent.addEventListener("error", () => close());
       client.on("message", (data, binary) => {
-        if (!ready || ended || agent.bufferedAmount > 32_000) return close();
+        if (!ready || ended) return close();
+        if (agent.bufferedAmount > 32_000) {
+          // Microphone packets are realtime and should not queue behind an image.
+          if (binary) return;
+          return close(1013);
+        }
         if (!Buffer.isBuffer(data)) return close(1003);
         if (
           binary &&
@@ -94,16 +106,36 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
         } else if (
           !binary &&
           ticketDraft === "1" &&
-          data.length < 64_000 &&
+          data.length <= 12 * 1024 * 1024 &&
           data.toString().startsWith("{")
         ) {
           try {
             const message = z.union([
-              z.object({ text: z.string().trim().min(1).max(5000) }).strict(),
+              z.object({
+                text: z.string().trim().min(1).max(5000),
+                id: turnId.optional(),
+                attachment: attachment.optional(),
+              }).strict(),
               z.object({ context: reportingContext, quiet: z.literal(true).optional() }).strict(),
             ]).parse(JSON.parse(data.toString()));
             if ("text" in message) {
-              agent.send(JSON.stringify({ type: "text", text: message.text }));
+              if (message.id) {
+                const key = JSON.stringify([request.identity?.uid ?? null, message.id]);
+                const now = Date.now();
+                for (const [oldKey, expires] of forwarded) {
+                  if (expires > now && forwarded.size < 2048) break;
+                  forwarded.delete(oldKey);
+                }
+                if (forwarded.has(key)) {
+                  client.send(JSON.stringify({ type: "turn_duplicate", id: message.id }));
+                  return;
+                }
+                agent.send(JSON.stringify({ type: "text", ...message }));
+                forwarded.set(key, now + 300_000);
+                client.send(JSON.stringify({ type: "turn_accepted", id: message.id }));
+              } else {
+                agent.send(JSON.stringify({ type: "text", ...message }));
+              }
             } else {
               if (!restoreAvailable || restored) return close(1003);
               restored = true;
@@ -141,6 +173,7 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
             input_to_audio_ms,
             voice_cues,
             voice_context,
+            voice_media,
             draft,
             title,
           } = JSON.parse(data);
@@ -153,6 +186,7 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
                 state: "ready",
                 ...(voice_cues === true ? { voice_cues: true } : {}),
                 ...(restoreAvailable ? { voice_context: true } : {}),
+                ...(voice_media === true ? { voice_media: true } : {}),
               }),
             );
           } else if (type === "ticket_draft") {

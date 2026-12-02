@@ -51,6 +51,11 @@ const proposal = z.object({
   recommended_next_questions: z.array(z.string()),
   human_review_required: z.literal(true),
   severity_explanation: explanation.nullish(),
+  analysis_version: z.literal(2).nullish(),
+  fact_summaries: z
+    .array(z.object({ fact_id: id, explains: id }))
+    .max(12)
+    .optional(),
   severity_rubric: severityRubric.nullish(),
   root_cause: z
     .object({
@@ -231,11 +236,13 @@ export async function analyze(base: string, report: Report) {
     ...output.evidence_references.map((item) => item.fact_id),
     ...(output.severity_explanation?.fact_ids ?? []),
     ...(output.root_cause?.explanation.fact_ids ?? []),
+    ...(output.fact_summaries ?? []).map((item) => item.fact_id),
   ];
   if (
     output.report_id !== report.id ||
     references.some((ref) => !known.has(ref)) ||
-    ["high", "critical"].includes(output.proposed_severity)
+    (["high", "critical"].includes(output.proposed_severity) &&
+      !output.severity_explanation)
   )
     throw new AgentError(true);
   return {

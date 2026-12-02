@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { incidentCategories, useLocalization } from "./localization";
 
 type Explanation = { text: string; fact_ids: string[] };
@@ -16,6 +16,8 @@ export type LocalTriage = {
       proposed_team: string;
       reasons: Explanation[];
       severity_explanation?: Explanation | null;
+      analysis_version?: 2 | null;
+      fact_summaries?: { fact_id: string; explains: string }[];
       severity_rubric?: { citation: string; source_url?: string | null } | null;
       root_cause?: {
         status: "hypothesis" | "undetermined";
@@ -41,9 +43,13 @@ export function GroundedAssessment({
   triage,
   assessment,
   loading = false,
+  language = "en",
+  translate,
 }: {
   triage?: LocalTriage;
   loading?: boolean;
+  language?: string;
+  translate?: (language: string, texts: string[]) => Promise<string[]>;
   assessment?: Pick<LocalTriage, "result" | "evidence">;
 }) {
   const displayed = assessment?.result?.proposal?.root_cause
@@ -51,27 +57,93 @@ export function GroundedAssessment({
     : triage;
   const proposal = displayed?.result?.proposal;
   const rubric = proposal?.severity_rubric;
+  const severityHeading = "Severity explanation";
+  const causeHeading = "Root cause analysis";
+  const severity = proposal?.severity_explanation
+    ? "Suggested severity: " + label(proposal.proposed_severity)
+    : "";
+  const cause =
+    proposal?.root_cause?.status === "hypothesis"
+      ? "Working hypothesis"
+      : "Cause undetermined";
+  const payload = JSON.stringify([
+    ...new Set(
+      [
+        severityHeading,
+        causeHeading,
+        severity,
+        ...(proposal?.root_cause
+          ? [cause, proposal.root_cause.explanation.text]
+          : []),
+        proposal?.severity_explanation?.text,
+        ...(proposal?.fact_summaries ?? []).map((item) => item.explains),
+      ].filter((item): item is string => !!item),
+    ),
+  ]);
+  const [translation, setTranslation] = useState<{
+    language: string;
+    payload: string;
+    texts: Map<string, string>;
+  }>();
+  useEffect(() => {
+    if (language === "en" || !translate || !proposal) return;
+    let active = true;
+    const texts = JSON.parse(payload) as string[];
+    void translate(language, texts)
+      .then((result) => {
+        if (active && result.length === texts.length) {
+          setTranslation({
+            language,
+            payload,
+            texts: new Map(texts.map((text, index) => [text, result[index]])),
+          });
+        }
+      })
+      .catch(() => {
+        // Keep the canonical English assessment visible when translation is unavailable.
+      });
+    return () => {
+      active = false;
+    };
+  }, [language, payload, translate, proposal]);
+  const display = (text: string) =>
+    language !== "en" &&
+    translation?.language === language &&
+    translation.payload === payload
+      ? (translation.texts.get(text) ?? text)
+      : text;
+
   function explain(reason: Explanation) {
     return (
       <>
-        <p>{reason.text}</p>
+        <p>{display(reason.text)}</p>
         <ul>
-          {reason.fact_ids.map((id) => (
-            <li key={id}>
-              <strong>{id}</strong>{" "}
-              {displayed?.evidence?.find((item) => item.fact_id === id)?.text}
-            </li>
-          ))}
+          {reason.fact_ids.map((id) => {
+            const summary = proposal?.fact_summaries?.find(
+              (item) => item.fact_id === id,
+            )?.explains;
+            return (
+              <li key={id}>
+                <strong>{id}</strong>{" "}
+                {summary
+                  ? display(summary)
+                  : proposal?.analysis_version !== 2
+                    ? displayed?.evidence?.find((item) => item.fact_id === id)
+                        ?.text
+                    : null}
+              </li>
+            );
+          })}
         </ul>
       </>
     );
   }
   return (
     <section aria-label="Incident assessment">
-      <h3>Severity explanation</h3>
+      <h3>{display(severityHeading)}</h3>
       {proposal?.severity_explanation ? (
         <>
-          <p>Suggested severity: {label(proposal.proposed_severity)}</p>
+          <p>{display(severity)}</p>
           {explain(proposal.severity_explanation)}
         </>
       ) : (
@@ -94,14 +166,10 @@ export function GroundedAssessment({
       ) : loading ? null : (
         <p>Severity rubric unavailable.</p>
       )}
-      <h3>Root cause analysis</h3>
+      <h3>{display(causeHeading)}</h3>
       {proposal?.root_cause ? (
         <>
-          <p>
-            {proposal.root_cause.status === "hypothesis"
-              ? "Working hypothesis"
-              : "Cause undetermined"}
-          </p>
+          <p>{display(cause)}</p>
           {explain(proposal.root_cause.explanation)}
         </>
       ) : (
@@ -121,9 +189,13 @@ export function TriageReview({
   triage,
   save,
   automaticallyClosed = false,
+  assessedSeverity,
+  reviewedSeverity,
 }: {
   triage: LocalTriage;
   automaticallyClosed?: boolean;
+  assessedSeverity?: string;
+  reviewedSeverity?: string;
   save: (review: {
     proposalId: string;
     incidentType: string;
@@ -137,7 +209,11 @@ export function TriageReview({
     triage.review?.incidentType ?? proposal?.incident_type ?? "other",
   );
   const [severity, setSeverity] = useState(
-    triage.review?.severity ?? proposal?.proposed_severity ?? "unassessed",
+    reviewedSeverity ??
+      triage.review?.severity ??
+      assessedSeverity ??
+      proposal?.proposed_severity ??
+      "unassessed",
   );
   const [team, setTeam] = useState(
     triage.review?.team ?? proposal?.proposed_team ?? "unknown",
@@ -169,7 +245,8 @@ export function TriageReview({
         {automaticallyClosed
           ? "Automatically closed. You can still review this proposal."
           : "Human review required."}{" "}
-        Suggested severity {label(proposal.proposed_severity)}, team{" "}
+        Suggested severity{" "}
+        {label(assessedSeverity ?? proposal.proposed_severity)}, team{" "}
         {label(proposal.proposed_team)}, incident type{" "}
         {enumLabel(proposal.incident_type)}.
       </p>
@@ -269,5 +346,40 @@ export function TriageReview({
         </button>
       </form>
     </section>
+  );
+}
+
+export function SeverityReview({
+  severity,
+  save,
+}: {
+  severity?: string;
+  save: (severity: string) => void;
+}) {
+  const [value, setValue] = useState(severity ?? "unassessed");
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save(value);
+      }}
+    >
+      <label>
+        Reviewed severity
+        <select
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        >
+          {["low", "moderate", "high", "critical", "unassessed"].map(
+            (option) => (
+              <option key={option} value={option}>
+                {label(option)}
+              </option>
+            ),
+          )}
+        </select>
+      </label>
+      <button type="submit">Save reviewed severity</button>
+    </form>
   );
 }

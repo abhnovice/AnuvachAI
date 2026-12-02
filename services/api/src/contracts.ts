@@ -92,6 +92,7 @@ export type Report = {
   version: number;
   triage?: Triage;
   autoClosure?: { at: string; reason: string };
+  reviewedSeverity?: (typeof import("./agents.js").severities)[number];
 };
 export function ticketIncidentType(report: Report) {
   return (

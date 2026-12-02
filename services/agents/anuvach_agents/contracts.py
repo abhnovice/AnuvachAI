@@ -147,6 +147,8 @@ class TriageProposal(StrictModel):
     severity_explanation: TriageReason | None = None
     severity_rubric: SeverityRubric | None = None
     root_cause: CauseAssessment | None = None
+    analysis_version: Literal[2] | None = None
+    fact_summaries: list[EvidenceReference] = Field(default_factory=list, max_length=12)
 
 
 class PolicyPassage(StrictModel):
@@ -215,10 +217,12 @@ def validate_proposal_for_report(
         cited_ids.update(proposal.severity_explanation.fact_ids)
     if proposal.root_cause:
         cited_ids.update(proposal.root_cause.explanation.fact_ids)
+    cited_ids.update(summary.fact_id for summary in proposal.fact_summaries)
     if not cited_ids or not cited_ids.issubset(known_fact_ids):
         raise ValueError("triage evidence must reference facts in the confirmed report")
-    if proposal.proposed_severity == Severity.CRITICAL:
-        raise ValueError("critical severity cannot be established by this report contract")
-    if proposal.proposed_severity == Severity.HIGH:
-        raise ValueError("high severity lacks a cited fact with independently verified impact")
+    if not proposal.severity_explanation:
+        if proposal.proposed_severity == Severity.CRITICAL:
+            raise ValueError("critical severity cannot be established without a severity explanation")
+        if proposal.proposed_severity == Severity.HIGH:
+            raise ValueError("high severity lacks a cited fact in a severity explanation")
     return proposal

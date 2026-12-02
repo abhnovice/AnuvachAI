@@ -514,6 +514,18 @@ test("historical ticket detail loads independently of on-demand RCA", async () =
     assert.equal(assessed.version, original.version);
     assert.equal(assessed.status, original.status);
     assert.deepEqual(assessed.audit, original.audit);
+    const reviewed = await app.inject({
+      method: "POST",
+      url: path + "/severity-review",
+      payload: { expectedVersion: original.version, severity: "high" },
+    });
+    assert.equal(reviewed.statusCode, 200);
+    assert.equal(reviewed.json().reviewedSeverity, "high");
+    const queue = (await app.inject("/api/v1/reports")).json();
+    assert.deepEqual(
+      queue.find((row: { id: string }) => row.id === original.id).queueSeverity,
+      { severity: "high", source: "reviewed" },
+    );
   } finally {
     await app.close();
     peer.close();

@@ -64,6 +64,10 @@ def test_severity_unsupported_by_report_facts_is_rejected() -> None:
     critical = proposal.model_copy(update={"proposed_severity": Severity.CRITICAL})
     with pytest.raises(ValueError, match="cannot be established"):
         validate_proposal_for_report(critical, report)
+    explained = critical.model_copy(update={
+        "severity_explanation": TriageReason(text="Reported impact requires review.", fact_ids=["F001"]),
+    })
+    assert validate_proposal_for_report(explained, report).human_review_required is True
     fabricated = proposal.model_copy(update={
         "proposed_severity": Severity.UNASSESSED,
         "evidence_references": [EvidenceReference(fact_id="F999", explains="Nonexistent")],

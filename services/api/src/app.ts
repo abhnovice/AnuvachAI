@@ -83,6 +83,7 @@ export async function buildApp(
   function employeeView({
     triage: _triage,
     autoClosure: _autoClosure,
+    reviewedSeverity: _reviewedSeverity,
     ...report
   }: Report) {
     return report;
@@ -96,6 +97,7 @@ export async function buildApp(
     if (
       report.status !== "submitted" ||
       report.assignment ||
+      report.reviewedSeverity ||
       report.triage?.review ||
       triage.result?.responder !== "Gemini responder" ||
       !proposal?.severity_rubric ||
@@ -251,10 +253,10 @@ export async function buildApp(
     mode: options.access ? "firebase-authenticated" : "synthetic-demo-no-auth",
   }));
   function queueSeverity(report: Report) {
-    const reviewed = report.triage?.review?.severity;
+    const reviewed = report.reviewedSeverity ?? report.triage?.review?.severity;
     if (reviewed) return { severity: reviewed, source: "reviewed" as const };
     const proposal = report.triage?.result?.proposal;
-    if (proposal?.severity_rubric && proposal.severity_explanation) {
+    if (proposal?.severity_explanation) {
       return {
         severity: proposal.proposed_severity,
         source: "suggested" as const,
@@ -280,6 +282,37 @@ export async function buildApp(
   app.get("/api/v1/admin/notifications", async () =>
     (await store.recent(12)).map(({ report }) => reportSummary(report)),
   );
+
+  app.post("/api/v1/admin/assessment-translation", async (req) => {
+    const input = z
+      .object({
+        language: agentLanguage,
+        texts: z.array(z.string().trim().min(1).max(1000)).min(1).max(20),
+      })
+      .strict()
+      .parse(req.body);
+    if (input.language === "en") return { texts: input.texts };
+    if (!agentBase) fail(503, "Assessment translation unavailable.");
+    try {
+      const output = z
+        .object({
+          texts: z
+            .array(z.string().trim().min(1).max(3000))
+            .length(input.texts.length),
+        })
+        .parse(
+          await agentPost(
+            agentBase,
+            "/internal/admin/assessment-translation",
+            input,
+            15_000,
+          ),
+        );
+      return output;
+    } catch {
+      fail(503, "Assessment translation unavailable.");
+    }
+  });
 
   app.post("/api/v1/admin/assistant", async (req) => {
     const body = z
@@ -528,7 +561,7 @@ export async function buildApp(
       agentBase &&
       process.env.RAG_ENABLED?.trim().toLowerCase() === "true" &&
       report.triage?.status !== "pending" &&
-      (!stored?.root_cause || !stored?.severity_rubric)
+      (!stored?.root_cause || stored.analysis_version !== 2)
     ) {
       try {
         assessment = await analyze(agentBase, report);
@@ -545,12 +578,22 @@ export async function buildApp(
       ...(assessment ? { assessment } : {}),
     };
   });
+  const triageReview = z
+    .object({
+      expectedVersion: z.number().int().positive(),
+      proposalId: z.string().min(1),
+      incidentType: z.enum(incidentTypes).optional(),
+      severity: z.enum(severities),
+      team: z.enum(teams),
+    })
+    .strict();
   for (const kind of [
     "status",
     "assignment",
     "notes",
     "escalations",
     "triage-review",
+    "severity-review",
   ] as const) {
     const handler = async (req: import("fastify").FastifyRequest) => {
       const { id } = req.params as { id: string };
@@ -559,15 +602,13 @@ export async function buildApp(
         assignment: assignmentChange,
         notes: noteChange,
         escalations: escalationChange,
-        "triage-review": z
+        "severity-review": z
           .object({
             expectedVersion: z.number().int().positive(),
-            proposalId: z.string().min(1),
-            incidentType: z.enum(incidentTypes).optional(),
             severity: z.enum(severities),
-            team: z.enum(teams),
           })
           .strict(),
+        "triage-review": triageReview,
       }[kind];
       const change = schema.parse(req.body);
       const { report } = await store.update(id, ({ report }) => {
@@ -576,13 +617,13 @@ export async function buildApp(
             409,
             "Report changed. Refresh and review before retrying.",
           );
+        if (kind === "severity-review") {
+          report.reviewedSeverity = (
+            change as { severity: (typeof severities)[number] }
+          ).severity;
+        }
         if (kind === "triage-review") {
-          const c = change as {
-            proposalId: string;
-            incidentType?: (typeof incidentTypes)[number];
-            severity: (typeof severities)[number];
-            team: (typeof teams)[number];
-          };
+          const c = triageReview.parse(change);
           const proposal = report.triage?.result?.proposal;
           if (
             !report.triage ||
@@ -594,6 +635,7 @@ export async function buildApp(
               "The proposal is unavailable. Refresh the ticket.",
             );
           const incidentType = c.incidentType ?? proposal.incident_type;
+          delete report.reviewedSeverity;
           report.triage.review = {
             proposalId: c.proposalId,
             incidentType,

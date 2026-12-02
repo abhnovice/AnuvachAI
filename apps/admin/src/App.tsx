@@ -7,6 +7,7 @@ import { IncidentNotifications, WebsiteAssistant } from "./WorkspaceTools";
 import { incidentGroups } from "../../../services/api/src/incident-groups";
 import {
   GroundedAssessment,
+  SeverityReview,
   TriageReview,
   type LocalTriage,
 } from "./TriageReview";
@@ -26,6 +27,7 @@ export type Report = {
   updatedAt: string;
   version: number;
   triage?: LocalTriage;
+  reviewedSeverity?: string;
   assessment?: Pick<LocalTriage, "result" | "evidence">;
   autoClosure?: { at: string; reason: string };
   incidentCategory?: string;
@@ -94,6 +96,18 @@ export async function request<T>(
   }
   return response.json();
 }
+async function translateAssessment(language: string, texts: string[]) {
+  const result = await request<{ texts: string[] }>(
+    "/admin/assessment-translation",
+    "POST",
+    {
+      language,
+      texts,
+    },
+  );
+  return result.texts;
+}
+
 const loadNotices = () =>
   request<{ id: string; summary: string; createdAt: string }[]>(
     "/admin/notifications",
@@ -368,7 +382,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     detail &&
     detail.triage?.status !== "pending" &&
     (!detail.triage?.result?.proposal.root_cause ||
-      !detail.triage?.result?.proposal.severity_rubric)
+      detail.triage?.result?.proposal.analysis_version !== 2)
       ? detail.id
       : undefined;
   const assessmentVersion = detail?.version;
@@ -387,6 +401,23 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
     )
       .then(({ assessment }) => {
         if (!active || !assessment) return;
+        const proposal = assessment.result?.proposal;
+        if (proposal?.severity_explanation) {
+          setReports((rows) =>
+            rows.map((row) =>
+              row.id === assessmentId &&
+              row.queueSeverity?.source !== "reviewed"
+                ? {
+                    ...row,
+                    queueSeverity: {
+                      severity: proposal.proposed_severity,
+                      source: "suggested",
+                    },
+                  }
+                : row,
+            ),
+          );
+        }
         setDetail((current) =>
           current?.id === assessmentId && current.version === assessmentVersion
             ? { ...current, assessment }
@@ -914,9 +945,16 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                     </p>
                   )}
                   <GroundedAssessment
-                    triage={detail.triage}
+                    triage={
+                      detail.triage?.status === "pending" ||
+                      detail.triage?.result?.proposal.analysis_version === 2
+                        ? detail.triage
+                        : undefined
+                    }
                     assessment={detail.assessment}
                     loading={assessmentLoading}
+                    language={locale}
+                    translate={translateAssessment}
                   />
                   <TicketJourney report={detail} />
                   <h3>
@@ -971,10 +1009,26 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                   </p>
                   <fieldset disabled={busy}>
                     <legend>{t("adminActions")}</legend>
+                    {!detail.triage?.result?.proposal && (
+                      <SeverityReview
+                        key={`${detail.id}:${detail.version}:${detail.assessment?.result?.proposal.proposed_severity ?? ""}`}
+                        severity={
+                          detail.reviewedSeverity ??
+                          detail.assessment?.result?.proposal.proposed_severity
+                        }
+                        save={(severity) =>
+                          void mutate("severity-review", { severity })
+                        }
+                      />
+                    )}
                     {detail.triage && (
                       <TriageReview
-                        key={`${detail.id}:${detail.version}`}
+                        key={`${detail.id}:${detail.version}:${detail.assessment?.result?.proposal.proposed_severity ?? ""}`}
                         triage={detail.triage}
+                        reviewedSeverity={detail.reviewedSeverity}
+                        assessedSeverity={
+                          detail.assessment?.result?.proposal.proposed_severity
+                        }
                         automaticallyClosed={!!detail.autoClosure}
                         save={(review) => void mutate("triage-review", review)}
                       />

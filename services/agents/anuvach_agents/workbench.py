@@ -30,9 +30,10 @@ from .contracts import (
     TranscriptTurn,
 )
 from .fake_adapters import IdempotencyConflict, SQLiteFakeAdapters
-from .workflow import StandaloneWorkflow, TriageCall
+from .policy_retrieval import configured_policy_tool
 from .reporting_agent import REPORTING_LIVE_MODEL, REPORTING_TEXT_MODEL
 from .triage_agent import TRIAGE_MODEL, TRIAGE_USAGE
+from .workflow import StandaloneWorkflow, TriageCall
 
 
 logger = logging.getLogger(__name__)
@@ -226,6 +227,7 @@ def create_app(
     app.state.last_a2a = {}
     app.state.reporting_sessions = {}
     app.state.draft_starts = {}
+    search_policy = configured_policy_tool()
 
     def log_tool(name: str, ok: bool, result: object) -> None:
         app.state.tool_events.append(
@@ -311,6 +313,7 @@ def create_app(
                     model,
                     draft_tool=update_draft_unknowns,
                     ticket_draft_tool=prepare_ticket if allow_ticket_draft else None,
+                    policy_tool=search_policy,
                 ),
                 artifact_service=InMemoryArtifactService(),
                 session_service=service,
@@ -368,7 +371,8 @@ def create_app(
                 for call in event.get_function_calls():
                     log_tool(call.name, True, {
                         "phase": "call", "responder": "Gemini responder",
-                        "report_id": report_id, "arguments": call.args,
+                        "report_id": report_id,
+                        **({"arguments": call.args} if call.name != "search_policy" else {}),
                     })
                 for response in event.get_function_responses():
                     result = response.response or {}
@@ -495,7 +499,9 @@ def create_app(
             "responder": responder("synthetic" if body.synthetic else "gemini"),
             "output_kind": "live_model" if reply else "employee_text_only",
             "synthetic": body.synthetic,
-            "policy_grounding": "unavailable",
+            "policy_grounding": (
+                "configured" if search_policy and not body.synthetic else "unavailable"
+            ),
         }
 
     @app.post("/internal/reporting/turn")
@@ -872,7 +878,7 @@ def create_app(
             "audit_events": audit_events,
             "errors": list(app.state.errors),
             "raw_audio_retention": False,
-            "policy_grounding": "unavailable",
+            "policy_grounding": "configured" if search_policy else "unavailable",
             "stage12_adapter": "defined_not_connected",
         }
 

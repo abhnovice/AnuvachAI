@@ -1,0 +1,126 @@
+"""Gemini retrieval embeddings and NULL-only AlloyDB backfill."""
+
+from __future__ import annotations
+
+import math
+import os
+from dataclasses import dataclass
+
+from .policy_retrieval import CORPUS, AlloyDBSettings, PolicyUnavailable
+
+MODEL = "gemini-embedding-001"
+DIMENSION = 768
+
+
+@dataclass(frozen=True)
+class GeminiPolicyEmbeddings:
+    model: str = MODEL
+    dimension: int = DIMENSION
+
+    @classmethod
+    def from_env(cls) -> GeminiPolicyEmbeddings:
+        dimension = int(os.getenv("ALLOYDB_EMBEDDING_DIMENSION", str(DIMENSION)))
+        if dimension < 1:
+            raise ValueError("ALLOYDB_EMBEDDING_DIMENSION must be positive.")
+        return cls(os.getenv("ALLOYDB_EMBEDDING_MODEL", MODEL), dimension)
+
+    def embed(self, text: str, *, task_type: str) -> str:
+        from google import genai
+        from google.genai import types
+
+        with genai.Client(
+            http_options=types.HttpOptions(
+                timeout=4000,
+                retry_options=types.HttpRetryOptions(attempts=1),
+            )
+        ) as client:
+            result = client.models.embed_content(
+                model=self.model,
+                contents=text,
+                config=types.EmbedContentConfig(
+                    task_type=task_type,
+                    output_dimensionality=self.dimension,
+                ),
+            )
+        values = (result.embeddings or [None])[0]
+        vector = values.values if values else None
+        if (
+            vector is None
+            or len(vector) != self.dimension
+            or not all(math.isfinite(value) for value in vector)
+            or not any(vector)
+        ):
+            raise ValueError("Gemini returned an invalid embedding.")
+        return "[" + ",".join(map(str, vector)) + "]"
+
+
+def backfill(settings: AlloyDBSettings, embeddings: GeminiPolicyEmbeddings) -> tuple[int, int]:
+    embedded = failed = 0
+    with settings.connect(read_only=False) as conn:
+        # A session lock serializes CLI runs without holding a transaction during API calls.
+        lock = conn.execute(
+            "SELECT pg_try_advisory_lock(hashtext('anuvach_policy_backfill')) AS acquired"
+        ).fetchone()
+        if not lock["acquired"]:
+            raise PolicyUnavailable("Another backfill is already running.")
+        column = conn.execute("""
+            SELECT format_type(atttypid, atttypmod) AS type
+            FROM pg_attribute
+            WHERE attrelid = 'grounding_chunk'::regclass AND attname = 'embedding'
+            """).fetchone()
+        if not column or column["type"] not in ("vector", f"vector({embeddings.dimension})"):
+            raise ValueError("Embedding dimension must match grounding_chunk.embedding.")
+        rows = conn.execute(f"""
+            SELECT c.chunk_id, c.body, c.section_ref, d.title, d.content_sha256
+            {CORPUS} AND c.embedding IS NULL ORDER BY c.chunk_id
+            """).fetchall()
+        for row in rows:
+            try:
+                vector = embeddings.embed(
+                    f"{row['title']}\n{row['section_ref']}\n{row['body']}",
+                    task_type="RETRIEVAL_DOCUMENT",
+                )
+                updated = conn.execute(
+                    f"""
+                    UPDATE grounding_chunk SET embedding = %s::vector, embedding_model = %s
+                    WHERE embedding IS NULL AND chunk_id = (
+                        SELECT c.chunk_id {CORPUS}
+                        AND c.chunk_id = %s AND d.content_sha256 IS NOT DISTINCT FROM %s AND c.body = %s
+                    )
+                    """,
+                    (vector, embeddings.model, row["chunk_id"], row["content_sha256"], row["body"]),
+                ).rowcount
+                embedded += updated
+                failed += 1 - updated
+            except Exception as error:  # noqa: BLE001 - isolate individual chunk failures
+                print(f"Chunk {row['chunk_id']} failed ({type(error).__name__}).")
+                failed += 1
+    return embedded, failed
+
+
+def main() -> None:
+    from argparse import ArgumentParser
+    from pathlib import Path
+
+    from dotenv import load_dotenv
+
+    parser = ArgumentParser(description=__doc__)
+    parser.parse_args()
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    if not (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")):
+        parser.exit(1, "Set GOOGLE_API_KEY or GEMINI_API_KEY in the agent environment.\n")
+    try:
+        embedded, failed = backfill(AlloyDBSettings.from_env(), GeminiPolicyEmbeddings.from_env())
+    except (PolicyUnavailable, ValueError) as error:
+        parser.exit(1, f"{error}\n")
+    except Exception as error:  # noqa: BLE001 - keep provider details private
+        parser.exit(
+            1, f"Backfill unavailable ({type(error).__name__}). Check the proxy and schema.\n"
+        )
+    print(f"Embedded: {embedded}. Failed: {failed}.")
+    if failed:
+        parser.exit(1)
+
+
+if __name__ == "__main__":
+    main()

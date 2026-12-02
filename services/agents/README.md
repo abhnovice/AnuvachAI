@@ -1,6 +1,6 @@
 # Anuvach.AI Standalone Agents
 
-An isolated Stage 3 Python prototype. It does not call `services/api`, Flutter, or React. The local browser workbench and A2A peer use synthetic identities/data by default. It is not production-ready.
+The Python service runs the local reporting workbench and the A2A triage peer. Fastify calls the reporting bridge for employee turns. Local examples use synthetic identities and data.
 
 ## Setup
 
@@ -61,7 +61,7 @@ Never expose port `8011` to the employee app or administrator dashboard. Later c
 - Employee: text fallback, language selector, native audio microphone controls, transcript, editable facts, and explicit confirmation. Raw audio is not persisted by the application.
 - Admin: synthetic confirmed tickets, evidence-linked proposals, uncertainty, and simulated decisions.
 - Diagnostics: responder labels, model IDs, connection/card state, A2A task IDs, real reporting tool calls and results, provider token counts when returned, and latency.
-- Policy retrieval: unavailable. The unused `PolicyRetrievalPort` is an interface for Stage 4 only; there are no policy citations or AlloyDB/RAG work here.
+- Policy retrieval: opt-in for employee text turns. See [Stage 4 policy grounding](#stage-4-policy-grounding).
 - Language results and limits are recorded in the language matrix. Transcription quality is scored separately from text capture and audio transport.
 
 See [the architecture and A2A sequence](../../docs/agents-architecture.md), [language matrix](../../docs/language-test-matrix.md), [experiment log](../../docs/experiment-log.md), and [deferred integration proposal](../../docs/agents-integration-plan.md).
@@ -84,7 +84,7 @@ LOCAL_API_URL=http://127.0.0.1:3000 npm run dev:admin
 
 On a disposable API database, open the **STAGE3-ANDROID** report in the React queue and refresh its detail until the **AI proposal** is available. Accept the suggested severity and team or change either value and save the amendment. The review is audited separately from assignment, escalation, and ticket status. During peer outages the API keeps the ticket and retries pending triage.
 
-For alternate ports, set `PORT` and `AGENTS_BASE_URL` for the API, `LOCAL_API_URL` for the React dev proxy, and `API_BASE_URL` for Flutter. The API owns all ticket persistence. The internal agent bridge handles reporting turns and validated A2A proposals. Use synthetic cases in this local integration. Voice remains in the standalone workbench.
+For alternate ports, set `PORT` and `AGENTS_BASE_URL` for the API, `LOCAL_API_URL` for the React dev proxy, and `API_BASE_URL` for Flutter. The API owns all ticket persistence. The internal agent bridge handles reporting turns and validated A2A proposals. Use synthetic cases in this local integration. The workbench also supports voice.
 
 ### Stage 3 voice closeout
 
@@ -92,4 +92,63 @@ The Android reporting screen has an opt-in **Start voice** action. Fastify broke
 
 Report text supports English, Hindi, Tamil, Telugu, Bengali, Kannada, Malayalam, Urdu and Punjabi. Urdu uses right-to-left entry. The English synthesized speech fixture retained its incident fact. The other eight languages are labelled voice-limited and have text fallback. See the [language matrix](../../docs/language-test-matrix.md#stage-3-closeout-speech-assessment).
 
-Before sending real employee reports, require authenticated employee and administrator identities, enforce report ownership on all employee reads and writes, protect admin review routes with role checks, bind voice sessions and idempotency keys to the authenticated owner, and keep A2A private. Use TLS, request quotas, clear voice consent, and documented audit and transcript retention controls. The current API is a loopback synthetic demo with unauthenticated routes. Stage 4 policy retrieval and deployment remain separate.
+Before sending real employee reports, require authenticated employee and administrator identities, enforce report ownership on all employee reads and writes, protect admin review routes with role checks, bind voice sessions and idempotency keys to the authenticated owner, and keep A2A private. Use TLS, request quotas, clear voice consent, and documented audit and transcript retention controls. The current API is a loopback synthetic demo with unauthenticated routes. Stage 4 retrieval is configured in the Python service.
+
+## Stage 4 policy grounding
+
+From the repository root, install the optional PostgreSQL driver with the agent
+and test dependencies.
+
+```bash
+cd services/agents
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[rag,test]'
+```
+
+Keep `ALLOYDB_PASSWORD` and `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) in the
+ignored `services/agents/.env` or inject them into the agent process privately.
+If creating the file for the first time, use `install -m 600 /dev/null .env`.
+The agent and CLI load this file and honor environment overrides. For local
+development, start the proxy in another shell using your Google Cloud project ID
+and Application Default Credentials.
+
+```bash
+gcloud auth application-default login
+export ALLOYDB_PROJECT_ID=your-gcp-project-id
+alloydb-auth-proxy --public-ip --address 127.0.0.1 --port 5432 \
+  "projects/${ALLOYDB_PROJECT_ID}/locations/asia-southeast1/clusters/cluster-anu01/instances/primary"
+```
+
+The commands below run from `services/agents`. The lexical CLI needs only
+the database password. Add the Gemini key before backfilling or starting the
+text agent.
+
+```bash
+export ALLOYDB_HOST=127.0.0.1 ALLOYDB_PORT=5432 ALLOYDB_DATABASE=postgres ALLOYDB_USER=postgres
+export ALLOYDB_EMBEDDING_MODEL=gemini-embedding-001 ALLOYDB_EMBEDDING_DIMENSION=768
+
+.venv/bin/anuvach-policy --text-only 'What should I do if an unexpected IT support caller asks for an OTP?'
+.venv/bin/anuvach-policy --text-only 'Should I install remote-access software after a support call?'
+.venv/bin/anuvach-policy --text-only 'Who do the CERT-In Directions apply to?'
+.venv/bin/anuvach-policy-backfill
+.venv/bin/anuvach-policy 'Who do the CERT-In Directions apply to?'
+.venv/bin/python -m pytest
+RAG_ENABLED=true .venv/bin/python -m anuvach_agents.serve
+```
+
+Open the text workbench at <http://127.0.0.1:8000>, or start Fastify with
+`AGENTS_BASE_URL=http://127.0.0.1:8000 npm run dev:api` from the repo root.
+The live Stage 4 example was verified with `REPORTING_TEXT_MODEL=gemini-3.5-flash-lite`.
+Set that override when starting the agents to reproduce the example.
+
+The backfill writes only missing embeddings for active external templates and
+the official CERT-In FAQ. Keep the model and dimension consistent across the
+backfill and the agent. Existing embeddings are preserved, and the search
+compares vectors only from the configured model and dimension. Retrieval uses
+cosine similarity, with English PostgreSQL text search as a fallback. The
+templates provide reference guidance. The CERT-In FAQ provides public
+regulatory context for the entities and circumstances it describes.
+
+Voice stays on the separate streaming runner, with policy answers disabled.
+Employee text policy turns use the same existing editable draft and explicit
+confirmation flow as other reporting turns.

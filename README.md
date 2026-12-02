@@ -27,7 +27,7 @@ The dashboard uses synthetic scenarios and visualizes report volume, categories 
 
 The Flutter report flow supports nine text languages and opt-in Android voice preview. Review and edit the report before confirming it. Fastify creates the ticket in SQLite and queues triage through the existing private A2A connection. In React, administrators can review and amend the evidence-linked AI proposal. The local integration uses synthetic incident data and keeps the Gemini credential in the agent service.
 
-English passed the synthesized speech fixture and the live Fastify relay. Eight languages are voice-limited with text fallback. Android emulator audio I/O and the complete text-to-admin flow passed. Physical-device speech and listening have not been assessed. Policy answers remain unavailable pending Stage 4 RAG.
+English passed the synthesized speech fixture and the live Fastify relay. Eight languages are voice-limited with text fallback. Android emulator audio I/O and the complete text-to-admin flow passed. Physical-device speech and listening have not been assessed. The local text agent can optionally answer policy questions using the imported AlloyDB sources. Voice policy answers remain disabled. See the [Stage 4 local setup](services/agents/README.md#stage-4-policy-grounding).
 
 See the [local commands and configuration](services/agents/README.md#local-flutter-and-react-integration), [language matrix](docs/language-test-matrix.md), and [verification log](docs/experiment-log.md#stage-3-closeout-verification). The standalone workbench and deterministic synthetic triage fixture remain available.
 
@@ -240,5 +240,5 @@ flutter test integration_test/device_review_test.dart -d emulator-5554
 - [Dashboard metrics and synthetic history](docs/dashboard-metrics.md)
 - [Your confirmation exercise](docs/confirmation-exercise.md)
 
-Policy retrieval and AlloyDB are outside the trial. Voice is an Android preview
+AlloyDB policy retrieval is available for local text testing. Voice is an Android preview
 with text fallback. Physical-device speech and listening remain unverified.

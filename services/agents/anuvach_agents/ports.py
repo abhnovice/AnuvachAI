@@ -59,7 +59,7 @@ class Stage12ApiAdapter(Protocol):
 
 
 class PolicyRetrievalPort(Protocol):
-    """Stage 4 interface only; no policy source or retrieval is configured."""
+    """Retrieve source passages for a policy question."""
 
     async def retrieve(
         self, request: PolicyRetrievalRequest

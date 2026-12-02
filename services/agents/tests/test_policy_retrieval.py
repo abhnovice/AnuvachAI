@@ -1,0 +1,151 @@
+import asyncio
+from unittest.mock import MagicMock, Mock
+
+import pytest
+
+from anuvach_agents.policy_embeddings import GeminiPolicyEmbeddings, backfill
+from anuvach_agents.policy_retrieval import (
+    CORPUS,
+    HAS_EMBEDDINGS,
+    TEXT_SEARCH,
+    VECTOR_SEARCH,
+    AlloyDBPolicyRetrieval,
+    configured_policy_tool,
+    policy_search_tool,
+)
+from anuvach_agents.reporting_agent import build_reporting_agent
+
+
+@pytest.fixture
+def settings_and_db():
+    settings = MagicMock()
+    db = settings.connect.return_value.__enter__.return_value
+    return settings, db
+
+
+def template():
+    return {
+        "passage_id": "acceptable-use-001",
+        "source_id": "acceptable-use",
+        "text": "Never share accounts or credentials.",
+        "title": "acceptable-use.md",
+        "source_type": "external_template",
+        "section_ref": "2. Accounts and identity",
+        "source_url": "https://example.com/acceptable-use.md",
+        "applicability": "External reference template",
+        "relevance": 0.9,
+    }
+
+
+def test_text_retrieval_filters_and_cites_both_source_types(settings_and_db):
+    settings, db = settings_and_db
+    db.execute.return_value.fetchall.return_value = [
+        template(),
+        {
+            **template(),
+            "passage_id": "faq-005",
+            "source_id": "faq",
+            "title": "faq.pdf",
+            "source_type": "public",
+            "section_ref": "PDF page 8",
+        },
+    ]
+    search = policy_search_tool(AlloyDBPolicyRetrieval(settings))
+    result = asyncio.run(search("Unexpected support call asking for an OTP"))
+    assert result["status"] == "found"
+    template_passage, pdf_passage = result["passages"]
+    assert template_passage["citation"] == (
+        "acceptable-use.md — 2. Accounts and identity (External policy template)"
+    )
+    assert pdf_passage["citation"] == "faq.pdf — PDF page 8 (Official CERT-In source)"
+    sql, params = db.execute.call_args.args
+    assert sql == TEXT_SEARCH
+    assert "d.status = 'active'" in sql
+    assert "d.source_type = 'external_template'" in sql
+    assert "d.source_type = 'public' AND d.issuer = 'CERT-In'" in sql
+    assert "credentials MFA" in params[0]
+
+
+def test_empty_match_and_database_failure_are_distinct(settings_and_db):
+    settings, db = settings_and_db
+    db.execute.return_value.fetchall.return_value = []
+    search = policy_search_tool(AlloyDBPolicyRetrieval(settings))
+    assert asyncio.run(search("Cafeteria menu")) == {
+        "ok": True,
+        "status": "no_match",
+        "passages": [],
+    }
+    settings.connect.side_effect = OSError("connection failed")
+    assert asyncio.run(search("Query")) == {"ok": False, "status": "unavailable"}
+
+
+def test_vector_search_and_embedding_failure_fallback(settings_and_db):
+    settings, db = settings_and_db
+    embeddings = Mock(model="gemini-embedding-001", dimension=768)
+    embeddings.embed.return_value = "[0.5,0.5]"
+    db.execute.return_value.fetchone.return_value = {"available": True}
+    db.execute.return_value.fetchall.return_value = [template()]
+    search = policy_search_tool(AlloyDBPolicyRetrieval(settings, embeddings))
+    assert asyncio.run(search("OTP"))["status"] == "found"
+    embeddings.embed.assert_called_once_with("OTP", task_type="RETRIEVAL_QUERY")
+    assert db.execute.call_args_list[0].args == (HAS_EMBEDDINGS, (embeddings.model, 768))
+    assert db.execute.call_args.args == (VECTOR_SEARCH, ("[0.5,0.5]", embeddings.model, 768))
+    assert CORPUS in VECTOR_SEARCH
+    embeddings.embed.side_effect = TimeoutError
+    assert asyncio.run(search("OTP"))["status"] == "found"
+    assert db.execute.call_args.args[0] == TEXT_SEARCH
+    db.execute.return_value.fetchall.return_value = []
+    assert asyncio.run(search("Cafeteria menu")) == {"ok": False, "status": "unavailable"}
+
+
+def test_disabled_and_voice_keep_the_existing_policy_boundary(monkeypatch):
+    monkeypatch.setenv("RAG_ENABLED", "false")
+    monkeypatch.setenv("ALLOYDB_PASSWORD", "test")
+    assert configured_policy_tool() is None
+    disabled = build_reporting_agent()
+    assert not disabled.tools
+    assert "policy answers are unavailable" in disabled.instruction
+
+    monkeypatch.setenv("RAG_ENABLED", "true")
+    tool = configured_policy_tool()
+    assert tool is not None
+    text = build_reporting_agent(policy_tool=tool)
+    assert text.tools == [tool]
+    assert "exact supplied citation" in text.instruction
+    voice = build_reporting_agent(spoken_language="English", policy_tool=tool)
+    assert not voice.tools
+    assert "or answer company-policy questions" in voice.instruction
+
+
+def test_rejects_wrong_embedding_dimension(monkeypatch):
+    from google import genai
+
+    client = Mock()
+    client.__enter__ = Mock(return_value=client)
+    client.__exit__ = Mock()
+    client.models.embed_content.return_value = Mock(embeddings=[Mock(values=[1.0])])
+    monkeypatch.setattr(genai, "Client", Mock(return_value=client))
+    with pytest.raises(ValueError, match="invalid embedding"):
+        GeminiPolicyEmbeddings().embed("OTP", task_type="RETRIEVAL_QUERY")
+
+
+def test_backfill_only_writes_null_chunks_and_records_failures(settings_and_db):
+    settings, db = settings_and_db
+    db.execute.return_value.fetchone.side_effect = [{"acquired": True}, {"type": "vector"}]
+    row = {
+        "chunk_id": "chunk-1",
+        "title": "template.md",
+        "section_ref": "Software",
+        "body": "Example text",
+        "content_sha256": "hash",
+    }
+    db.execute.return_value.fetchall.return_value = [row, {**row, "chunk_id": "chunk-2"}]
+    db.execute.return_value.rowcount = 1
+    embeddings = Mock(model="gemini-embedding-001", dimension=768)
+    embeddings.embed.side_effect = ["[0.5,0.5]", TimeoutError]
+    assert backfill(settings, embeddings) == (1, 1)
+    selection, update = db.execute.call_args_list[-2:]
+    assert "c.embedding IS NULL" in selection.args[0]
+    assert "embedding IS NULL" in update.args[0]
+    assert update.args[1] == ("[0.5,0.5]", embeddings.model, "chunk-1", "hash", "Example text")
+    assert embeddings.embed.call_args.kwargs == {"task_type": "RETRIEVAL_DOCUMENT"}

@@ -141,12 +141,16 @@ class PolicyPassage(StrictModel):
     source_id: str = Field(min_length=1)
     text: str = Field(min_length=1)
     citation: str = Field(min_length=1)
+    title: str
+    source_type: Literal["external_template", "public"]
+    section_ref: str
+    source_url: str | None
+    applicability: str
+    relevance: float
 
 
 class PolicyRetrievalRequest(StrictModel):
-    report_id: str = Field(min_length=1)
-    fact_ids: list[str] = Field(min_length=1)
-    language: Language
+    question: str = Field(min_length=1, max_length=500)
 
 
 class PolicyRetrievalResult(StrictModel):

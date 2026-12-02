@@ -16,8 +16,11 @@ dependencies = [
 
 [project.scripts]
 anuvach-agents = "anuvach_agents.serve:main"
+anuvach-policy = "anuvach_agents.policy_retrieval:main"
+anuvach-policy-backfill = "anuvach_agents.policy_embeddings:main"
 
 [project.optional-dependencies]
+rag = ["psycopg[binary]>=3.2,<4"]
 test = ["pytest>=8.3,<9", "httpx>=0.28,<1"]
 
 [tool.pytest.ini_options]

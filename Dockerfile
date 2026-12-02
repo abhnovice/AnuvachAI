@@ -1,3 +1,4 @@
+FROM gcr.io/alloydb-connectors/alloydb-auth-proxy:1.17.2 AS alloydb-proxy
 FROM node:22-bookworm-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -24,6 +25,7 @@ RUN npm run build --workspace services/api \
     && python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install './services/agents[rag]'
 
+COPY --from=alloydb-proxy /alloydb-auth-proxy /usr/local/bin/alloydb-auth-proxy
 COPY services/cloudrun-entrypoint.sh /usr/local/bin/cloudrun-entrypoint
 RUN chmod 755 /usr/local/bin/cloudrun-entrypoint
 

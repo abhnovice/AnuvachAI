@@ -152,3 +152,18 @@ regulatory context for the entities and circumstances it describes.
 Voice stays on the separate streaming runner, with policy answers disabled.
 Employee text policy turns use the same existing editable draft and explicit
 confirmation flow as other reporting turns.
+
+### Hosted AlloyDB proxy
+
+The Cloud Run image bundles the AlloyDB Auth Proxy. Set `RAG_ENABLED=true`,
+`ALLOYDB_HOST=127.0.0.1`, and `ALLOYDB_INSTANCE_URI` to the AlloyDB Express
+instance resource name:
+
+```text
+projects/YOUR_ALLOYDB_PROJECT_ID/locations/asia-southeast1/clusters/cluster-anu01/instances/primary
+```
+
+The container starts the proxy on `ALLOYDB_PORT` (default `5432`) using the
+Cloud Run service account. Give that account the AlloyDB Client and Service
+Usage Consumer roles for the AlloyDB project. Supply `ALLOYDB_PASSWORD` via
+Secret Manager along with the database name and user settings above.

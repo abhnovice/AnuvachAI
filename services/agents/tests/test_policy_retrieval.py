@@ -98,7 +98,7 @@ def test_vector_search_and_embedding_failure_fallback(settings_and_db):
     assert asyncio.run(search("Cafeteria menu")) == {"ok": False, "status": "unavailable"}
 
 
-def test_disabled_and_voice_keep_the_existing_policy_boundary(monkeypatch):
+def test_policy_tool_is_opt_in_for_both_text_and_voice(monkeypatch):
     monkeypatch.setenv("RAG_ENABLED", "false")
     monkeypatch.setenv("ALLOYDB_PASSWORD", "test")
     assert configured_policy_tool() is None
@@ -113,8 +113,11 @@ def test_disabled_and_voice_keep_the_existing_policy_boundary(monkeypatch):
     assert text.tools == [tool]
     assert "exact supplied citation" in text.instruction
     voice = build_reporting_agent(spoken_language="English", policy_tool=tool)
-    assert not voice.tools
-    assert "or answer company-policy questions" in voice.instruction
+    assert voice.tools == [tool]
+    assert "Wait for the search result before speaking" in voice.instruction
+    disabled_voice = build_reporting_agent(spoken_language="English")
+    assert not disabled_voice.tools
+    assert "cannot answer company-policy questions" in disabled_voice.instruction
 
 
 def test_rejects_wrong_embedding_dimension(monkeypatch):

@@ -213,8 +213,8 @@ def test_reporting_agent_supports_language_switches_and_text_ticket_drafts() -> 
         spoken_language="Hindi",
         draft_tool=prepare_ticket,
     )
-    assert "most recent meaningful utterance" in voice_agent.instruction
-    assert "Follow a switch immediately" in voice_agent.instruction
+    assert "latest meaningful spoken or typed input" in voice_agent.instruction
+    assert "differs from the default" in voice_agent.instruction
 
 
 def test_accessibility_briefing_uses_reporting_text_model(tmp_path, monkeypatch) -> None:
@@ -262,10 +262,22 @@ def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, m
     from google.adk.runners import Runner
     from google.genai import types
 
+    async def search_policy(question: str) -> dict:
+        return {"ok": True, "status": "no_match", "passages": []}
+
     async def run_live(runner, **kwargs):
         assert kwargs["run_config"].realtime_input_config is None
-        tool, = runner.agent.tools
-        assert tool.__name__ == "prepare_ticket"
+        tools = {tool.__name__: tool for tool in runner.agent.tools}
+        assert set(tools) == {"prepare_ticket", "name_chat", "search_policy"}
+        searched = await tools["search_policy"]("Who do the Directions apply to?")
+        yield Event(
+            author=runner.agent.name,
+            content=types.Content(
+                role="user",
+                parts=[types.Part.from_function_response(name="search_policy", response=searched)],
+            ),
+        )
+        tool = tools["prepare_ticket"]
         payload = tool(
             "Someone asked for an ExampleApp code over chat.",
             "ExampleApp", "", "suspicious_message", ["Sender identity"],
@@ -280,7 +292,9 @@ def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, m
 
     monkeypatch.setenv("GOOGLE_API_KEY", "fixture")
     monkeypatch.setattr(Runner, "run_live", run_live)
-    client = TestClient(create_app(SQLiteFakeAdapters(tmp_path / "voice-ticket.sqlite")))
+    monkeypatch.setattr("anuvach_agents.workbench.configured_policy_tool", lambda: search_policy)
+    app = create_app(SQLiteFakeAdapters(tmp_path / "voice-ticket.sqlite"))
+    client = TestClient(app)
     with client.websocket_connect("/api/live?preview=1&ticket_draft=1") as websocket:
         assert websocket.receive_json()["state"] == "Microphone stream open"
         event = websocket.receive_json()
@@ -289,6 +303,9 @@ def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, m
         assert event["draft"]["unknowns"] == ["Sender identity"]
         assert websocket.receive()["type"] == "websocket.close"
     assert client.get("/api/tickets").json() == []
+    event = next(item for item in app.state.tool_events if item["tool"] == "search_policy")
+    assert event["result"]["channel"] == "voice"
+    assert event["result"]["status"] == "no_match"
 
 
 def test_live_opening_and_closing_cues_are_spoken_without_drafting(tmp_path, monkeypatch):

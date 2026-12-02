@@ -149,7 +149,7 @@ cosine similarity, with English PostgreSQL text search as a fallback. The
 templates provide reference guidance. The CERT-In FAQ provides public
 regulatory context for the entities and circumstances it describes.
 
-Voice stays on the separate streaming runner, with policy answers disabled.
+The streaming runner uses the same policy lookup for spoken and typed turns. Spoken replies can name sources briefly.
 Employee text policy turns use the same existing editable draft and explicit
 confirmation flow as other reporting turns.
 

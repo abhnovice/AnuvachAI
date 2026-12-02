@@ -975,6 +975,7 @@ def create_app(
                 spoken_language=LANGUAGE_NAMES[language],
                 draft_tool=prepare_ticket if voice_ticket_enabled else None,
                 chat_title_tool=name_chat if voice_ticket_enabled else None,
+                policy_tool=search_policy,
             ),
             artifact_service=InMemoryArtifactService(),
             session_service=service,
@@ -1108,8 +1109,14 @@ def create_app(
                         payload["draft"] = draft.model_dump(mode="json")
                         payload["turn_id"] = draft.transcript[-1].turn_id
                     await websocket.send_json(payload)
-                if voice_ticket_enabled:
-                    for response in event.get_function_responses():
+                for response in event.get_function_responses():
+                    if response.name == "search_policy":
+                        result = response.response or {}
+                        log_tool("search_policy", result.get("ok") is True, {
+                            "phase": "result", "channel": "voice", "report_id": report_id,
+                            "status": result.get("status"),
+                        })
+                    if voice_ticket_enabled:
                         if response.name == "prepare_ticket" and response.response and "draft" in response.response:
                             await websocket.send_json({
                                 "type": "ticket_draft", "draft": response.response["draft"],

@@ -22,7 +22,7 @@ COPY services/agents/workbench ./services/agents/workbench
 
 RUN npm run build --workspace services/api \
     && python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install ./services/agents
+    && /opt/venv/bin/pip install './services/agents[rag]'
 
 COPY services/cloudrun-entrypoint.sh /usr/local/bin/cloudrun-entrypoint
 RUN chmod 755 /usr/local/bin/cloudrun-entrypoint

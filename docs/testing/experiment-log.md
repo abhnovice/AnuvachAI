@@ -42,7 +42,7 @@ iOS compilation, signing, device settings and local-network prompts need macOS/X
 
 ## Interface refresh — 2026-11-25
 
-Reworked mobile and dashboard around the supplied Dhalam reference: mint/teal tokens, bundled Noto Sans, rounded cards, mobile navigation and a sidebar-based administrator desk. See [design-refresh.md](design-refresh.md) for sources and decisions.
+Reworked mobile and dashboard around the supplied Dhalam reference: mint/teal tokens, bundled Noto Sans, rounded cards, mobile navigation and a sidebar-based administrator desk. See [design-refresh.md](../archive/design-refresh.md) for sources and decisions.
 
 Flutter analysis, unit tests and APK build passed. API/dashboard tests, TypeScript checking and Vite build passed. The real shared-API flow passed after fixing an existing test race: a refresh request must finish even when an administrator update was already visible from the initial load. Browser checks covered desktop/narrow detail layouts, sidebar filters, no page overflow and no JavaScript errors. One early browser check incorrectly assumed the local in-review queue was empty; it was corrected to validate the filter against the actual sample data. Android welcome/Home were visually checked using software rendering on the emulator. Application rendering defaults and native check behavior were not changed.
 
@@ -50,7 +50,7 @@ Flutter analysis, unit tests and APK build passed. API/dashboard tests, TypeScri
 
 Inspected the existing 185,128,524-byte debug APK. Built architecture-specific optimized release APKs at 16.18 / 18.59 / 20.02 MB. A 50.53 MB universal release failed the strict 50 MB budget; the documented distribution script now builds separate architecture APKs and enforces the budget. Kept all architectures, app features, demo connectivity and existing signing identity. Removed the rejected universal build artifact.
 
-Compressed the complete web font to WOFF2 (2,049,096 → 889,484 bytes) and removed obsolete summary styles and an already-hidden placeholder. Desktop/detail/narrow screenshots had zero changed pixels. TypeScript checks, API/dashboard tests, production builds, live shared-API flow and browser chart interactions passed. The release APK installed and loaded API history on the emulator. See [size-optimization.md](size-optimization.md) for measurements, commands and limitations.
+Compressed the complete web font to WOFF2 (2,049,096 → 889,484 bytes) and removed obsolete summary styles and an already-hidden placeholder. Desktop/detail/narrow screenshots had zero changed pixels. TypeScript checks, API/dashboard tests, production builds, live shared-API flow and browser chart interactions passed. The release APK installed and loaded API history on the emulator. See [size-optimization.md](../archive/size-optimization.md) for measurements, commands and limitations.
 
 ## Visual incident analytics — 2026-11-25
 
@@ -158,7 +158,7 @@ The integrated sample trace used ticket `ANV-fed67f14-bdc0-48d5-bdc5-8f5566290e8
 
 Run the isolated agents with `A2A_PORT=18120 WORKBENCH_PORT=18020 TRIAGE_AGENT_CARD_URL=http://127.0.0.1:18120/.well-known/agent-card.json TRIAGE_PROVIDER=gemini AGENTS_DB_PATH=:memory: .venv/bin/python -m anuvach_agents.serve` from `services/agents`. Start Fastify with `PORT=13120 AGENTS_BASE_URL=http://127.0.0.1:18020 node --import tsx services/api/src/server.ts` and a disposable `DB_PATH`. Launch Vite from `apps/admin` with `LOCAL_API_URL=http://127.0.0.1:13120 ../../node_modules/.bin/vite --host 127.0.0.1 --port 15120 --strictPort`.
 
-Stage 4 RAG can begin locally using the nine-language text baseline. Deployment requires authentication, ownership and administrator authorization, TLS and rate limits, transcript and audit retention policies, and physical-device voice verification for any advertised voice support. See the [local voice contract and security notes](../services/agents/README.md#stage-3-voice-closeout).
+Stage 4 RAG can begin locally using the nine-language text baseline. Deployment requires authentication, ownership and administrator authorization, TLS and rate limits, transcript and audit retention policies, and physical-device voice verification for any advertised voice support. See the [local voice contract and security notes](../../services/agents/README.md#stage-3-voice-closeout).
 
 On the emulator, `flutter test --no-pub integration_test/voice_channel_test.dart -d emulator-5554` passed PCM frame capture, audio writes, and playback clearing. Permission was granted to the emulator test app by preinstalling its debug APK with `adb -s emulator-5554 install -r -g build/app/outputs/flutter-apk/app-debug.apk`. The employee's status display passed with `flutter test --no-pub integration_test/reviewed_ticket_test.dart -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:13120 --dart-define=STAGE3_REVIEWED_TICKET=ANV-fed67f14-bdc0-48d5-bdc5-8f5566290e8d`. No physical phone or human listening test was available. Interruption was verified at the Flutter client with mocked voice events. Native audio I/O, real Gemini speech transport, and end-to-end text each have separate verification.
 
@@ -178,3 +178,9 @@ Tested locally with Gemini through Google Cloud login. Each triage case was run 
 - Text agent: with a profile it named the saved department and device, and asked whether the usual laptop or another device was involved. Voice agent: one English question returned audio that referred to the saved profile.
 - `gemini-3.8-flash` timed out repeatedly during this session, with both the old and new agent code. Ticket drafting by text with a profile was therefore not confirmed.
 
+
+## Security Desk agent, 3 December 2026
+
+- Hosted agent on Agent Runtime, live Firestore data: it counted 12 open incidents, put the critical, human-reviewed one first, quoted a bundled policy passage, and refused a user not on the list.
+- In that policy answer it called a template "company policy". The instructions were tightened afterwards.
+- MCP server: run locally. Offline tests refuse missing, expired and unverified sign-ins, tokens issued to other apps, and unlisted users. A fake token was refused through Google's real token check. No real Gemini Enterprise connection has been made.

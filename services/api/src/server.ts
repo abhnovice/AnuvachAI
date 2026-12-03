@@ -1,6 +1,6 @@
 import { getFirestore } from "firebase-admin/firestore";
 import { buildApp } from "./app.js";
-import { firebaseAccess, firebaseApp } from "./auth.js";
+import { deskAccess, firebaseAccess, firebaseApp } from "./auth.js";
 import { firestoreStore } from "./report-store.js";
 
 const protectedTrial =
@@ -9,6 +9,7 @@ const protectedTrial =
 const options = protectedTrial
   ? {
       access: firebaseAccess(),
+      deskAccess: deskAccess(),
       store: firestoreStore(getFirestore(firebaseApp())),
     }
   : undefined;

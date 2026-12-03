@@ -1,6 +1,6 @@
 # Employee app redesign
 
-> **Historical record** of the redesign. A profile page has been added since. See [architecture](../../docs/architecture.md#employee-profile).
+> **Historical record** of the redesign. A profile page has been added since. See [architecture](../../docs/architecture/system.md#employee-profile).
 
 Starting commit: `7c24f6eaf7401a6742d09e50ebc58eedcdcd3f56`
 

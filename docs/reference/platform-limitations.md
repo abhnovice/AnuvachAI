@@ -14,6 +14,6 @@ This Linux machine cannot validate Xcode compilation, simulator behavior, signin
 
 Drafts, chats and the employee profile are stored unencrypted on the device. Do not enter passwords, codes or real identifiers. Images, video and PDF files up to 8 MB can be shown to the assistant, but they are not attached to the ticket. The app interface is translated into nine languages. The translations have not been reviewed by native speakers. New reports are saved with the report language set to English; the conversation language is kept separately.
 
-In local mode, identities and reviewer names are sample and there is no access control. In the hosted trial, the API verifies Firebase sign-in for two accounts. Both have employee and administrator access. CORS is a browser boundary, not access control. Triage results are suggestions and do not establish policy compliance.
+In local mode, identities and reviewer names are made up and there is no access control. In the hosted trial, the API verifies Firebase sign-in for two accounts. Both have employee and administrator access. CORS is a browser boundary, not access control. Triage results are suggestions and do not establish policy compliance.
 
 Accessibility uses semantic Material controls, standard touch targets, explicit labels and scrollable layouts. React supports labelled inputs and visible keyboard focus. Screen-reader, extreme text scaling and physical-device audits still need human validation.

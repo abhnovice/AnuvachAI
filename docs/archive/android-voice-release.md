@@ -1,6 +1,6 @@
 # Android voice correction - 2026-11-30
 
-> **Historical record** of version 0.1.1. See [architecture](architecture.md) for the current voice path.
+> **Historical record** of version 0.1.1. See [architecture](../architecture/system.md) for the current voice path.
 
 Both the microphone and the text composer use the authenticated live voice WebSocket. Typed messages are sent as text into that session and replies play as streamed PCM audio; typed input does not request microphone access. Conversation transcripts remain available for review.
 

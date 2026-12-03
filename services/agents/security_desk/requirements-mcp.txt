@@ -1,0 +1,4 @@
+google-adk==2.15.1
+google-cloud-firestore>=2.19,<3
+mcp>=1.30,<2
+requests>=2.32,<3

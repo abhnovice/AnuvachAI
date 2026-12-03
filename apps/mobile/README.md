@@ -1,6 +1,6 @@
 # Anuvach.AI employee app
 
-See the [repository README](../../README.md#mobile-app) for toolchains, commands and API addresses, and [architecture](../../docs/architecture.md) for flowcharts.
+See the [repository README](../../README.md#mobile-app) for toolchains, commands and API addresses, and [architecture](../../docs/architecture/system.md) for flowcharts.
 
 | File in `lib/` | Purpose |
 | --- | --- |

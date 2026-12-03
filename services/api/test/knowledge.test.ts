@@ -94,3 +94,60 @@ test("knowledge base reports when no agent service is configured", async () => {
     await app.close();
   }
 });
+
+test("desk knowledge routes need the service account and cannot change documents", async () => {
+  const seen: string[] = [];
+  const bridge = createServer((req, res) => {
+    seen.push(req.url!);
+    req.resume();
+    res.setHeader("content-type", "application/json");
+    res.end(
+      JSON.stringify(
+        req.url!.endsWith("/list")
+          ? { documents: [stored] }
+          : { ok: true, status: "no_match", passages: [] },
+      ),
+    );
+  });
+  await new Promise<void>((done) => bridge.listen(0, "127.0.0.1", done));
+  const base = `http://127.0.0.1:${(bridge.address() as AddressInfo).port}`;
+  const access = async () => ({ uid: "a", role: "both" as const });
+  const app = await buildApp(":memory:", undefined, base, {
+    access,
+    deskAccess: async (token) => {
+      if (token === "malformed") throw new Error("bad token");
+      return token === "desk";
+    },
+  });
+  const search = (token?: string, payload: object = { question: "otp" }) =>
+    app.inject({
+      method: "POST",
+      url: "/service/v1/knowledge/search",
+      headers: token ? { authorization: "Bearer " + token } : {},
+      payload,
+    });
+  for (const token of [undefined, "other", "malformed"])
+    assert.equal((await search(token)).statusCode, 401);
+  assert.deepEqual(seen, []);
+  assert.equal((await search("desk")).json().status, "no_match");
+  assert.equal((await search("desk", { question: "" })).statusCode, 400);
+  const list = await app.inject({
+    url: "/service/v1/knowledge",
+    headers: { authorization: "Bearer desk" },
+  });
+  assert.equal(list.json().documents.length, 1);
+  const change = await app.inject({
+    method: "PATCH",
+    url: "/service/v1/knowledge/upload-1",
+    headers: { authorization: "Bearer desk" },
+    payload: { active: false },
+  });
+  assert.equal(change.statusCode, 404);
+  await app.close();
+
+  const closed = await buildApp(":memory:", undefined, base, { access });
+  const missing = await closed.inject({ url: "/service/v1/knowledge" });
+  assert.equal(missing.statusCode, 404);
+  await closed.close();
+  bridge.close();
+});

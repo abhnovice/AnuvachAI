@@ -1,6 +1,6 @@
 # Android voice preview verification
 
-> The commands below that update Cloud Run by hand are no longer the normal route. A push to `main` deploys the backend. See [deployment](architecture.md#deployment).
+> The commands below that update Cloud Run by hand are no longer the normal route. A push to `main` deploys the backend. See [deployment](../architecture/system.md#deployment).
 
 The Android preview opens an authenticated WebSocket directly to Cloud Run. The Fastify route forwards mic frames to the existing Python Live endpoint. Capture is mono signed PCM16 at 16 kHz in 20 ms frames (640 bytes). Gemini returns mono PCM16 at 24 kHz. Both are little-endian. Android supplies the requested sample rates using its audio stack. The app requests communication audio focus and enables the device echo canceler when available. Only Gemini's interruption signal clears an active reply.
 

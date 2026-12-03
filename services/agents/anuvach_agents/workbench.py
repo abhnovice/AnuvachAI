@@ -153,6 +153,10 @@ class KnowledgeDocumentRequest(RequestModel):
     id: str = Field(min_length=1, max_length=200)
 
 
+class KnowledgeSearchRequest(RequestModel):
+    question: str = Field(min_length=1, max_length=500)
+
+
 class KnowledgeStatusRequest(KnowledgeDocumentRequest):
     active: bool
 
@@ -771,6 +775,12 @@ def create_app(
             add_document,
             filename=body.filename, content=content, kind=body.kind, issuer=body.issuer,
         )
+
+    @app.post("/internal/admin/knowledge/search")
+    async def knowledge_search(body: KnowledgeSearchRequest) -> dict[str, object]:
+        if search_policy is None:
+            return {"ok": False, "status": "unavailable"}
+        return await search_policy(body.question)
 
     @app.post("/internal/admin/knowledge/index")
     async def knowledge_index() -> dict[str, int]:

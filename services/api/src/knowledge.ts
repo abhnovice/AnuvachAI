@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import type { DeskAccess } from "./auth.js";
 import { fail } from "./report-store.js";
 
 const document = z.object({
@@ -25,6 +26,20 @@ const documentDetail = document.extend({
     }),
   ),
 });
+const policyResult = z.object({
+  ok: z.boolean(),
+  status: z.string(),
+  passages: z
+    .array(
+      z.object({
+        citation: z.string(),
+        source_url: z.string().nullish(),
+        applicability: z.string().nullish(),
+        text: z.string(),
+      }),
+    )
+    .optional(),
+});
 const upload = z
   .object({
     filename: z
@@ -39,7 +54,11 @@ const upload = z
   .strict();
 
 // Routes sit under /api/v1/admin/, which registerAccess limits to administrators.
-export function registerKnowledge(app: FastifyInstance, agentBase?: string) {
+export function registerKnowledge(
+  app: FastifyInstance,
+  agentBase?: string,
+  deskAccess?: DeskAccess,
+) {
   async function call<T>(
     action: string,
     schema: z.ZodType<T>,
@@ -110,4 +129,31 @@ export function registerKnowledge(app: FastifyInstance, agentBase?: string) {
       55_000,
     ),
   );
+
+  // For the security desk agent. Outside /api/v1/, so it has its own sign-in check,
+  // and it is absent unless a service account is configured.
+  if (!deskAccess) return;
+  app.register(async (desk) => {
+    desk.addHook("onRequest", async (request, reply) => {
+      reply.header("Cache-Control", "private, no-store");
+      const token = /^Bearer ([^\s]+)$/i.exec(
+        request.headers.authorization ?? "",
+      )?.[1];
+      if (!token || !(await deskAccess(token).catch(() => false)))
+        return reply.code(401).send({ error: "Service sign-in required" });
+    });
+    desk.get("/service/v1/knowledge", () =>
+      call("list", z.object({ documents: z.array(document) })),
+    );
+    desk.post("/service/v1/knowledge/search", (req) =>
+      call(
+        "search",
+        policyResult,
+        z
+          .object({ question: z.string().trim().min(1).max(500) })
+          .strict()
+          .parse(req.body),
+      ),
+    );
+  });
 }

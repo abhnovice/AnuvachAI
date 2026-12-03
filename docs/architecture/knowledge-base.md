@@ -127,6 +127,7 @@ The 0.665 cut-off was chosen on this same small set, so check it against real em
 | --- | --- |
 | Employee text and voice agents | Search through `search_policy` |
 | Triage agent | Exact lookup of `incident-management.md`, section "2. Severity ladder". It does not search. |
+| Security Desk agent | Searches through the backend with its own service account, see [Security Desk](security-desk.md) |
 | Admin website assistant | Does not use it |
 
 ## Hosting
@@ -145,7 +146,7 @@ Cloud Run service `anuvachai-git` (`asia-south1`) has `RAG_ENABLED=true`. The co
 
 **Not checked**
 
-- The live database: its documents, embedding coverage, column constraints and row counts. The local test tables were inferred from the code. If the live table restricts `source_type` or `status`, uploads or the switch are refused with a clear message until that constraint is changed.
+- The live database in detail. The hosted page listed six documents on 3 December 2026. Embedding coverage and column constraints were not checked. The local test tables were inferred from the code. If the live table restricts `source_type` or `status`, uploads or the switch are refused with a clear message until that constraint is changed.
 - Voice answers from an uploaded company policy.
 
 ## Known gaps
@@ -164,7 +165,7 @@ Cloud Run service `anuvachai-git` (`asia-south1`) has `RAG_ENABLED=true`. The co
 | Search and citations | `services/agents/anuvach_agents/policy_retrieval.py` |
 | Embeddings and backfill | `services/agents/anuvach_agents/policy_embeddings.py` |
 | Admin listing and uploads | `services/agents/anuvach_agents/policy_library.py` |
-| Admin API routes | `services/api/src/knowledge.ts` |
+| Admin and Security Desk API routes | `services/api/src/knowledge.ts` |
 | Admin page | `apps/admin/src/KnowledgeBase.tsx`, `AddDocument.tsx`, `DocumentPreview.tsx` |
 | Import script | `services/scripts/import_grounding.py` |
 | Grounding rules for the model | `services/agents/anuvach_agents/reporting_agent.py` |

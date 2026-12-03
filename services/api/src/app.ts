@@ -18,7 +18,12 @@ import { buildDashboard, windowStart } from "./analytics.js";
 import { incidentGroup, incidentGroups } from "./incident-groups.js";
 import cors from "@fastify/cors";
 import { createHash } from "node:crypto";
-import { employeeUid, registerAccess, type Access } from "./auth.js";
+import {
+  employeeUid,
+  registerAccess,
+  type Access,
+  type DeskAccess,
+} from "./auth.js";
 import { fail, sqliteStore, type ReportStore } from "./report-store.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -38,7 +43,11 @@ export async function buildApp(
   filename = process.env.DB_PATH ?? "anuvach.sqlite",
   now: () => Date = () => new Date(),
   agentBase = process.env.AGENTS_BASE_URL,
-  options: { store?: ReportStore; access?: Access } = {},
+  options: {
+    store?: ReportStore;
+    access?: Access;
+    deskAccess?: DeskAccess;
+  } = {},
 ) {
   if (agentBase) {
     const url = new URL(agentBase);
@@ -203,7 +212,7 @@ export async function buildApp(
   });
 
   registerVoice(app, agentBase);
-  registerKnowledge(app, agentBase);
+  registerKnowledge(app, agentBase, options.deskAccess);
 
   app.post(
     "/api/v1/reporting/turns",

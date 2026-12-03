@@ -4,7 +4,7 @@ Anuvach.AI helps employees report suspected social engineering and gives adminis
 
 An employee describes a suspicious call or message, reviews the facts, and confirms before submitting. The system creates a ticket, requests an evidence-linked AI assessment, and makes the report available in the administrator queue. Administrators confirm or correct the suggested severity, assign responsibility, and record follow-up decisions. Employees can return to see their report's status.
 
-This repository supports two operating modes: a local SQLite demo and a Firebase-authenticated trial backed by Firestore. It remains a prototype for sample incident data, not a production incident-response system. More diagrams, including the voice, profile and deployment flows, are in [docs/architecture.md](docs/architecture.md).
+This repository supports two operating modes: a local SQLite demo and a Firebase-authenticated trial backed by Firestore. It remains a prototype to be used with sample incident data, not a production incident-response system. More diagrams, including the voice, profile and deployment flows, are in [docs/architecture/system.md](docs/architecture/system.md).
 
 ## Current capabilities
 
@@ -18,6 +18,7 @@ This repository supports two operating modes: a local SQLite demo and a Firebase
 | Knowledge base | Administrators list, search, filter, preview, add and switch off policy documents (PDF, Word, Markdown, text). |
 | Severity and root cause | Suggested severity, fact-linked explanation, and a root-cause hypothesis or an explicit evidence gap. |
 | Policy grounding | Optional AlloyDB search with source citations. Company policy, public sources and unapproved templates are labelled differently. |
+| Security Desk agent | Read-only ADK agent on Google Agent Runtime. Ranks incidents, shows trends and the CERT-In clock, and cites policy for listed security staff. Not yet connected to Gemini Enterprise. |
 | Human decisions | Confirm or correct severity, assign, note, change status and escalate. Each is audited. |
 | Persistence | SQLite locally, Firestore in the hosted trial. |
 
@@ -42,6 +43,7 @@ flowchart TD
     Store["Report store: SQLite locally / Firestore in authenticated mode"]
     Gemini["Gemini: text, Live voice, triage and embeddings"]
     Policy["AlloyDB: policy passages and embeddings"]
+    Desk["Security Desk agent on Agent Runtime, read-only"]
 
     Mobile -->|"HTTPS and voice WebSocket, with work details"| API
     Admin -->|"reports and knowledge base via /api"| Hosting
@@ -57,6 +59,9 @@ flowchart TD
     Bridge --> Proxy
     Triage --> Proxy
     Proxy --> Policy
+    Desk -->|"reads incidents"| Store
+    Desk -->|"policy search with a service token"| API
+    Desk --> Gemini
 ```
 
 **Clients own presentation; the API owns the incident record.** Flutter retains drafts and retry payloads locally. React displays reports and sends versioned review actions. Neither client talks directly to the report database or holds a Gemini credential.
@@ -65,7 +70,7 @@ flowchart TD
 
 **The Python service supplies analysis.** The private bridge handles reporting conversations, voice, translation, and administrator assistance. For triage it discovers the ADK agent through its A2A card and sends confirmed structured facts. Python and TypeScript validate proposal structure and cited fact IDs. Findings remain recommendations; a reported event is not automatically treated as a confirmed compromise.
 
-**Policy retrieval is optional.** With `RAG_ENABLED=true` on the Python service, answers cite passages from company policies, public sources and templates in AlloyDB. Questions use vector search, with English keyword search only when vector search is unavailable. Severity uses an exact lookup of the severity ladder. Citation details come from the database, not the model. See [knowledge base architecture](docs/knowledge-base-architecture.md).
+**Policy retrieval is optional.** With `RAG_ENABLED=true` on the Python service, answers cite passages from company policies, public sources and templates in AlloyDB. Questions use vector search, with English keyword search only when vector search is unavailable. Severity uses an exact lookup of the severity ladder. Citation details come from the database, not the model. See [knowledge base architecture](docs/architecture/knowledge-base.md).
 
 ### From report to reviewed severity
 
@@ -96,6 +101,7 @@ SQLite writes report changes and audit events transactionally, with triggers pre
 | `apps/admin`                      | React/TypeScript administrator workspace and UI tests                                           |
 | `services/api`                    | Fastify API, access checks, report stores, analytics, and API tests                             |
 | `services/agents`                 | Python ADK agents, private bridge/workbench, A2A integration, policy retrieval, and agent tests |
+| `services/agents/security_desk`   | Read-only Security Desk agent and its MCP server                                                |
 | `services/cloudrun-entrypoint.sh` | Starts the private agent listeners, optional database proxy, and public API                     |
 | `services/cloudbuild.yaml`        | Backend container build and Cloud Run deployment configuration                                  |
 | `tools`                           | Mobile packaging and supporting utilities                                                       |
@@ -183,6 +189,7 @@ The API's relevant runtime settings are:
 | `AGENTS_BASE_URL`                             | Private loopback HTTP bridge, normally `http://127.0.0.1:8000`           |
 | `ADMIN_ORIGIN`                                | Exact allowed admin origin for cross-origin HTTP requests                |
 | `HOST`, `PORT`, `DB_PATH`                     | API listener and local SQLite path                                       |
+| `DESK_SERVICE_ACCOUNT`                        | Service account allowed to search the knowledge base. Off when unset     |
 
 Use these names from the implementation: storage is not selected by `STORAGE_BACKEND`, and account access is not selected by email-list variables in the agent example environment file. Local authenticated development needs Application Default Credentials; Cloud Run uses its service account. That identity needs Firestore access and Firebase Auth lookup permissions for token revocation checks.
 
@@ -201,7 +208,7 @@ npm run build:mobile
 adb install -r apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
 
-The script creates release APKs for `arm64-v8a`, `armeabi-v7a`, and `x86_64`, enforcing a 50 MB limit per artifact. It defaults to the configured Cloud Run HTTPS API and enables Firebase authentication for HTTPS. Override `API_BASE_URL` for another backend; HTTP selects the local demo configuration. `FLUTTER_BIN` and `FIREBASE_CONFIG_FILE` override tool/configuration paths. The current APKs use the existing debug signing configuration; release compilation is not production signing. See [packaging details](docs/size-optimization.md).
+The script creates release APKs for `arm64-v8a`, `armeabi-v7a`, and `x86_64`, enforcing a 50 MB limit per artifact. It defaults to the configured Cloud Run HTTPS API and enables Firebase authentication for HTTPS. Override `API_BASE_URL` for another backend; HTTP selects the local demo configuration. `FLUTTER_BIN` and `FIREBASE_CONFIG_FILE` override tool/configuration paths. The current APKs use the existing debug signing configuration; release compilation is not production signing. See [packaging details](docs/archive/size-optimization.md).
 
 ## Verification
 
@@ -240,14 +247,15 @@ Voice remains an Android preview. On 3 December 2026 `gemini-3.8-live` transcrib
 
 Use sample data until deployment access, storage, operational monitoring, retention, and recovery have been evaluated for the intended environment. This README does not claim production readiness or fresh live-deployment verification.
 
-- [Architecture and flowcharts](docs/architecture.md)
-- [Agent architecture](docs/agents-architecture.md)
-- [Knowledge base architecture](docs/knowledge-base-architecture.md)
+- [Architecture and flowcharts](docs/architecture/system.md)
+- [Agent architecture](docs/architecture/agents.md)
+- [Knowledge base architecture](docs/architecture/knowledge-base.md)
+- [Security Desk agent](docs/architecture/security-desk.md)
 - [Agent setup and policy retrieval](services/agents/README.md)
-- [API contracts](docs/api-contract.md)
-- [Platform limits](docs/platform-limitations.md)
-- [Language assessment](docs/language-test-matrix.md)
-- [Dashboard metric definitions](docs/dashboard-metrics.md)
-- [Experiment and verification history](docs/experiment-log.md)
+- [API contracts](docs/reference/api-contract.md)
+- [Platform limits](docs/reference/platform-limitations.md)
+- [Language assessment](docs/testing/language-test-matrix.md)
+- [Dashboard metric definitions](docs/reference/dashboard-metrics.md)
+- [Experiment and verification history](docs/testing/experiment-log.md)
 
 Documents marked as historical or superseded at the top describe earlier stages.

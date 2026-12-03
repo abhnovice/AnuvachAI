@@ -1,6 +1,6 @@
 # API v1
 
-Local base: `http://127.0.0.1:3000/api/v1`. The hosted service requires a Firebase ID token as `Authorization: Bearer TOKEN` on every v1 route. See [access](architecture.md#access). JSON bodies; errors use `{ "error": "message", "details": [...] }` with details for validation errors. Unknown body/query fields are rejected. Dates are UTC ISO 8601; server timestamps describe receipt/update, not the incident time.
+Local base: `http://127.0.0.1:3000/api/v1`. The hosted service requires a Firebase ID token as `Authorization: Bearer TOKEN` on every v1 route. See [access](../architecture/system.md#access). JSON bodies; errors use `{ "error": "message", "details": [...] }` with details for validation errors. Unknown body/query fields are rejected. Dates are UTC ISO 8601; server timestamps describe receipt/update, not the incident time.
 
 ## Creation
 
@@ -21,7 +21,7 @@ Local base: `http://127.0.0.1:3000/api/v1`. The hosted service requires a Fireba
 
 Description: trimmed 10–5000 characters. Languages: `english | hindi | mixed | ta | te | bn | kn | ml | ur | pa`. Incident types: `support_call | suspicious_message | mistaken_report | other | email_phishing | messaging_phishing | voice_phishing | deepfake_impersonation | qr_phishing | payment_fraud | mfa_fatigue | remote_access_scam`. Optional appName max 200; evidenceNotes max 5000; both default to empty. Observations default to empty, max 10. Confirmation must be true.
 
-Optional `workDetails` holds `department`, `location`, `jobRole` and `device`. Each is optional, trimmed and 1–100 characters. Other keys, including a name, are rejected. The app fills it from the [employee profile](architecture.md#employee-profile). It is stored in `facts`, shown to administrators and sent to triage as one employee statement.
+Optional `workDetails` holds `department`, `location`, `jobRole` and `device`. Each is optional, trimmed and 1–100 characters. Other keys, including a name, are rejected. The app fills it from the [employee profile](../architecture/system.md#employee-profile). It is stored in `facts`, shown to administrators and sent to triage as one employee statement.
 
 Optional `reporting` holds the conversation language, up to 12 transcript turns and up to 12 unknowns.
 
@@ -84,7 +84,16 @@ When `context` is supplied, it replaces the server's memory of that chat. The ap
 | `PATCH /admin/knowledge/:id` | Switch a document on or off |
 | `POST /admin/knowledge/index` | Embed passages that are still pending |
 
-See [knowledge base architecture](knowledge-base-architecture.md).
+See [knowledge base architecture](../architecture/knowledge-base.md).
+
+## Knowledge base (Security Desk agent)
+
+These sit outside the v1 prefix and exist only when `DESK_SERVICE_ACCOUNT` is set. They need a Google-signed ID token for that service account with the audience `anuvach-knowledge`. Anything else gets 401.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /service/v1/knowledge` | List documents |
+| `POST /service/v1/knowledge/search` | `question`, 1 to 500 characters. Returns `ok`, `status` and cited `passages` |
 
 ## Other administrator endpoints
 

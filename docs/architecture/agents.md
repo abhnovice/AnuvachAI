@@ -1,6 +1,6 @@
 # Agent architecture
 
-As of 3 December 2026. The Python service in `services/agents` runs three agents and a set of direct Gemini calls. The Fastify API is its only intended client.
+As of 3 December 2026. The Python service in `services/agents` runs three agents and a set of direct Gemini calls. The Fastify API is its only intended client. A fourth agent, the read-only [Security Desk](security-desk.md), is hosted separately on Agent Runtime.
 
 ```mermaid
 flowchart TB
@@ -17,6 +17,7 @@ flowchart TB
   VOICE --> T1
   VOICE --> T3
   VOICE --> T4["request_device_review<br/>end_voice, name_chat"]
+  DESK["Security Desk agent<br/>Agent Runtime"] -->|"/service/v1/knowledge, service token"| API
   TRI -->|exact lookup| RUB["Severity ladder"]
   T1 --> DB[("AlloyDB")]
   RUB --> DB
@@ -30,6 +31,7 @@ flowchart TB
 | Text conversation | `gemini-3.8-flash` | `gemini-3.5-flash-lite` |
 | Live voice | `gemini-3.8-live` | `gemini-3.8-live` |
 | Triage | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
+| Security Desk | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
 | Policy embeddings | `gemini-embedding-2` | `gemini-embedding-001` |
 
 With Google Cloud login, `gemini-3.8-live` worked in `us-central1` but not `global`. The text models and `gemini-embedding-2` worked in `global`. The hosted service uses an API key.
@@ -89,7 +91,7 @@ sequenceDiagram
 - Every fact is an `employee_statement` or a `consented_device_observation`. Work details from the profile are one employee statement.
 - Each reason must cite fact IDs that exist. High or critical severity needs a cited explanation. Python and TypeScript both check this.
 - Policy citations come from the database row, not from the model.
-- Agents cannot submit, assign, escalate or close tickets. The API's narrow automatic closure rule is described in [architecture](architecture.md#from-incident-to-ticket).
+- Agents cannot submit, assign, escalate or close tickets. The API's narrow automatic closure rule is described in [architecture](system.md#from-incident-to-ticket).
 
 ## Work details
 

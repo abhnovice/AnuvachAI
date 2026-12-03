@@ -30,3 +30,6 @@ services/agents/.venv/
 services/agents/__pycache__/
 services/agents/data/
 video_resources
+
+# macOS folder settings
+.DS_Store

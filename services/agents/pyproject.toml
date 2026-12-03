@@ -21,6 +21,7 @@ anuvach-policy-backfill = "anuvach_agents.policy_embeddings:main"
 
 [project.optional-dependencies]
 rag = ["psycopg[binary]>=3.2,<4", "pypdf>=5,<7", "python-docx>=1.1,<2"]
+desk = ["google-cloud-firestore>=2.19,<3", "google-cloud-agentplatform>=2.2,<3", "mcp>=1.30,<2", "requests>=2.32,<3"]
 test = ["pytest>=8.3,<9", "httpx>=0.28,<1"]
 
 [tool.pytest.ini_options]

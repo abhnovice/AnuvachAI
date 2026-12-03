@@ -1,6 +1,6 @@
 # Architecture
 
-As of 3 December 2026. This page describes the code on `main`. Related pages: [agents](agents-architecture.md), [knowledge base](knowledge-base-architecture.md), [API](api-contract.md).
+As of 3 December 2026. This page describes the code on `main`. Related pages: [agents](agents.md), [knowledge base](knowledge-base.md), [API](../reference/api-contract.md), [Security Desk](security-desk.md).
 
 ## System
 
@@ -24,6 +24,7 @@ flowchart TB
   ALLOY[("AlloyDB<br/>policy passages and embeddings")]
   GEM["Gemini<br/>text, Live voice, triage, embeddings"]
   RC["Firebase Remote Config<br/>translation overrides"]
+  DESK["Security Desk agent<br/>Agent Runtime, read-only"]
 
   APP -->|HTTPS and voice WebSocket| API
   WEB --> HOST --> API
@@ -40,6 +41,9 @@ flowchart TB
   BRIDGE --> PROXY
   TRIAGE --> PROXY
   PROXY --> ALLOY
+  DESK -->|reads reports| FS
+  DESK -->|policy search, service token| API
+  DESK --> GEM
 ```
 
 Voice from the app goes through the Fastify API, then the agent bridge, then Gemini Live. No client holds a Gemini credential or talks to a database.
@@ -92,7 +96,7 @@ flowchart LR
 - The profile icon in the app bar opens name, email, work details, language, assistant voice, **My reports** and **Sign out**. Sign-out appears only when the app uses Firebase sign-in.
 - The profile is stored in app preferences on the device and is not encrypted. There is no server copy except the work details inside submitted reports.
 - Details are captured when the employee opens the review screen. Later profile changes do not alter earlier reports.
-- The triage agent is told that work details are background, not evidence, and must not change severity. See the [measurement](experiment-log.md#employee-profile-3-december-2026).
+- The triage agent is told that work details are background, not evidence, and must not change severity. See the [measurement](../testing/experiment-log.md#employee-profile-3-december-2026).
 - Report drafts are also kept per account, so signing out does not show one person's draft to the next.
 
 ## Who owns what
@@ -103,6 +107,7 @@ flowchart LR
 | Admin console | Display and versioned review actions |
 | Fastify API | Input validation (Zod), access, ticket lifecycle, audit, voice relay |
 | Python agents | Conversation, translation, policy search, triage, knowledge base |
+| Security Desk agent | Read-only questions from security staff, hosted separately |
 | Firestore or SQLite | Reports, assessments, audit events |
 | AlloyDB | Policy documents, passages and embeddings |
 
@@ -112,6 +117,7 @@ Each change to a ticket carries the version the administrator saw. A stale chang
 
 - In the hosted trial, the API verifies a Firebase ID token and accepts two configured accounts. Both currently have employee and administrator access.
 - Employee reads are limited to the signed-in owner. Employee responses leave out notes, audit and AI assessment.
+- The Security Desk agent uses its own service account on `/service/v1/knowledge`. See [Security Desk](security-desk.md#access).
 - With sign-in off (local mode), anyone who can reach the API can do anything. Keep it on loopback with sample data.
 
 ## Deployment
@@ -123,10 +129,11 @@ flowchart LR
   GH --> FH["Firebase Hosting<br/>anuvachai.web.app"]
   CB --> CR["Cloud Run<br/>anuvachai-git"]
   PR["Pull request"] --> PV["Hosting preview only"]
+  ADK["adk deploy agent_engine"] --> AR["Agent Runtime<br/>Security Desk, by hand"]
   APK["npm run build:mobile"] --> PHONE["Android APK, installed by hand"]
 ```
 
-A push to `main` updates the live website and backend together. It does not update installed phones, import documents or change Cloud Run settings. `services/cloudbuild.yaml` targets a different service, `anuvach-backend`, and is not what serves the live site.
+A push to `main` updates the live website and backend together. It does not update installed phones, import documents, update the Security Desk agent or change Cloud Run settings. `services/cloudbuild.yaml` targets a different service, `anuvach-backend`, and is not what serves the live site.
 
 ## Before real employee data
 

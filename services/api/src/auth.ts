@@ -1,5 +1,6 @@
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { OAuth2Client } from "google-auth-library";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 export type Identity = { uid: string; role: "employee" | "admin" };
@@ -26,6 +27,23 @@ export function firebaseAccess(): Access {
     const { uid } = await auth.verifyIdToken(token, true);
     if (uid === employee || uid === admin) return { uid, role: "both" };
     return null;
+  };
+}
+
+export type DeskAccess = (token: string) => Promise<boolean>;
+
+/** Accept only Google-signed tokens from the security desk agent's service account. */
+export function deskAccess(): DeskAccess | undefined {
+  const email = process.env.DESK_SERVICE_ACCOUNT?.trim();
+  if (!email) return undefined;
+  const client = new OAuth2Client();
+  return async (token) => {
+    const ticket = await client.verifyIdToken({
+      idToken: token,
+      audience: "anuvach-knowledge",
+    });
+    const claims = ticket.getPayload();
+    return claims?.email_verified === true && claims.email === email;
   };
 }
 

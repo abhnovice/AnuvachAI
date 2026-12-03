@@ -56,6 +56,10 @@ The tests use temporary databases. The voice test streams synthesized speech thr
 
 Never expose port `8011` to the employee app or administrator dashboard. Later clients must use an authenticated application API. Fastify connects to the private bridge on port 8000.
 
+## Security Desk agent
+
+`security_desk` is a separate read-only agent for security staff, with an optional MCP server. See [Security Desk](../../docs/architecture/security-desk.md). Install `.[desk,test]` to run its tests, including the MCP ones.
+
 ## Local Views and Limits
 
 - Employee: text fallback, language selector, native audio microphone controls, transcript, editable facts, and explicit confirmation. Raw audio is not persisted by the application.
@@ -64,7 +68,7 @@ Never expose port `8011` to the employee app or administrator dashboard. Later c
 - Policy retrieval: opt-in for employee text and voice turns. See [Stage 4 policy grounding](#stage-4-policy-grounding).
 - Language results and limits are recorded in the language matrix. Transcription quality is scored separately from text capture and audio transport.
 
-See [the architecture and A2A sequence](../../docs/agents-architecture.md), [language matrix](../../docs/language-test-matrix.md), [experiment log](../../docs/experiment-log.md), and [superseded integration plan](../../docs/agents-integration-plan.md).
+See [the architecture and A2A sequence](../../docs/architecture/agents.md), [language matrix](../../docs/testing/language-test-matrix.md), [experiment log](../../docs/testing/experiment-log.md), and [superseded integration plan](../../docs/archive/agents-integration-plan.md).
 
 ## Local Flutter and React integration
 
@@ -90,13 +94,13 @@ For alternate ports, set `PORT` and `AGENTS_BASE_URL` for the API, `LOCAL_API_UR
 
 The Android reporting screen has an opt-in **Start voice** action. Fastify brokers bounded, in-memory PCM preview sessions to the existing Live agent. Android captures 16 kHz mono PCM16 and plays the PCM rate declared by Gemini. Interruption clears the playback queue. On connection failure, the employee can start a new voice session or keep typing. Only a finalized statement can be selected with **Use in draft**. The report text remains editable and ticket creation still requires the existing confirmation. Raw audio is streamed and released without file retention.
 
-Report text supports English, Hindi, Tamil, Telugu, Bengali, Kannada, Malayalam, Urdu and Punjabi. Urdu uses right-to-left entry. `gemini-3.8-live` transcribed one synthesized sentence correctly in each language. Earlier models did not. See the [language matrix](../../docs/language-test-matrix.md#gemini-38-live-december-2026).
+Report text supports English, Hindi, Tamil, Telugu, Bengali, Kannada, Malayalam, Urdu and Punjabi. Urdu uses right-to-left entry. `gemini-3.8-live` transcribed one synthesized sentence correctly in each language. Earlier models did not. See the [language matrix](../../docs/testing/language-test-matrix.md#gemini-38-live-december-2026).
 
 Before sending real employee reports, require authenticated employee and administrator identities, enforce report ownership on all employee reads and writes, protect admin review routes with role checks, bind voice sessions and idempotency keys to the authenticated owner, and keep A2A private. Use TLS, request quotas, clear voice consent, and documented audit and transcript retention controls. The API has Firebase sign-in in the hosted trial and no access control in local mode. Stage 4 retrieval is configured in the Python service.
 
 ## Employee work details
 
-The app may send an `[App profile]` line as the first context turn. `PROFILE_CONTEXT` in `reporting_agent.py` tells the text and voice agents how to use it. Reports carry the same details as one employee statement, and the triage instruction treats them as background that must not change severity. See [agent architecture](../../docs/agents-architecture.md#work-details).
+The app may send an `[App profile]` line as the first context turn. `PROFILE_CONTEXT` in `reporting_agent.py` tells the text and voice agents how to use it. Reports carry the same details as one employee statement, and the triage instruction treats them as background that must not change severity. See [agent architecture](../../docs/architecture/agents.md#work-details).
 
 ## Stage 4 policy grounding
 
@@ -126,7 +130,7 @@ alloydb-auth-proxy --public-ip --address 127.0.0.1 --port 5432 \
 The backfill re-embeds every passage made by a different model. Before running it
 against the hosted database, check that the hosted service has this code and the same
 `ALLOYDB_EMBEDDING_MODEL`. Otherwise its vector search stops finding documents. See
-`docs/knowledge-base-architecture.md`.
+`docs/architecture/knowledge-base.md`.
 
 The commands below run from `services/agents`. The lexical CLI needs only
 the database password. Add the Gemini key before backfilling or starting the

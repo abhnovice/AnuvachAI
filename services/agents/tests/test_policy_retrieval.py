@@ -11,6 +11,7 @@ from anuvach_agents.policy_retrieval import (
     VECTOR_SEARCH,
     AlloyDBPolicyRetrieval,
     configured_policy_tool,
+    passage_from_row,
     policy_search_tool,
 )
 from anuvach_agents.reporting_agent import build_reporting_agent
@@ -168,3 +169,21 @@ def test_backfill_writes_missing_or_outdated_chunks_and_records_failures(setting
     assert embeddings.embed.call_args.kwargs == {
         "task_type": "RETRIEVAL_DOCUMENT", "title": "template.md - Software"
     }
+
+
+def test_uploaded_public_source_is_not_called_official():
+    row = {
+        "passage_id": "upload-1-001",
+        "source_id": "upload-1",
+        "text": "Do not share your OTP.",
+        "title": "booklet.pdf",
+        "source_type": "public",
+        "issuer": "Example Regulator",
+        "section_ref": "Page 1",
+        "applicability": "Check who it applies to",
+        "relevance": 0.9,
+    }
+    uploaded = passage_from_row({**row, "source_url": None})
+    verified = passage_from_row({**row, "source_url": "https://example.org/booklet.pdf"})
+    assert "Official" not in uploaded.citation
+    assert "Official Example Regulator source" in verified.citation

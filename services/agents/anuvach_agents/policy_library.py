@@ -23,10 +23,11 @@ MAX_SECTION_CHARS = 2000
 
 MIN_PAGE_CHARS = 80  # covers and divider pages carry nothing to cite
 
-Kind = Literal["company_policy", "external_template"]
+Kind = Literal["company_policy", "external_template", "public"]
 APPLICABILITY = {
     "company_policy": "Company policy added by an administrator",
     "external_template": "Reference document added by an administrator; not an adopted company policy",
+    "public": "Public source added by an administrator; check who each passage applies to",
 }
 LIST = f"""
     SELECT d.document_id AS id, d.title, d.source_type, d.issuer, d.source_url, d.applicability,

@@ -7,6 +7,7 @@ const maxBytes = 5 * 1024 * 1024;
 const kinds = [
   ["company_policy", "kbCompanyPolicy", "kbPolicyHint"],
   ["external_template", "kbReference", "kbReferenceHint"],
+  ["public", "kbPublicSource", "kbPublicHint"],
 ] as const;
 
 const departments = [

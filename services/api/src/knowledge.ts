@@ -47,7 +47,7 @@ const upload = z
       .trim()
       .max(200)
       .regex(/^[^/\\\p{Cc}]+\.(pdf|docx|md|txt)$/iu),
-    kind: z.enum(["company_policy", "external_template"]),
+    kind: z.enum(["company_policy", "external_template", "public"]),
     issuer: z.string().trim().min(1).max(120),
     data: z.string().min(1).max(7_000_000),
   })

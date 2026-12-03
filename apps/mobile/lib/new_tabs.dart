@@ -454,6 +454,8 @@ class _CheckTabState extends State<CheckTab>
                       liveRegion: true,
                       child: AnimatedSwitcher(
                         duration: motion,
+                        // Labels share one spot, so drop the old one at once.
+                        reverseDuration: Duration.zero,
                         child: Wrap(
                           key: ValueKey(stateLabel),
                           alignment: WrapAlignment.center,

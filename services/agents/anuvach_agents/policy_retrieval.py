@@ -166,7 +166,12 @@ def lexical_query(question: str) -> tuple[str, str]:
 def passage_from_row(row: dict) -> PolicyPassage:
     row = dict(row)
     issuer = row.pop("issuer", None)
-    label = SOURCE_LABELS.get(row["source_type"]) or f"Official {issuer} source"
+    # Console uploads have no verified address, so they are never called official.
+    label = SOURCE_LABELS.get(row["source_type"]) or (
+        f"Official {issuer} source"
+        if row.get("source_url")
+        else f"Public source from {issuer}, added by an administrator"
+    )
     return PolicyPassage(
         **row,
         citation=f"{row['title']} — {row['section_ref']} ({label})",

@@ -14,6 +14,7 @@ import psycopg
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "docs" / "Grounding_Sources"
 PUBLIC = SOURCES / "public"
+COMPANY = SOURCES / "company"
 # Raise this when passage splitting changes, so unchanged files are split again.
 VERSION = "source-file-v2"
 
@@ -39,7 +40,7 @@ def import_file(
     path: Path,
     source_type: str,
     issuer: str,
-    source_url: str,
+    source_url: str | None,
     applicability: str,
     pages: tuple[int, int] | None = None,
 ) -> None:
@@ -58,6 +59,10 @@ def import_file(
         "SELECT content_sha256, version_label FROM grounding_document WHERE document_id = %s",
         (document_id,),
     ).fetchone()
+
+    if previous and "--new-only" in sys.argv:
+        print(f"Already there: {path.name}")
+        return
 
     if previous and tuple(previous) == (file_hash, VERSION):
         print(f"Unchanged: {path.name}")
@@ -169,6 +174,16 @@ def main() -> None:
                     "External MIT-licensed reference template; "
                     "not an adopted company policy"
                 ),
+            )
+
+        for path in sorted(COMPANY.glob("*.md")):
+            import_file(
+                conn=conn,
+                path=path,
+                source_type="company_policy",
+                issuer="Meridian",
+                source_url=None,
+                applicability="Sample company policy for the Meridian demo organisation",
             )
 
         for path in faq_files:

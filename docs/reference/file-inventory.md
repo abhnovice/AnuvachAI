@@ -212,6 +212,12 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `docs/Grounding_Sources/acceptable-use.md`
 - `docs/Grounding_Sources/access-control.md`
 - `docs/Grounding_Sources/change-management.md`
+- `docs/Grounding_Sources/company/data-exposure-sop.md`
+- `docs/Grounding_Sources/company/lost-or-stolen-device-sop.md`
+- `docs/Grounding_Sources/company/payment-change-sop.md`
+- `docs/Grounding_Sources/company/phishing-message-sop.md`
+- `docs/Grounding_Sources/company/suspicious-call-sop.md`
+- `docs/Grounding_Sources/company/unusual-app-permission-sop.md`
 - `docs/Grounding_Sources/data-classification.md`
 - `docs/Grounding_Sources/how-to-adopt.md`
 - `docs/Grounding_Sources/incident-management.md`

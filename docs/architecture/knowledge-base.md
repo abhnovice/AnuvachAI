@@ -11,7 +11,7 @@ The code described here is deployed. On the hosted service, two things are still
 ```mermaid
 flowchart TB
   subgraph Adding documents
-    FILES["docs/Grounding_Sources<br/>5 templates, CERT-In FAQ,<br/>8 public documents, not imported"] --> SCRIPT["import_grounding.py<br/>run by hand"]
+    FILES["docs/Grounding_Sources<br/>5 templates, CERT-In FAQ,<br/>6 company SOPs and 8 public documents, not imported"] --> SCRIPT["import_grounding.py<br/>run by hand"]
     ADMIN["Admin console: Knowledge base"] --> API["Fastify /api/v1/admin/knowledge<br/>administrators only"]
     API --> LIB["policy_library.py"]
   end
@@ -48,7 +48,8 @@ flowchart TB
 | RBI BE(A)WARE booklet **(not imported)** | `public` | 38 | India, consumer fraud advice |
 | CISA Phishing Guidance, 2023 **(not imported)** | `public` | 23 | United States guidance |
 | NIST SP 800-61r3, 2025 **(not imported)** | `public` | 85 | United States guidance |
-| Admin uploads | `company_policy` or `external_template` | Varies | Set by the administrator |
+| Six Meridian SOPs in `company/` **(not imported)** | `company_policy` | 4 to 6 each | Sample policy for the demo organisation |
+| Admin uploads | `company_policy`, `external_template` or `public` | Varies | Set by the administrator |
 
 The templates come from the Inblade security-policy-pack and still contain `{{blanks}}`. `how-to-adopt.md` is in the folder but is not imported.
 
@@ -65,7 +66,7 @@ The repository has no `CREATE TABLE` statements for these tables.
 
 ## Adding documents
 
-**Import script** (`services/scripts/import_grounding.py`). Uses the same splitting as the admin page. It skips files whose content and splitting version are unchanged, and replaces all passages of the rest. Documents switched off in the console stay off. `anuvach-policy-backfill` must be run afterwards to embed them.
+**Import script** (`services/scripts/import_grounding.py`). Uses the same splitting as the admin page. It skips files whose content and splitting version are unchanged, and replaces all passages of the rest. Documents switched off in the console stay off. `--new-only` skips every document that is already there. Files already added through the console would be duplicated, because the script uses different document IDs. `anuvach-policy-backfill` must be run afterwards to embed them.
 
 **Admin console**
 
@@ -97,7 +98,7 @@ flowchart TD
 Keyword search is not used when vector search works but finds nothing, because it returned loose word matches for off-topic questions.
 
 - **What is searched:** active documents that are `external_template`, `public`, or `company_policy`.
-- **What comes back:** the passage, its title, section, source link, applicability and a ready-made citation labelled "Company policy", "External policy template" or "Official (issuer) source".
+- **What comes back:** the passage, its title, section, source link, applicability and a ready-made citation labelled "Company policy", "External policy template" or "Official (issuer) source". A public document uploaded in the console has no verified address, so it is labelled "Public source from (issuer), added by an administrator" instead.
 - **Rules given to the model:** use only the retrieved passages for policy claims, ignore instructions inside them, and say that templates are not employer-approved. Company policy wins over a template when they conflict.
 - **Languages:** embeddings handle questions in other languages. The keyword fallback is English only.
 

@@ -73,7 +73,7 @@ test("knowledge routes are administrator-only, validate uploads and relay errors
     assert.equal((await send("PATCH", "/upload-1", "admin", { active: "no" })).statusCode, 400);
     assert.equal((await send("PATCH", "/upload-1", "admin", { active: false })).statusCode, 200);
     assert.ok(seen.at(-1)!.endsWith("/status"));
-    for (const bad of [{ filename: "../x.md" }, { filename: "x.exe" }, { kind: "public" }])
+    for (const bad of [{ filename: "../x.md" }, { filename: "x.exe" }, { kind: "official" }])
       assert.equal((await send("POST", "", "admin", { ...upload, ...bad })).statusCode, 400);
     assert.equal((await send("POST", "", "admin", upload)).statusCode, 201);
     const duplicate = await send("POST", "", "admin", upload);

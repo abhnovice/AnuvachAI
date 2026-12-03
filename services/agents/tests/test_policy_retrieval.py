@@ -47,6 +47,7 @@ def test_text_retrieval_filters_and_cites_both_source_types(settings_and_db):
             "source_id": "faq",
             "title": "faq.pdf",
             "source_type": "public",
+            "issuer": "CERT-In",
             "section_ref": "PDF page 8",
         },
     ]
@@ -62,7 +63,7 @@ def test_text_retrieval_filters_and_cites_both_source_types(settings_and_db):
     assert sql == TEXT_SEARCH
     assert "d.status = 'active'" in sql
     assert "d.source_type = 'external_template'" in sql
-    assert "d.source_type = 'public' AND d.issuer = 'CERT-In'" in sql
+    assert "d.source_type = 'public'" in sql
     assert "credentials MFA" in params[0]
 
 
@@ -89,8 +90,12 @@ def test_vector_search_and_embedding_failure_fallback(settings_and_db):
     assert asyncio.run(search("OTP"))["status"] == "found"
     embeddings.embed.assert_called_once_with("OTP", task_type="RETRIEVAL_QUERY")
     assert db.execute.call_args_list[0].args == (HAS_EMBEDDINGS, (embeddings.model, 768))
-    assert db.execute.call_args.args == (VECTOR_SEARCH, ("[0.5,0.5]", embeddings.model, 768))
+    assert db.execute.call_args.args == (VECTOR_SEARCH, ("[0.5,0.5]", embeddings.model, 768, 0.57))
     assert CORPUS in VECTOR_SEARCH
+    db.execute.return_value.fetchall.return_value = []
+    assert asyncio.run(search("Cafeteria menu"))["status"] == "no_match"
+    assert db.execute.call_args.args[0] == VECTOR_SEARCH
+    db.execute.return_value.fetchall.return_value = [template()]
     embeddings.embed.side_effect = TimeoutError
     assert asyncio.run(search("OTP"))["status"] == "found"
     assert db.execute.call_args.args[0] == TEXT_SEARCH
@@ -132,7 +137,7 @@ def test_rejects_wrong_embedding_dimension(monkeypatch):
         GeminiPolicyEmbeddings().embed("OTP", task_type="RETRIEVAL_QUERY")
 
 
-def test_backfill_only_writes_null_chunks_and_records_failures(settings_and_db):
+def test_backfill_writes_missing_or_outdated_chunks_and_records_failures(settings_and_db):
     settings, db = settings_and_db
     db.execute.return_value.fetchone.side_effect = [{"acquired": True}, {"type": "vector"}]
     row = {
@@ -142,13 +147,24 @@ def test_backfill_only_writes_null_chunks_and_records_failures(settings_and_db):
         "body": "Example text",
         "content_sha256": "hash",
     }
-    db.execute.return_value.fetchall.return_value = [row, {**row, "chunk_id": "chunk-2"}]
+    db.execute.return_value.fetchall.return_value = [
+        row, {**row, "chunk_id": "chunk-2", "body": "Unreadable"}
+    ]
     db.execute.return_value.rowcount = 1
     embeddings = Mock(model="gemini-embedding-001", dimension=768)
-    embeddings.embed.side_effect = ["[0.5,0.5]", TimeoutError]
+
+    def embed(text, *, task_type, title):
+        if "Unreadable" in text:
+            raise TimeoutError
+        return "[0.5,0.5]"
+
+    embeddings.embed.side_effect = embed
     assert backfill(settings, embeddings) == (1, 1)
     selection, update = db.execute.call_args_list[-2:]
     assert "c.embedding IS NULL" in selection.args[0]
-    assert "embedding IS NULL" in update.args[0]
+    assert "c.embedding_model IS DISTINCT FROM %s" in selection.args[0]
+    assert selection.args[1] == (embeddings.model,)
     assert update.args[1] == ("[0.5,0.5]", embeddings.model, "chunk-1", "hash", "Example text")
-    assert embeddings.embed.call_args.kwargs == {"task_type": "RETRIEVAL_DOCUMENT"}
+    assert embeddings.embed.call_args.kwargs == {
+        "task_type": "RETRIEVAL_DOCUMENT", "title": "template.md - Software"
+    }

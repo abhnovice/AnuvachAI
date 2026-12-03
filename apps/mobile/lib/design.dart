@@ -3,6 +3,17 @@ import 'package:intl/intl.dart' show Bidi;
 import 'reporting.dart';
 import 'l10n/app_localizations.dart';
 
+// Google Noto fonts for scripts missing from NotoSans, which covers Latin and Devanagari.
+const _scriptFonts = [
+  'NotoSansBengali',
+  'NotoSansTamil',
+  'NotoSansTelugu',
+  'NotoSansKannada',
+  'NotoSansMalayalam',
+  'NotoSansGurmukhi',
+  'NotoSansArabic',
+];
+
 const _teal = Color(0xff006b64);
 
 ThemeData anuvachTheme() => _theme(Brightness.light);
@@ -44,6 +55,7 @@ ThemeData _theme(Brightness brightness) {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: 'NotoSans',
+    fontFamilyFallback: _scriptFonts,
     colorScheme: scheme,
   );
   return base.copyWith(
@@ -84,7 +96,7 @@ ThemeData _theme(Brightness brightness) {
             color: scheme.onSurfaceVariant,
           ),
         )
-        .apply(fontFamily: 'NotoSans'),
+        .apply(fontFamily: 'NotoSans', fontFamilyFallback: _scriptFonts),
     appBarTheme: AppBarTheme(
       backgroundColor: canvas,
       surfaceTintColor: Colors.transparent,
@@ -93,6 +105,7 @@ ThemeData _theme(Brightness brightness) {
       elevation: 0,
       titleTextStyle: TextStyle(
         fontFamily: 'NotoSans',
+        fontFamilyFallback: _scriptFonts,
         fontSize: 19,
         fontWeight: FontWeight.w600,
         color: scheme.onSurface,
@@ -104,6 +117,7 @@ ThemeData _theme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         textStyle: TextStyle(
           fontFamily: 'NotoSans',
+          fontFamilyFallback: _scriptFonts,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -123,6 +137,7 @@ ThemeData _theme(Brightness brightness) {
         minimumSize: const Size(48, 48),
         textStyle: TextStyle(
           fontFamily: 'NotoSans',
+          fontFamilyFallback: _scriptFonts,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -162,6 +177,7 @@ ThemeData _theme(Brightness brightness) {
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
           fontFamily: 'NotoSans',
+          fontFamilyFallback: _scriptFonts,
           fontSize: 12,
           fontWeight: states.contains(WidgetState.selected)
               ? FontWeight.w600

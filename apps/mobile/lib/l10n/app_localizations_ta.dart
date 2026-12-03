@@ -567,4 +567,359 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get otherPermissions => 'பிற அனுமதிகள்';
+
+  @override
+  String get uiReportUpdates => 'புகார் புதுப்பிப்புகள்';
+
+  @override
+  String get uiRenameChat => 'Chat பெயரை மாற்றவும்';
+
+  @override
+  String get uiDeleteChat => 'Chat-ஐ நீக்கவும்';
+
+  @override
+  String get uiDeleteChatConfirm => 'இந்த Chat-ஐ நீக்கவா?';
+
+  @override
+  String get uiReportingTranscript => 'புகார் விவரப் பதிவு';
+
+  @override
+  String get uiReportingAssistant => 'புகார் உதவியாளர்';
+
+  @override
+  String get uiEmployee => 'பணியாளர்';
+
+  @override
+  String get uiRemainingQuestions => 'மீதமுள்ள கேள்விகள்';
+
+  @override
+  String get uiAskingAssistant => 'புகார் உதவியாளரிடம் கேட்கிறது…';
+
+  @override
+  String get uiAskAssistant => 'புகார் உதவியாளரிடம் கேட்கவும்';
+
+  @override
+  String get uiIncludedLockCheck =>
+      'சேர்க்கப்பட்ட சோதனை: பாதுகாப்பான screen lock';
+
+  @override
+  String get uiReviewDeviceQuestion => 'சாதன அமைப்புகளைச் சரிபார்க்கவா?';
+
+  @override
+  String get uiReviewDeviceExplain =>
+      'Anuvach உங்கள் screen lock மற்றும் இயக்கப்பட்ட accessibility சேவைகளைச் சரிபார்க்கும். முடிவுகள் இந்தச் சாதனத்திலேயே இருக்கும்.';
+
+  @override
+  String get uiReviewSettings => 'அமைப்புகளைச் சரிபார்க்கவும்';
+
+  @override
+  String get uiAttachmentIncluded =>
+      'இந்தச் செய்தியை அனுப்பும்போது இணைக்கப்படும்';
+
+  @override
+  String get uiRetryVoice => 'மீண்டும் பேச முயற்சிக்கவும்';
+
+  @override
+  String get uiAttachFile => 'கோப்பை இணைக்கவும்';
+
+  @override
+  String get uiAttachmentQuestion =>
+      'இந்த இணைப்பில் நான் எதைக் கவனிக்க வேண்டும்?';
+
+  @override
+  String get uiBriefingHint =>
+      'உங்களுக்குத் தெரியாத அமைப்புகள் ஏதேனும் உள்ளதா என உங்கள் screen lock மற்றும் இயக்கப்பட்ட accessibility சேவைகளைச் சரிபார்க்கவும்.';
+
+  @override
+  String get uiReviewDeviceSettings => 'சாதன அமைப்புகளைச் சரிபார்க்கவும்';
+
+  @override
+  String get uiAppsView => 'ஆப்ஸ் பார்வை';
+
+  @override
+  String get uiSensitivePermissions => 'முக்கிய அனுமதிகள்';
+
+  @override
+  String get uiVisibleAppsExplore => 'காணப்படும் ஆப்ஸ்கள் · பார்க்க தட்டவும்';
+
+  @override
+  String get uiCountsGranted =>
+      'வழங்கப்பட்ட அனுமதிகளின் எண்ணிக்கையைக் காட்டுகிறது.';
+
+  @override
+  String get uiNotObserved => 'கவனிக்கப்படவில்லை';
+
+  @override
+  String get uiShowMoreApps => 'கூடுதல் ஆப்ஸ்களைக் காட்டவும்';
+
+  @override
+  String get uiCamera => 'கேமரா';
+
+  @override
+  String get uiMicrophone => 'மைக்ரோஃபோன்';
+
+  @override
+  String get uiLocation => 'இருப்பிடம்';
+
+  @override
+  String get uiContacts => 'தொடர்புகள்';
+
+  @override
+  String get uiMessages => 'செய்திகள்';
+
+  @override
+  String get uiCyberCrimePortal => 'தேசிய சைபர் கிரைம் புகார் போர்டல்';
+
+  @override
+  String get uiLivePreview => 'நேரலை முன்னோட்டம்';
+
+  @override
+  String get uiAssistant => 'உதவியாளர்';
+
+  @override
+  String get uiSignInTagline =>
+      'பாதுகாப்பு வழிகாட்டுதலைப் பெற்று, சம்பவங்களைப் புகாரளிக்கவும்.';
+
+  @override
+  String get uiSignInGoogle => 'Google மூலம் உள்நுழையவும்';
+
+  @override
+  String get uiHideDemoSignIn => 'டெமோ உள்நுழைவை மறைக்கவும்';
+
+  @override
+  String get uiShowDemoSignIn => 'Firebase டெமோ உள்நுழைவு';
+
+  @override
+  String get uiEmail => 'மின்னஞ்சல்';
+
+  @override
+  String get uiPassword => 'கடவுச்சொல்';
+
+  @override
+  String get uiSignInDemo => 'டெமோவில் உள்நுழையவும்';
+
+  @override
+  String get msgGoogleSignInUnavailable =>
+      'Google உள்நுழைவு தற்போது கிடைக்கவில்லை. Firebase டெமோ உள்நுழைவைப் பயன்படுத்தவும் அல்லது உங்கள் நிர்வாகியைத் தொடர்பு கொள்ளவும்.';
+
+  @override
+  String get msgSignInFailed =>
+      'உள்நுழைய முடியவில்லை. உங்கள் டெமோ கணக்கு விவரங்களைச் சரிபார்க்கவும்.';
+
+  @override
+  String get msgAssistantUnavailable =>
+      'புகார் உதவியாளர் தற்போது செயல்படவில்லை. நீங்கள் தட்டச்சு செய்து தொடரலாம்.';
+
+  @override
+  String get msgFinishPending =>
+      'இந்தப் புகாரில் கூடுதலாகச் சேர்ப்பதற்கு முன், நிலுவையில் உள்ள சமர்ப்பிப்பை முடிக்கவும்.';
+
+  @override
+  String get msgShortenDraft =>
+      'இந்தத் தகவலைச் சேர்ப்பதற்கு முன், தற்போதைய வரைவைச் சுருக்கவும்.';
+
+  @override
+  String get msgFinishPendingVoice =>
+      'வாய்ஸ் வரைவைச் சேர்ப்பதற்கு முன், நிலுவையில் உள்ள சமர்ப்பிப்பை முடிக்கவும்.';
+
+  @override
+  String get msgShortenVoiceDraft =>
+      'வாய்ஸ் வரைவைச் சேர்ப்பதற்கு முன், ஏற்கனவே உள்ள வரைவைச் சுருக்கவும்.';
+
+  @override
+  String get msgDraftUnreadable =>
+      'சேமிக்கப்பட்ட வரைவை வாசிக்க முடியவில்லை. விவரங்களை மீண்டும் உள்ளிடவும்.';
+
+  @override
+  String get msgDraftNotSaved => 'வரைவை இந்தச் சாதனத்தில் சேமிக்க முடியவில்லை.';
+
+  @override
+  String get msgChatNotSaved =>
+      'இந்தச் சாதனத்தில் சேட்டைச் சேமிக்க முடியவில்லை.';
+
+  @override
+  String get msgReviewFirst =>
+      'முதலில் இந்த ரிப்போர்ட்டைச் சரிபார்த்து உறுதிப்படுத்தவும்.';
+
+  @override
+  String get msgCleanupFailed =>
+      'டிக்கெட் சேமிக்கப்பட்டது, ஆனால் சாதனத்தில் உள்ள வரைவை நீக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get msgNetwork =>
+      'கோரிக்கையை முடிக்க முடியவில்லை. உங்கள் வரைவு பாதுகாப்பாக உள்ளது. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get msgRequestFailed =>
+      'கோரிக்கை தோல்வியடைந்தது. உங்கள் வரைவு பாதுகாப்பாக உள்ளது.';
+
+  @override
+  String get msgCheckUnavailable => 'சரிபார்ப்பு வசதி தற்போது கிடைக்கவில்லை.';
+
+  @override
+  String get msgAttachmentType =>
+      '8 MB வரை உள்ள படம், வீடியோ அல்லது PDF-ஐத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get msgFileOpen => 'தேர்ந்தெடுக்கப்பட்ட ஃபைலைத் திறக்க முடியவில்லை.';
+
+  @override
+  String get msgAttachmentSend =>
+      'இணைப்பை அனுப்ப முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get msgDeviceAndroidOnly =>
+      'சாதன அமைப்புகளைச் சரிபார்க்கும் வசதி Android-ல் மட்டுமே உள்ளது.';
+
+  @override
+  String get msgDeviceCanceled =>
+      'சாதன அமைப்புகள் சரிபார்ப்பு ரத்துசெய்யப்பட்டது.';
+
+  @override
+  String get msgDeviceUnavailable =>
+      'சாதன அமைப்புகளைப் பெற முடியவில்லை. அவற்றை Android Settings-ல் பார்க்கவும்.';
+
+  @override
+  String get msgLockOn => 'பாதுகாப்பான ஸ்கிரீன் லாக் அமைக்கப்பட்டுள்ளது.';
+
+  @override
+  String get msgLockOff =>
+      'இந்தச் சாதனத்தைப் பாதுகாக்க Android Settings-ல் PIN, pattern அல்லது password-ஐ அமைக்கவும்.';
+
+  @override
+  String get msgNoServices =>
+      'இயக்கப்பட்ட accessibility சேவைகள் எதுவும் இல்லை என Android தெரிவிக்கிறது.';
+
+  @override
+  String get msgServicesOn => 'இயக்கப்பட்டுள்ள accessibility சேவைகள்:';
+
+  @override
+  String get msgServiceBoth =>
+      'திரையின் உள்ளடக்கத்தைப் படிக்கவும் சைகைகளை (gestures) செய்யவும் முடியும்.';
+
+  @override
+  String get msgServiceRead => 'திரையின் உள்ளடக்கத்தைப் படிக்க முடியும்.';
+
+  @override
+  String get msgServiceGesture => 'சைகைகளை (gestures) செய்ய முடியும்.';
+
+  @override
+  String get msgReviewServices =>
+      'Settings → Accessibility-ல் உங்களுக்குத் தெரியாத சேவைகளைச் சரிபார்க்கவும், குறிப்பாக திரையைப் படிக்க அல்லது சைகைகள் செய்ய அனுமதி உள்ளவற்றை. நீங்கள் வழக்கமாகப் பயன்படுத்தும் சேவைகளை அப்படியே வைத்திருக்கலாம்.';
+
+  @override
+  String get msgBriefingLimits =>
+      'இந்தச் சோதனைகள் ஸ்கிரீன் லாக் மற்றும் accessibility-யை மட்டுமே சரிபார்க்கின்றன. ஒரு சேவை இயக்கத்தில் இருப்பதால் மட்டுமே அது தவறாகப் பயன்படுத்தப்படுகிறது என்று அர்த்தமல்ல.';
+
+  @override
+  String get msgVoiceFinishing => 'குரல் பதிவு முடிக்கப்படுகிறது…';
+
+  @override
+  String get msgVoiceStopped => 'வாய்ஸ் நிறுத்தப்பட்டது.';
+
+  @override
+  String get msgVoicePaused =>
+      'வாய்ஸ் இடைநிறுத்தப்பட்டது. மீண்டும் தொடங்கவும் அல்லது டெக்ஸ்ட் மூலம் தொடரவும்.';
+
+  @override
+  String get msgVoiceLiveTimeout => 'லைவ் வாய்ஸ் காலாவதியானது.';
+
+  @override
+  String get msgVoicePartial =>
+      'வாய்ஸ் துண்டிக்கப்பட்டது. பகுதிப் பதில் டெக்ஸ்ட்டாகக் காட்டப்பட்டுள்ளது.';
+
+  @override
+  String get msgVoiceConnecting => 'வாய்ஸ் உடன் இணைகிறது…';
+
+  @override
+  String get msgVoiceConnTimeout => 'வாய்ஸ் இணைப்புக்கான நேரம் முடிந்தது.';
+
+  @override
+  String get msgVoiceDisconnected => 'வாய்ஸ் துண்டிக்கப்பட்டது.';
+
+  @override
+  String get msgVoiceUnavailableShort => 'வாய்ஸ் வசதி கிடைக்கவில்லை.';
+
+  @override
+  String get msgVoiceUnavailableText =>
+      'வாய்ஸ் வசதி கிடைக்கவில்லை. பதில் டெக்ஸ்ட்டாகக் காட்டப்பட்டுள்ளது.';
+
+  @override
+  String get msgMicStopped =>
+      'மைக்ரோஃபோன் நிறுத்தப்பட்டது. மீண்டும் தொடங்கவும் அல்லது டெக்ஸ்ட் மூலம் தொடரவும்.';
+
+  @override
+  String get msgMicUnavailable =>
+      'மைக்ரோஃபோன் கிடைக்கவில்லை. டெக்ஸ்ட் மூலம் தொடரவும்.';
+
+  @override
+  String get msgVoiceReplyTimeout =>
+      'வாய்ஸ் பதிலுக்கான நேரம் முடிந்தது. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get msgVoiceNoAudio =>
+      'வாய்ஸ் ஆடியோ கிடைக்கவில்லை. பதில் டெக்ஸ்ட்டாகக் காட்டப்பட்டுள்ளது.';
+
+  @override
+  String get msgVoiceInterrupted => 'வாய்ஸ் உரையாடலில் தடை ஏற்பட்டது.';
+
+  @override
+  String get msgPlaybackFailed =>
+      'வாய்ஸ் பிளேபேக் தோல்வியடைந்தது. பதில் இருந்தால் டெக்ஸ்ட்டாகக் காட்டப்படும்.';
+
+  @override
+  String get msgVoiceReviewDraft =>
+      'வாய்ஸ் நிறுத்தப்பட்டது. உங்கள் டிக்கெட் வரைவைச் சரிபார்க்கவும்.';
+
+  @override
+  String get msgVoiceReviewStatements =>
+      'வாய்ஸ் நிறுத்தப்பட்டது. பதிவுசெய்யப்பட்ட விவரங்களைச் சரிபார்க்கவும்.';
+
+  @override
+  String get msgMicStoppedText =>
+      'மைக்ரோஃபோன் நிறுத்தப்பட்டது. டெக்ஸ்ட் மூலம் தொடரவும்.';
+
+  @override
+  String get msgVoiceContinue =>
+      'Voice நின்றுவிட்டது. Text மூலம் தொடரவும் அல்லது மீண்டும் தொடங்கவும்.';
+
+  @override
+  String get msgAttachmentAnswered =>
+      'இந்த attachment-க்கு text மூலம் பதில் அளிக்கப்பட்டுள்ளது. நீங்கள் voice மூலம் தொடரலாம்.';
+
+  @override
+  String get msgImageInterrupted =>
+      'Image-க்கான பதில் முடிவதற்குள் voice நின்றுவிட்டது. மீண்டும் முயற்சிக்க அதை மீண்டும் attach செய்யவும்.';
+
+  @override
+  String get msgReplyFailed =>
+      'பதிலை முடிக்க முடியவில்லை. Voice-ஐ மீண்டும் முயற்சிக்கவும் அல்லது உங்கள் message-ஐ மீண்டும் அனுப்பவும்.';
+
+  @override
+  String get msgVoiceExpired =>
+      'Voice session காலாவதியாகிவிட்டது. மீண்டும் தொடங்கவும் அல்லது text மூலம் தொடரவும்.';
+
+  @override
+  String get msgVoiceDisconnectedRetry =>
+      'Voice இணைப்பு துண்டிக்கப்பட்டது. மீண்டும் தொடங்கவும் அல்லது text மூலம் தொடரவும்.';
+
+  @override
+  String get msgVoiceServiceError =>
+      'Voice சேவையால் பதிலை முடிக்க முடியவில்லை.';
+
+  @override
+  String get msgLanguageChanged =>
+      'மொழி மாற்றப்பட்டது. புதிய voice session-ஐத் தொடங்கவும் அல்லது text மூலம் தொடரவும்.';
+
+  @override
+  String get uiChooseLanguage => 'உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get uiAssistantVoice => 'உதவியாளரின் குரல்';
+
+  @override
+  String get uiVoiceFemale => 'பெண்';
+
+  @override
+  String get uiVoiceMale => 'ஆண்';
 }

@@ -15,7 +15,8 @@ class LocalFeatures {
 
   Future<Uint8List?> appIcon(String package) =>
       channel.invokeMethod<Uint8List>('appIcon', {'package': package});
-  Future<String> securityBriefing() async {
+  Future<String> securityBriefing([String Function(String)? translate]) async {
+    final tr = translate ?? (String text) => text;
     final settings = await channel.invokeMapMethod<String, dynamic>(
       'securitySettings',
     );
@@ -24,23 +25,23 @@ class LocalFeatures {
     final serviceDetails = [
       for (final service in services)
         switch ((service['readsScreen'], service['performsGestures'])) {
-          (true, true) => '• ${service['label']}: can read screen content and perform gestures.',
-          (true, _) => '• ${service['label']}: can read screen content.',
-          (_, true) => '• ${service['label']}: can perform gestures.',
+          (true, true) => '• ${service['label']}: ${tr('can read screen content and perform gestures.')}',
+          (true, _) => '• ${service['label']}: ${tr('can read screen content.')}',
+          (_, true) => '• ${service['label']}: ${tr('can perform gestures.')}',
           _ => '• ${service['label']}',
         },
     ].join('\n');
     return [
       settings['screenLock'] == true
-          ? 'A secure screen lock is configured.'
-          : 'Set a PIN, pattern, or password in Android Settings to protect this device.',
+          ? tr('A secure screen lock is configured.')
+          : tr('Set a PIN, pattern, or password in Android Settings to protect this device.'),
       if (services.isEmpty)
-        'Android reports no enabled accessibility services.'
+        tr('Android reports no enabled accessibility services.')
       else ...[
-        'Enabled accessibility services:\n$serviceDetails',
-        'Review unfamiliar services in Settings → Accessibility, especially those that can read screen content or perform gestures. Keep any services you rely on.',
+        '${tr('Enabled accessibility services:')}\n$serviceDetails',
+        tr('Review unfamiliar services in Settings → Accessibility, especially those that can read screen content or perform gestures. Keep any services you rely on.'),
       ],
-      'These checks cover screen lock and accessibility only. An enabled service alone does not establish misuse.',
+      tr('These checks cover screen lock and accessibility only. An enabled service alone does not establish misuse.'),
     ].join('\n\n');
   }
 

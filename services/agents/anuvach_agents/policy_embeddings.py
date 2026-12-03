@@ -1,14 +1,15 @@
-"""Gemini retrieval embeddings and NULL-only AlloyDB backfill."""
+"""Gemini retrieval embeddings, and the AlloyDB backfill for missing or outdated ones."""
 
 from __future__ import annotations
 
 import math
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from .policy_retrieval import CORPUS, AlloyDBSettings, PolicyUnavailable
 
-MODEL = "gemini-embedding-001"
+MODEL = "gemini-embedding-2"
 DIMENSION = 768
 
 
@@ -24,11 +25,25 @@ class GeminiPolicyEmbeddings:
             raise ValueError("ALLOYDB_EMBEDDING_DIMENSION must be positive.")
         return cls(os.getenv("ALLOYDB_EMBEDDING_MODEL", MODEL), dimension)
 
-    def embed(self, text: str, *, task_type: str) -> str:
+    def embed(self, text: str, *, task_type: str, title: str = "none") -> str:
         from google import genai
         from google.genai import types
 
+        if self.model == "gemini-embedding-2":
+            # This model takes the task in the text and rejects task_type.
+            contents = (
+                f"title: {title} | text: {text}"
+                if task_type == "RETRIEVAL_DOCUMENT"
+                else f"task: search result | query: {text}"
+            )
+            config_task = None
+        else:
+            contents = text if title == "none" else f"{title}\n{text}"
+            config_task = task_type
+        # On Google Cloud this model is served only from the global endpoint.
+        cloud = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "").lower() in ("1", "true")
         with genai.Client(
+            **({"location": "global"} if cloud else {}),
             http_options=types.HttpOptions(
                 timeout=4000,
                 retry_options=types.HttpRetryOptions(attempts=1),
@@ -36,9 +51,9 @@ class GeminiPolicyEmbeddings:
         ) as client:
             result = client.models.embed_content(
                 model=self.model,
-                contents=text,
+                contents=contents,
                 config=types.EmbedContentConfig(
-                    task_type=task_type,
+                    task_type=config_task,
                     output_dimensionality=self.dimension,
                 ),
             )
@@ -54,9 +69,16 @@ class GeminiPolicyEmbeddings:
         return "[" + ",".join(map(str, vector)) + "]"
 
 
+# Admin uploads index within one web request, which Firebase Hosting ends after 60 seconds.
+PARALLEL_EMBEDDINGS = 8
+
+
 def backfill(settings: AlloyDBSettings, embeddings: GeminiPolicyEmbeddings) -> tuple[int, int]:
     embedded = failed = 0
-    with settings.connect(read_only=False) as conn:
+    with (
+        ThreadPoolExecutor(PARALLEL_EMBEDDINGS) as pool,
+        settings.connect(read_only=False) as conn,
+    ):
         # A session lock serializes CLI runs without holding a transaction during API calls.
         lock = conn.execute(
             "SELECT pg_try_advisory_lock(hashtext('anuvach_policy_backfill')) AS acquired"
@@ -72,18 +94,25 @@ def backfill(settings: AlloyDBSettings, embeddings: GeminiPolicyEmbeddings) -> t
             raise ValueError("Embedding dimension must match grounding_chunk.embedding.")
         rows = conn.execute(f"""
             SELECT c.chunk_id, c.body, c.section_ref, d.title, d.content_sha256
-            {CORPUS} AND c.embedding IS NULL ORDER BY c.chunk_id
-            """).fetchall()
-        for row in rows:
+            {CORPUS} AND (c.embedding IS NULL OR c.embedding_model IS DISTINCT FROM %s)
+            ORDER BY c.chunk_id
+            """, (embeddings.model,)).fetchall()
+        pending = [
+            pool.submit(
+                embeddings.embed,
+                row["body"],
+                task_type="RETRIEVAL_DOCUMENT",
+                title=f"{row['title']} - {row['section_ref']}",
+            )
+            for row in rows
+        ]
+        for row, result in zip(rows, pending, strict=True):
             try:
-                vector = embeddings.embed(
-                    f"{row['title']}\n{row['section_ref']}\n{row['body']}",
-                    task_type="RETRIEVAL_DOCUMENT",
-                )
+                vector = result.result()
                 updated = conn.execute(
                     f"""
                     UPDATE grounding_chunk SET embedding = %s::vector, embedding_model = %s
-                    WHERE embedding IS NULL AND chunk_id = (
+                    WHERE chunk_id = (
                         SELECT c.chunk_id {CORPUS}
                         AND c.chunk_id = %s AND d.content_sha256 IS NOT DISTINCT FROM %s AND c.body = %s
                     )

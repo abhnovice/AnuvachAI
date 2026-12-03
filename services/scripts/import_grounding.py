@@ -1,17 +1,24 @@
 from datetime import date
 from getpass import getpass
 from hashlib import sha256
+import json
+import os
 from pathlib import Path
-import re
+import sys
 
 import psycopg
-from pypdf import PdfReader
 
 
 # Script: AnuvachAI/services/scripts/import_grounding.py
 # parents[2] is the AnuvachAI repository root.
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "docs" / "Grounding_Sources"
+PUBLIC = SOURCES / "public"
+# Raise this when passage splitting changes, so unchanged files are split again.
+VERSION = "source-file-v2"
+
+sys.path.insert(0, str(ROOT / "services" / "agents"))
+from anuvach_agents.policy_library import document_sections  # noqa: E402
 
 POLICY_FILES = [
     "acceptable-use.md",
@@ -27,42 +34,6 @@ CERT_FAQ_URL = (
 )
 
 
-def markdown_sections(text: str) -> list[tuple[str, str]]:
-    sections = []
-    heading = "Introduction"
-    lines = []
-
-    for line in text.splitlines():
-        match = re.match(r"^#{1,4}\s+(.+?)\s*$", line)
-
-        if match:
-            body = "\n".join(lines).strip()
-            if body:
-                sections.append((heading, body))
-
-            heading = match.group(1).strip()
-            lines = []
-        else:
-            lines.append(line)
-
-    body = "\n".join(lines).strip()
-    if body:
-        sections.append((heading, body))
-
-    return sections
-
-
-def pdf_sections(path: Path) -> list[tuple[str, str]]:
-    sections = []
-
-    for page_number, page in enumerate(PdfReader(path).pages, start=1):
-        text = (page.extract_text() or "").strip()
-        if text:
-            sections.append((f"PDF page {page_number}", text))
-
-    return sections
-
-
 def import_file(
     conn: psycopg.Connection,
     path: Path,
@@ -70,27 +41,25 @@ def import_file(
     issuer: str,
     source_url: str,
     applicability: str,
+    pages: tuple[int, int] | None = None,
 ) -> None:
     raw = path.read_bytes()
     file_hash = sha256(raw).hexdigest()
     document_id = path.stem
 
-    sections = (
-        pdf_sections(path)
-        if path.suffix.lower() == ".pdf"
-        else markdown_sections(raw.decode("utf-8"))
-    )
+    # Curated files may be longer than the limit for uploads from the admin page.
+    sections = document_sections(path.name, raw, pages=pages, max_sections=1000)
 
     if not sections:
         raise ValueError(f"No readable text found in {path}")
 
     # If the file has not changed, keep existing chunks and future embeddings.
     previous = conn.execute(
-        "SELECT content_sha256 FROM grounding_document WHERE document_id = %s",
+        "SELECT content_sha256, version_label FROM grounding_document WHERE document_id = %s",
         (document_id,),
     ).fetchone()
 
-    if previous and previous[0] == file_hash:
+    if previous and tuple(previous) == (file_hash, VERSION):
         print(f"Unchanged: {path.name}")
         return
 
@@ -115,7 +84,6 @@ def import_file(
                 version_label = EXCLUDED.version_label,
                 retrieved_on = EXCLUDED.retrieved_on,
                 applicability = EXCLUDED.applicability,
-                status = EXCLUDED.status,
                 content_sha256 = EXCLUDED.content_sha256
             """,
             (
@@ -124,7 +92,7 @@ def import_file(
                 source_type,
                 issuer,
                 source_url,
-                "source-file-v1",
+                VERSION,
                 date.today(),
                 applicability,
                 file_hash,
@@ -178,11 +146,11 @@ def main() -> None:
     print(f"Reading files from: {SOURCES}")
     print(f"CERT-In FAQ PDFs found: {len(faq_files)}")
 
-    password = getpass("AlloyDB postgres password: ")
+    password = os.getenv("ALLOYDB_PASSWORD") or getpass("AlloyDB postgres password: ")
 
     with psycopg.connect(
         host="127.0.0.1",
-        port=5432,
+        port=int(os.getenv("ALLOYDB_PORT", "5432")),
         dbname="postgres",
         user="postgres",
         password=password,
@@ -214,6 +182,20 @@ def main() -> None:
                     "CERT-In Directions FAQ; check the applicability "
                     "of each answer before using it"
                 ),
+            )
+
+        for item in json.loads((PUBLIC / "sources.json").read_text("utf-8")):
+            if not (PUBLIC / item["file"]).is_file():
+                print(f"Missing: {item['file']}. Download it from {item['url']}")
+                continue
+            import_file(
+                conn=conn,
+                path=PUBLIC / item["file"],
+                source_type="public",
+                issuer=item["issuer"],
+                source_url=item["url"],
+                applicability=item["applicability"],
+                pages=tuple(item["pages"]) if "pages" in item else None,
             )
 
     print("Import complete.")

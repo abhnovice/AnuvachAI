@@ -5,9 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'design.dart';
+import 'l10n/app_localizations.dart';
+import 'localized_message.dart';
+import 'new_tabs.dart';
 
 class EmployeeSignIn extends StatefulWidget {
-  const EmployeeSignIn({super.key, required this.auth});
+  const EmployeeSignIn({
+    super.key,
+    required this.auth,
+    required this.language,
+    required this.onLanguage,
+    required this.voice,
+  });
+  final ValueNotifier<String?> voice;
+  final String language;
+  final ValueChanged<String> onLanguage;
 
   final FirebaseAuth auth;
 
@@ -77,6 +89,15 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
     return Theme(
       data: theme,
       child: Scaffold(
+        appBar: AppBar(
+          actions: [
+            LanguageButton(
+              language: widget.language,
+              onLanguage: widget.onLanguage,
+              voice: widget.voice,
+            ),
+          ],
+        ),
         body: SafeArea(
           child: CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -101,7 +122,7 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Get security guidance and report incidents.',
+                            AppLocalizations.of(context)!.uiSignInTagline,
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium,
                           ),
@@ -113,7 +134,7 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
                             ),
                             onPressed: busy ? null : () => signIn(google: true),
                             icon: const Icon(Icons.account_circle_outlined),
-                            label: const Text('Sign in with Google'),
+                            label: Text(AppLocalizations.of(context)!.uiSignInGoogle),
                           ),
                           TextButton(
                             onPressed: busy
@@ -124,8 +145,8 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
                                   }),
                             child: Text(
                               showDemo
-                                  ? 'Hide demo sign-in'
-                                  : 'Firebase demo sign-in',
+                                  ? AppLocalizations.of(context)!.uiHideDemoSignIn
+                                  : AppLocalizations.of(context)!.uiShowDemoSignIn,
                             ),
                           ),
                           if (showDemo) ...[
@@ -138,8 +159,8 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
                                     autofillHints: const [
                                       AutofillHints.username,
                                     ],
-                                    decoration: const InputDecoration(
-                                      labelText: 'Email',
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)!.uiEmail,
                                     ),
                                   ),
                                   const SizedBox(height: 10),
@@ -151,8 +172,8 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
                                     ],
                                     textInputAction: TextInputAction.done,
                                     onSubmitted: (_) => signIn(),
-                                    decoration: const InputDecoration(
-                                      labelText: 'Password',
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)!.uiPassword,
                                     ),
                                   ),
                                 ],
@@ -161,7 +182,7 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
                             const SizedBox(height: 12),
                             FilledButton(
                               onPressed: busy ? null : () => signIn(),
-                              child: const Text('Sign in to demo'),
+                              child: Text(AppLocalizations.of(context)!.uiSignInDemo),
                             ),
                           ],
                           if (busy) const LinearProgressIndicator(),
@@ -169,7 +190,7 @@ class _EmployeeSignInState extends State<EmployeeSignIn> {
                             Semantics(
                               liveRegion: true,
                               child: Text(
-                                message,
+                                localizeMessage(AppLocalizations.of(context), message),
                                 style: TextStyle(
                                   color: theme.colorScheme.error,
                                 ),

@@ -13,6 +13,7 @@ import {
   severities,
   teams,
 } from "./agents.js";
+import { registerKnowledge } from "./knowledge.js";
 import { buildDashboard, windowStart } from "./analytics.js";
 import { incidentGroup, incidentGroups } from "./incident-groups.js";
 import cors from "@fastify/cors";
@@ -202,6 +203,7 @@ export async function buildApp(
   });
 
   registerVoice(app, agentBase);
+  registerKnowledge(app, agentBase);
 
   app.post(
     "/api/v1/reporting/turns",

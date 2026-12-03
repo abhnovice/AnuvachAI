@@ -1131,6 +1131,618 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other permissions'**
   String get otherPermissions;
+
+  /// No description provided for @uiReportUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Report updates'**
+  String get uiReportUpdates;
+
+  /// No description provided for @uiRenameChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename chat'**
+  String get uiRenameChat;
+
+  /// No description provided for @uiDeleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get uiDeleteChat;
+
+  /// No description provided for @uiDeleteChatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat?'**
+  String get uiDeleteChatConfirm;
+
+  /// No description provided for @uiReportingTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting transcript'**
+  String get uiReportingTranscript;
+
+  /// No description provided for @uiReportingAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting assistant'**
+  String get uiReportingAssistant;
+
+  /// No description provided for @uiEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get uiEmployee;
+
+  /// No description provided for @uiRemainingQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining questions'**
+  String get uiRemainingQuestions;
+
+  /// No description provided for @uiAskingAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking reporting assistant…'**
+  String get uiAskingAssistant;
+
+  /// No description provided for @uiAskAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask reporting assistant'**
+  String get uiAskAssistant;
+
+  /// No description provided for @uiIncludedLockCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Included check: secure screen lock'**
+  String get uiIncludedLockCheck;
+
+  /// No description provided for @uiReviewDeviceQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Review device settings?'**
+  String get uiReviewDeviceQuestion;
+
+  /// No description provided for @uiReviewDeviceExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Anuvach will check your screen lock and enabled accessibility services. The results stay on this device.'**
+  String get uiReviewDeviceExplain;
+
+  /// No description provided for @uiReviewSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Review settings'**
+  String get uiReviewSettings;
+
+  /// No description provided for @uiAttachmentIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included when you send this message'**
+  String get uiAttachmentIncluded;
+
+  /// No description provided for @uiRetryVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry voice'**
+  String get uiRetryVoice;
+
+  /// No description provided for @uiAttachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a file'**
+  String get uiAttachFile;
+
+  /// No description provided for @uiAttachmentQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I notice in this attachment?'**
+  String get uiAttachmentQuestion;
+
+  /// No description provided for @uiBriefingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your screen lock and enabled accessibility services for settings you don’t recognize.'**
+  String get uiBriefingHint;
+
+  /// No description provided for @uiReviewDeviceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Review device settings'**
+  String get uiReviewDeviceSettings;
+
+  /// No description provided for @uiAppsView.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps view'**
+  String get uiAppsView;
+
+  /// No description provided for @uiSensitivePermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive permissions'**
+  String get uiSensitivePermissions;
+
+  /// No description provided for @uiVisibleAppsExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible apps · tap to explore'**
+  String get uiVisibleAppsExplore;
+
+  /// No description provided for @uiCountsGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts show granted access.'**
+  String get uiCountsGranted;
+
+  /// No description provided for @uiNotObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not observed'**
+  String get uiNotObserved;
+
+  /// No description provided for @uiShowMoreApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more apps'**
+  String get uiShowMoreApps;
+
+  /// No description provided for @uiCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get uiCamera;
+
+  /// No description provided for @uiMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get uiMicrophone;
+
+  /// No description provided for @uiLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get uiLocation;
+
+  /// No description provided for @uiContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get uiContacts;
+
+  /// No description provided for @uiMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get uiMessages;
+
+  /// No description provided for @uiCyberCrimePortal.
+  ///
+  /// In en, this message translates to:
+  /// **'National Cyber Crime Reporting Portal'**
+  String get uiCyberCrimePortal;
+
+  /// No description provided for @uiLivePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Live preview'**
+  String get uiLivePreview;
+
+  /// No description provided for @uiAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get uiAssistant;
+
+  /// No description provided for @uiSignInTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Get security guidance and report incidents.'**
+  String get uiSignInTagline;
+
+  /// No description provided for @uiSignInGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get uiSignInGoogle;
+
+  /// No description provided for @uiHideDemoSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide demo sign-in'**
+  String get uiHideDemoSignIn;
+
+  /// No description provided for @uiShowDemoSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Firebase demo sign-in'**
+  String get uiShowDemoSignIn;
+
+  /// No description provided for @uiEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get uiEmail;
+
+  /// No description provided for @uiPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get uiPassword;
+
+  /// No description provided for @uiSignInDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to demo'**
+  String get uiSignInDemo;
+
+  /// No description provided for @msgGoogleSignInUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is unavailable. Use Firebase demo sign-in or contact your administrator.'**
+  String get msgGoogleSignInUnavailable;
+
+  /// No description provided for @msgSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in. Check your demo account details.'**
+  String get msgSignInFailed;
+
+  /// No description provided for @msgAssistantUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting assistant unavailable. You can continue with text.'**
+  String get msgAssistantUnavailable;
+
+  /// No description provided for @msgFinishPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the pending submission before adding to this report.'**
+  String get msgFinishPending;
+
+  /// No description provided for @msgShortenDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten the current report draft before adding this statement.'**
+  String get msgShortenDraft;
+
+  /// No description provided for @msgFinishPendingVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the pending submission before adding a voice draft.'**
+  String get msgFinishPendingVoice;
+
+  /// No description provided for @msgShortenVoiceDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten the existing draft before adding the voice draft.'**
+  String get msgShortenVoiceDraft;
+
+  /// No description provided for @msgDraftUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved draft could not be read. Please re-enter synthetic details.'**
+  String get msgDraftUnreadable;
+
+  /// No description provided for @msgDraftNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft could not be saved locally.'**
+  String get msgDraftNotSaved;
+
+  /// No description provided for @msgChatNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat could not be saved on this device.'**
+  String get msgChatNotSaved;
+
+  /// No description provided for @msgReviewFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and confirm this report first.'**
+  String get msgReviewFirst;
+
+  /// No description provided for @msgCleanupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket saved, but local draft cleanup failed. Retry safely.'**
+  String get msgCleanupFailed;
+
+  /// No description provided for @msgNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach or complete the request. Your draft is preserved. Check your connection and retry.'**
+  String get msgNetwork;
+
+  /// No description provided for @msgRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed. Your draft is preserved.'**
+  String get msgRequestFailed;
+
+  /// No description provided for @msgCheckUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Check unavailable.'**
+  String get msgCheckUnavailable;
+
+  /// No description provided for @msgAttachmentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image, video, or PDF up to 8 MB.'**
+  String get msgAttachmentType;
+
+  /// No description provided for @msgFileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the selected file.'**
+  String get msgFileOpen;
+
+  /// No description provided for @msgAttachmentSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the attachment. Try again.'**
+  String get msgAttachmentSend;
+
+  /// No description provided for @msgDeviceAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Device settings review is available on Android.'**
+  String get msgDeviceAndroidOnly;
+
+  /// No description provided for @msgDeviceCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Device settings review canceled.'**
+  String get msgDeviceCanceled;
+
+  /// No description provided for @msgDeviceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Device settings are unavailable. Review them in Android Settings.'**
+  String get msgDeviceUnavailable;
+
+  /// No description provided for @msgLockOn.
+  ///
+  /// In en, this message translates to:
+  /// **'A secure screen lock is configured.'**
+  String get msgLockOn;
+
+  /// No description provided for @msgLockOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a PIN, pattern, or password in Android Settings to protect this device.'**
+  String get msgLockOff;
+
+  /// No description provided for @msgNoServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Android reports no enabled accessibility services.'**
+  String get msgNoServices;
+
+  /// No description provided for @msgServicesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled accessibility services:'**
+  String get msgServicesOn;
+
+  /// No description provided for @msgServiceBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'can read screen content and perform gestures.'**
+  String get msgServiceBoth;
+
+  /// No description provided for @msgServiceRead.
+  ///
+  /// In en, this message translates to:
+  /// **'can read screen content.'**
+  String get msgServiceRead;
+
+  /// No description provided for @msgServiceGesture.
+  ///
+  /// In en, this message translates to:
+  /// **'can perform gestures.'**
+  String get msgServiceGesture;
+
+  /// No description provided for @msgReviewServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Review unfamiliar services in Settings → Accessibility, especially those that can read screen content or perform gestures. Keep any services you rely on.'**
+  String get msgReviewServices;
+
+  /// No description provided for @msgBriefingLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'These checks cover screen lock and accessibility only. An enabled service alone does not establish misuse.'**
+  String get msgBriefingLimits;
+
+  /// No description provided for @msgVoiceFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing the voice turn…'**
+  String get msgVoiceFinishing;
+
+  /// No description provided for @msgVoiceStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice stopped.'**
+  String get msgVoiceStopped;
+
+  /// No description provided for @msgVoicePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice paused. Start again or continue with text.'**
+  String get msgVoicePaused;
+
+  /// No description provided for @msgVoiceLiveTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Live voice timed out.'**
+  String get msgVoiceLiveTimeout;
+
+  /// No description provided for @msgVoicePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice disconnected. The partial reply is shown in text.'**
+  String get msgVoicePartial;
+
+  /// No description provided for @msgVoiceConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to voice…'**
+  String get msgVoiceConnecting;
+
+  /// No description provided for @msgVoiceConnTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice connection timed out.'**
+  String get msgVoiceConnTimeout;
+
+  /// No description provided for @msgVoiceDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice disconnected.'**
+  String get msgVoiceDisconnected;
+
+  /// No description provided for @msgVoiceUnavailableShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice unavailable.'**
+  String get msgVoiceUnavailableShort;
+
+  /// No description provided for @msgVoiceUnavailableText.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice unavailable. The reply is shown in text.'**
+  String get msgVoiceUnavailableText;
+
+  /// No description provided for @msgMicStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone stopped. Start again or continue with text.'**
+  String get msgMicStopped;
+
+  /// No description provided for @msgMicUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone unavailable. Continue with text.'**
+  String get msgMicUnavailable;
+
+  /// No description provided for @msgVoiceReplyTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice reply timed out. Please retry.'**
+  String get msgVoiceReplyTimeout;
+
+  /// No description provided for @msgVoiceNoAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice audio unavailable. The reply is shown in text.'**
+  String get msgVoiceNoAudio;
+
+  /// No description provided for @msgVoiceInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice was interrupted.'**
+  String get msgVoiceInterrupted;
+
+  /// No description provided for @msgPlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice playback failed. The reply is shown in text if available.'**
+  String get msgPlaybackFailed;
+
+  /// No description provided for @msgVoiceReviewDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice stopped. Review your ticket draft.'**
+  String get msgVoiceReviewDraft;
+
+  /// No description provided for @msgVoiceReviewStatements.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice stopped. Review captured statements.'**
+  String get msgVoiceReviewStatements;
+
+  /// No description provided for @msgMicStoppedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone stopped. Continue with text.'**
+  String get msgMicStoppedText;
+
+  /// No description provided for @msgVoiceContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice stopped. Continue with text or start again.'**
+  String get msgVoiceContinue;
+
+  /// No description provided for @msgAttachmentAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'This attachment was answered in text. You can continue with voice.'**
+  String get msgAttachmentAnswered;
+
+  /// No description provided for @msgImageInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice stopped before the image reply finished. Reattach it to try again.'**
+  String get msgImageInterrupted;
+
+  /// No description provided for @msgReplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The reply could not be completed. Retry voice or resend your message.'**
+  String get msgReplyFailed;
+
+  /// No description provided for @msgVoiceExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice session expired. Start again or continue with text.'**
+  String get msgVoiceExpired;
+
+  /// No description provided for @msgVoiceDisconnectedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice disconnected. Start again or continue with text.'**
+  String get msgVoiceDisconnectedRetry;
+
+  /// No description provided for @msgVoiceServiceError.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice service could not complete the reply.'**
+  String get msgVoiceServiceError;
+
+  /// No description provided for @msgLanguageChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Language changed. Start a new voice session or continue with text.'**
+  String get msgLanguageChanged;
+
+  /// No description provided for @uiChooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get uiChooseLanguage;
+
+  /// No description provided for @uiAssistantVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant voice'**
+  String get uiAssistantVoice;
+
+  /// No description provided for @uiVoiceFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get uiVoiceFemale;
+
+  /// No description provided for @uiVoiceMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get uiVoiceMale;
 }
 
 class _AppLocalizationsDelegate

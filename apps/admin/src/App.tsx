@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePageScroll } from "./usePageScroll";
+import { KnowledgeBase } from "./KnowledgeBase";
 import { AnalyticsOverview, type DashboardData } from "./AnalyticsOverview";
 import { Icon } from "./Icon";
 import { IncidentNotifications, WebsiteAssistant } from "./WorkspaceTools";
@@ -64,6 +65,12 @@ const statuses = [
   "escalated",
   "closed",
 ];
+const pageFromHash = () =>
+  location.hash === "#dashboard"
+    ? "dashboard"
+    : location.hash === "#knowledge"
+      ? "knowledge"
+      : "reports";
 const label = (s: string) => s.replaceAll("_", " ");
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 const elapsedSince = (createdAt: string) => {
@@ -142,12 +149,10 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
   };
   const [collapsed, setCollapsed] = useState(false);
   const [reportsExpanded, setReportsExpanded] = useState(true);
-  const [page, setPage] = useState(() =>
-    location.hash === "#dashboard" ? "dashboard" : "reports",
-  );
+  const [page, setPage] = useState(pageFromHash);
   useEffect(() => {
     const sync = () => {
-      setPage(location.hash === "#dashboard" ? "dashboard" : "reports");
+      setPage(pageFromHash());
       window.scrollTo({ top: 0, behavior: "instant" });
     };
     window.addEventListener("hashchange", sync);
@@ -157,7 +162,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
   async function navigate(next: string) {
     if (transitionBusy.current) return;
     const commit = () => {
-      flushSync(() => setPage(next));
+      flushSync(() => setPage(next as typeof page));
       if (location.hash !== "#" + next) history.pushState(null, "", "#" + next);
       window.scrollTo({ top: 0, behavior: "instant" });
     };
@@ -806,6 +811,16 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
               <span>{t("closed")}</span>
             </button>
           </div>
+          <button
+            className={page === "knowledge" ? "nav-item active" : "nav-item"}
+            aria-current={page === "knowledge" ? "page" : undefined}
+            aria-label={t("knowledgeBase")}
+            title={t("knowledgeBase")}
+            onClick={() => navigate("knowledge")}
+          >
+            <MaterialNavIcon name="knowledge" />
+            <span>{t("knowledgeBase")}</span>
+          </button>
         </nav>
         <div className="sidebar-preferences">
           <LanguagePicker />
@@ -824,7 +839,9 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
       >
         <div className="intro">
           <div>
-            <h1 className="page-heading">{t("workspaceTitle")}</h1>
+            <h1 className="page-heading">
+              {t(page === "knowledge" ? "knowledgeBase" : "workspaceTitle")}
+            </h1>
           </div>
           <div className="workspace-actions">
             <IncidentNotifications
@@ -851,14 +868,16 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                 {t("viewReports")} <Icon name="arrow" size={16} />
               </button>
             )}
-            <button
-              className="refresh-button"
-              onClick={() => void load()}
-              disabled={loading}
-            >
-              <Icon name="refresh" size={18} />
-              {t("refreshQueue")}
-            </button>
+            {page !== "knowledge" && (
+              <button
+                className="refresh-button"
+                onClick={() => void load()}
+                disabled={loading}
+              >
+                <Icon name="refresh" size={18} />
+                {t("refreshQueue")}
+              </button>
+            )}
           </div>
         </div>
         <div
@@ -1365,6 +1384,8 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
           </div>
         </div>
 
+        {page === "knowledge" && <KnowledgeBase request={request} />}
+
         <footer className="workspace-footer">
           <Icon name="shield" size={15} />
           Security and data protection are separate role concepts. This demo
@@ -1386,7 +1407,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
             {
               message,
               history,
-              view: page,
+              view: page === "dashboard" ? "dashboard" : "reports",
               language: locale,
               scope: {
                 days: Number(days),

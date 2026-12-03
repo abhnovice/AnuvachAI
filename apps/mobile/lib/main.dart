@@ -18,6 +18,7 @@ import 'new_tabs.dart';
 import 'saved_chats.dart';
 import 'reports_dashboard.dart';
 import 'l10n/app_localizations.dart';
+import 'localized_message.dart';
 
 Future<FirebaseApp> initializeFirebase() {
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -98,7 +99,16 @@ class _AnuvachAppState extends State<AnuvachApp> {
   @override
   void initState() {
     super.initState();
+    final voice = widget.api.voice;
+    voice.value = widget.prefs.getString('assistant_voice') == 'male'
+        ? 'male'
+        : 'female';
+    voice.addListener(saveVoice);
     _initializeRemote();
+  }
+
+  void saveVoice() {
+    widget.prefs.setString('assistant_voice', widget.api.voice.value!);
   }
 
   Future<void> _initializeRemote() async {
@@ -123,6 +133,7 @@ class _AnuvachAppState extends State<AnuvachApp> {
 
   @override
   void dispose() {
+    widget.api.voice.removeListener(saveVoice);
     localeController.dispose();
     remoteTranslations.dispose();
     super.dispose();
@@ -151,7 +162,13 @@ class _AnuvachAppState extends State<AnuvachApp> {
         ...AppLocalizations.localizationsDelegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: _home(),
+      home: LanguageGate(
+        prefs: widget.prefs,
+        language: language,
+        onLanguage: setLanguage,
+        voice: widget.api.voice,
+        child: _home(),
+      ),
     ),
   );
 
@@ -179,7 +196,14 @@ class _AnuvachAppState extends State<AnuvachApp> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        if (snapshot.data == null) return EmployeeSignIn(auth: auth);
+        if (snapshot.data == null) {
+          return EmployeeSignIn(
+            auth: auth,
+            language: language,
+            onLanguage: setLanguage,
+            voice: widget.api.voice,
+          );
+        }
         return home(snapshot.data!.uid);
       },
     );
@@ -423,6 +447,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           },
           child: Text(strings.consentContinue),
         ),
+      ], actions: [
+        LanguageButton(
+          language: widget.language,
+          onLanguage: widget.onLanguage,
+          voice: widget.api.voice,
+        ),
       ]);
     }
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -480,7 +510,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
           if (unreadReports.isNotEmpty)
             IconButton(
-              tooltip: 'Report updates',
+              tooltip: strings.uiReportUpdates,
               icon: Badge(label: Text('${unreadReports.length}'), child: const Icon(Icons.notifications_outlined)),
               onPressed: showReportUpdates,
             ),
@@ -497,18 +527,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   : ThemeMode.dark,
             ),
           ),
-          IconButton(
-            tooltip: strings.language,
-            icon: const Icon(Icons.translate_rounded),
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              builder: (_) => PreferencesSheet(
-                language: widget.language,
-                onLanguage: widget.onLanguage,
-                onRefresh: kDebugMode ? widget.onRefreshTranslations : null,
-              ),
-            ),
+          LanguageButton(
+            language: widget.language,
+            onLanguage: widget.onLanguage,
+            voice: widget.api.voice,
+            onRefresh: kDebugMode ? widget.onRefreshTranslations : null,
           ),
         ],
       ),
@@ -563,7 +586,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final action = await showDialog<({bool delete, String title})>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Rename chat'),
+        title: Text(strings.uiRenameChat),
         content: TextFormField(
           initialValue: title,
           maxLength: 80,
@@ -573,7 +596,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, (delete: true, title: '')),
-            child: const Text('Delete chat'),
+            child: Text(strings.uiDeleteChat),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -591,7 +614,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Delete this chat?'),
+          title: Text(strings.uiDeleteChatConfirm),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -599,7 +622,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete chat'),
+              child: Text(strings.uiDeleteChat),
             ),
           ],
         ),
@@ -715,7 +738,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       children: [
                         Icon(Icons.cloud_off_outlined, color: colors.error),
                         const SizedBox(height: 8),
-                        Text(error!, style: theme.textTheme.bodySmall),
+                        Text(localizeMessage(strings, error!), style: theme.textTheme.bodySmall),
                         TextButton(
                           onPressed: load,
                           child: Text(strings.tryAgain),
@@ -788,17 +811,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 }
 
-List<Widget> reportingTranscript(Json? reporting) {
+List<Widget> reportingTranscript(AppLocalizations? strings, Json? reporting) {
   if (reporting == null) return [];
   return [
-    heading('Reporting transcript'),
+    heading(strings?.uiReportingTranscript ?? 'Reporting transcript'),
     for (final turn in reporting['transcript'] as List)
       Text(
-        "${turn['speaker'] == 'agent' ? 'Reporting assistant' : 'Employee'}: ${turn['text']}",
+        "${turn['speaker'] == 'agent' ? strings?.uiReportingAssistant ?? 'Reporting assistant' : strings?.uiEmployee ?? 'Employee'}: ${turn['text']}",
       ),
     if ((reporting['unknowns'] as List).isNotEmpty)
       Text(
-        "Remaining questions: ${(reporting['unknowns'] as List).join(' · ')}",
+        "${strings?.uiRemainingQuestions ?? 'Remaining questions'}: ${(reporting['unknowns'] as List).join(' · ')}",
       ),
   ];
 }
@@ -900,7 +923,7 @@ class _ReportFormState extends State<ReportForm> {
       ),
       if (error != null)
         Text(
-          error!,
+          localizeMessage(AppLocalizations.of(context), error!),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       if (draft.locked) Text(AppLocalizations.of(context)!.pendingSubmission),
@@ -1003,11 +1026,11 @@ class _ReportFormState extends State<ReportForm> {
                     },
               child: Text(
                 draft.assisting
-                    ? 'Asking reporting assistant…'
-                    : 'Ask reporting assistant',
+                    ? AppLocalizations.of(context)!.uiAskingAssistant
+                    : AppLocalizations.of(context)!.uiAskAssistant,
               ),
             ),
-            ...reportingTranscript(draft.fields['reporting'] as Json?),
+            ...reportingTranscript(AppLocalizations.of(context), draft.fields['reporting'] as Json?),
           ],
         ),
       ),
@@ -1078,7 +1101,7 @@ class _ReportFormState extends State<ReportForm> {
             ),
           if ((draft.fields['observations'] as List).isNotEmpty) ...[
             Text(
-              'Included check: secure screen lock · ${draft.fields['observations'][0]['checkedAt']}',
+              '${AppLocalizations.of(context)!.uiIncludedLockCheck} · ${draft.fields['observations'][0]['checkedAt']}',
             ),
             TextButton(
               onPressed: draft.locked
@@ -1144,7 +1167,7 @@ class _ReviewState extends State<Review> {
           const FlowSteps(current: 1),
           Text(strings.reviewFactsDescription),
           facts(snapshot, submitted: false),
-          ...reportingTranscript(snapshot['reporting'] as Json?),
+          ...reportingTranscript(AppLocalizations.of(context), snapshot['reporting'] as Json?),
           SurfaceCard(
             tint: true,
             padding: 16,
@@ -1163,7 +1186,7 @@ class _ReviewState extends State<Review> {
           ),
           if (error != null)
             Text(
-              error!,
+              localizeMessage(AppLocalizations.of(context), error!),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           FilledButton(

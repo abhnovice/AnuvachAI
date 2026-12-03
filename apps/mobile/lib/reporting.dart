@@ -67,6 +67,9 @@ class Api {
                 'https://anuvachai-git-425459156696.asia-south1.run.app',
           );
   final http.Client client;
+
+  /// Assistant voice, 'female' or 'male'. Null uses the service default.
+  final voice = ValueNotifier<String?>(null);
   bool _sendChatContext = true;
   final String base;
   final Future<String?> Function()? token;
@@ -80,7 +83,11 @@ class Api {
     final endpoint = Uri.parse('$base/api/v1/reporting/voice/stream');
     final uri = endpoint.replace(
       scheme: endpoint.scheme == 'https' ? 'wss' : 'ws',
-      queryParameters: {'language': language, 'ticketDraft': '1'},
+      queryParameters: {
+        'language': language,
+        'ticketDraft': '1',
+        'voice': ?voice.value,
+      },
     );
     final headers = {
       if (credential != null) 'Authorization': 'Bearer $credential',

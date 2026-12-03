@@ -5,12 +5,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'report_voice.dart';
 import 'design.dart';
 import 'reporting.dart';
 import 'language.dart';
 import 'local_features.dart';
 import 'l10n/app_localizations.dart';
+import 'localized_message.dart';
 import 'device_review.dart';
 
 class CheckTab extends StatefulWidget {
@@ -135,7 +137,7 @@ class _CheckTabState extends State<CheckTab>
       }
       if (!mounted || !widget.active) return;
       final question = text.isEmpty
-          ? 'What should I notice in this attachment?'
+          ? AppLocalizations.of(context)!.uiAttachmentQuestion
           : text;
       final queued = voice.sendText?.call(
         question,
@@ -218,16 +220,13 @@ class _CheckTabState extends State<CheckTab>
 
   Future<String> reviewDeviceSettings() async {
     if (!Platform.isAndroid) {
-      return 'Device settings review is available on Android.';
+      return localizeMessage(AppLocalizations.of(context), 'Device settings review is available on Android.');
     }
     final approved = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Review device settings?'),
-        content: const Text(
-          'Anuvach will check your screen lock and enabled accessibility services. '
-          'The results stay on this device.',
-        ),
+        title: Text(AppLocalizations.of(context)!.uiReviewDeviceQuestion),
+        content: Text(AppLocalizations.of(context)!.uiReviewDeviceExplain),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
@@ -235,16 +234,18 @@ class _CheckTabState extends State<CheckTab>
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Review settings'),
+            child: Text(AppLocalizations.of(context)!.uiReviewSettings),
           ),
         ],
       ),
     );
-    if (approved != true) return 'Device settings review canceled.';
+    if (!mounted) return '';
+    final strings = AppLocalizations.of(context);
+    if (approved != true) return localizeMessage(strings, 'Device settings review canceled.');
     try {
-      return await LocalFeatures().securityBriefing();
+      return await LocalFeatures().securityBriefing((text) => localizeMessage(strings, text));
     } catch (_) {
-      return 'Device settings are unavailable. Review them in Android Settings.';
+      return localizeMessage(strings, 'Device settings are unavailable. Review them in Android Settings.');
     }
   }
 
@@ -422,7 +423,7 @@ class _CheckTabState extends State<CheckTab>
                         employee: false,
                       ),
                     if (error != null)
-                      Text(error!, style: TextStyle(color: colors.error)),
+                      Text(localizeMessage(strings, error!), style: TextStyle(color: colors.error)),
                   ].reversed.toList(),
                 ),
               ),
@@ -479,7 +480,7 @@ class _CheckTabState extends State<CheckTab>
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          voice.error!,
+                          localizeMessage(strings, voice.error!),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.error,
                           ),
@@ -492,7 +493,7 @@ class _CheckTabState extends State<CheckTab>
                         alignment: AlignmentDirectional.centerStart,
                         child: InputChip(
                           avatar: const Icon(Icons.attach_file, size: 18),
-                          tooltip: 'Included when you send this message',
+                          tooltip: strings.uiAttachmentIncluded,
                           label: Text(
                             file.name,
                             overflow: TextOverflow.ellipsis,
@@ -505,7 +506,7 @@ class _CheckTabState extends State<CheckTab>
                     if (voice.retryAudio case final retry?)
                       TextButton(
                         onPressed: retry,
-                        child: const Text('Retry voice'),
+                        child: Text(strings.uiRetryVoice),
                       ),
                     if (sendingAttachment)
                       const LinearProgressIndicator(minHeight: 2),
@@ -552,7 +553,7 @@ class _CheckTabState extends State<CheckTab>
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Attach a file',
+                          tooltip: strings.uiAttachFile,
                           onPressed:
                               pickingAttachment || sendingAttachment
                               ? null
@@ -978,12 +979,22 @@ class _AccessTabState extends State<AccessTab>
         entry['granted'] == true,
   );
 
+  @override
+  void didUpdateWidget(AccessTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The saved briefing is in the previous language.
+    if (oldWidget.language != widget.language) briefing = null;
+  }
+
   Future<void> loadBriefing() async {
     final inventory = apps;
     if (briefingBusy) return;
     setState(() => briefingBusy = true);
     try {
-      final result = await features.securityBriefing();
+      final strings = AppLocalizations.of(context);
+      final result = await features.securityBriefing(
+        (text) => localizeMessage(strings, text),
+      );
       if (mounted && identical(apps, inventory)) {
         setState(() => briefing = result);
       }
@@ -1100,7 +1111,7 @@ class _AccessTabState extends State<AccessTab>
                   const SizedBox(height: 4),
                   Text(
                     briefing ??
-                        "Review your screen lock and enabled accessibility services for settings you don’t recognize.",
+                        strings.uiBriefingHint,
                     style: TextStyle(color: scheme.onPrimaryContainer),
                   ),
                   TextButton(
@@ -1108,7 +1119,7 @@ class _AccessTabState extends State<AccessTab>
                     child: Text(
                       briefingBusy
                           ? strings.checking
-                          : 'Review device settings',
+                          : strings.uiReviewDeviceSettings,
                     ),
                   ),
                   if (briefing != null)
@@ -1147,7 +1158,7 @@ class _AccessTabState extends State<AccessTab>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  heading('Apps view'),
+                  heading(strings.uiAppsView),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(strings.launcherApps),
@@ -1200,8 +1211,8 @@ class _AccessTabState extends State<AccessTab>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          heading('Sensitive permissions'),
-          Text('${inventory.length} visible apps · tap to explore'),
+          heading(AppLocalizations.of(context)!.uiSensitivePermissions),
+          Text('${inventory.length} · ${AppLocalizations.of(context)!.uiVisibleAppsExplore}'),
           for (var i = 0; i < entries.length; i += 2)
             Row(
               children: [
@@ -1210,7 +1221,7 @@ class _AccessTabState extends State<AccessTab>
                 if (i + 1 == entries.length) const Spacer(),
               ],
             ),
-          const Text('Counts show granted access.'),
+          Text(AppLocalizations.of(context)!.uiCountsGranted),
         ],
       ),
     );
@@ -1226,12 +1237,12 @@ class _AccessTabState extends State<AccessTab>
       ),
     );
     final count = requested.where((app) => granted(app, entry.key)).length;
-    final label = entry.value.$1;
+    final label = localizeMessage(AppLocalizations.of(context), entry.value.$1);
     return ListTile(
       contentPadding: const EdgeInsetsDirectional.only(end: 8),
       leading: Icon(entry.value.$2),
       title: Text(label),
-      subtitle: Text(requested.isEmpty ? 'Not observed' : '$count apps'),
+      subtitle: Text(requested.isEmpty ? AppLocalizations.of(context)!.uiNotObserved : '${AppLocalizations.of(context)!.apps}: $count'),
       onTap: () => showApps(label, requested.toList(), permission: entry.key),
     );
   }
@@ -1263,7 +1274,7 @@ class _AccessTabState extends State<AccessTab>
                                     entries.length,
                                   );
                                 }),
-                                child: const Text('Show more apps'),
+                                child: Text(strings.uiShowMoreApps),
                               );
                             }
 
@@ -1443,15 +1454,144 @@ class _InstalledAppTileState extends State<_InstalledAppTile> {
   }
 }
 
+/// Opens the language picker from any screen, including before sign-in.
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({
+    super.key,
+    required this.language,
+    required this.onLanguage,
+    required this.voice,
+    this.onRefresh,
+  });
+  final String language;
+  final ValueChanged<String> onLanguage;
+  final ValueNotifier<String?> voice;
+  final Future<bool> Function()? onRefresh;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: AppLocalizations.of(context)!.language,
+    icon: const Icon(Icons.translate_rounded),
+    onPressed: () => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => PreferencesSheet(
+        language: language,
+        onLanguage: onLanguage,
+        voice: voice,
+        onRefresh: onRefresh,
+      ),
+    ),
+  );
+}
+
+class VoicePicker extends StatelessWidget {
+  const VoicePicker({super.key, required this.voice});
+  final ValueNotifier<String?> voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    return ValueListenableBuilder(
+      valueListenable: voice,
+      builder: (context, value, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(strings.uiAssistantVoice),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 'female', label: Text(strings.uiVoiceFemale)),
+              ButtonSegment(value: 'male', label: Text(strings.uiVoiceMale)),
+            ],
+            selected: {value ?? 'female'},
+            onSelectionChanged: (choice) => voice.value = choice.first,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks for a language and voice once, before anything else in the app loads.
+class LanguageGate extends StatefulWidget {
+  const LanguageGate({
+    super.key,
+    required this.prefs,
+    required this.language,
+    required this.onLanguage,
+    required this.voice,
+    required this.child,
+  });
+  final SharedPreferences prefs;
+  final String language;
+  final ValueChanged<String> onLanguage;
+  final ValueNotifier<String?> voice;
+  final Widget child;
+
+  @override
+  State<LanguageGate> createState() => _LanguageGateState();
+}
+
+class _LanguageGateState extends State<LanguageGate> {
+  late bool chosen = widget.prefs.getBool('language_chosen') ?? false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (chosen) return widget.child;
+    final strings = AppLocalizations.of(context)!;
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      body: AlertDialog(
+        scrollable: true,
+        title: Text(strings.uiChooseLanguage),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final entry in languages.entries)
+                  ChoiceChip(
+                    label: Text(entry.value),
+                    selected: widget.language == entry.key,
+                    onSelected: (_) => widget.onLanguage(entry.key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            VoicePicker(voice: widget.voice),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () async {
+              await widget.prefs.setBool('language_chosen', true);
+              if (mounted) setState(() => chosen = true);
+            },
+            child: Text(MaterialLocalizations.of(context).continueButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class PreferencesSheet extends StatefulWidget {
   const PreferencesSheet({
     super.key,
     required this.language,
     required this.onLanguage,
+    required this.voice,
     this.onRefresh,
   });
   final String language;
   final ValueChanged<String> onLanguage;
+  final ValueNotifier<String?> voice;
   final Future<bool> Function()? onRefresh;
   @override
   State<PreferencesSheet> createState() => _PreferencesSheetState();
@@ -1489,6 +1629,8 @@ class _PreferencesSheetState extends State<PreferencesSheet> {
               }
             },
           ),
+          const SizedBox(height: 16),
+          VoicePicker(voice: widget.voice),
           if (widget.onRefresh case final refresh?)
             TextButton(
               onPressed: refresh,

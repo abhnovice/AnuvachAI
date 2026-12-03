@@ -18,6 +18,10 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     message: "M4 4h16v12H9l-5 4V4ZM8 8h8M8 12h5",
     user: "M20 21v-3a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v3M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
     alert: "M12 8v5M12 17h.01M12 3 2 21h20L12 3Z",
+    eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+    plus: "M12 5v14M5 12h14",
+    search: "M21 21l-4.5-4.5M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+    upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
     check: "M5 12l4 4L19 6",
     info: "M12 11v6M12 7h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   };

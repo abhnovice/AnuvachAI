@@ -29,6 +29,210 @@ class RemoteAppLocalizations extends AppLocalizations {
   final AppLocalizations base;
   final Map<String, String> values;
   @override
+  String get uiReportUpdates => values['uiReportUpdates'] ?? base.uiReportUpdates;
+  @override
+  String get uiRenameChat => values['uiRenameChat'] ?? base.uiRenameChat;
+  @override
+  String get uiDeleteChat => values['uiDeleteChat'] ?? base.uiDeleteChat;
+  @override
+  String get uiDeleteChatConfirm => values['uiDeleteChatConfirm'] ?? base.uiDeleteChatConfirm;
+  @override
+  String get uiReportingTranscript => values['uiReportingTranscript'] ?? base.uiReportingTranscript;
+  @override
+  String get uiReportingAssistant => values['uiReportingAssistant'] ?? base.uiReportingAssistant;
+  @override
+  String get uiEmployee => values['uiEmployee'] ?? base.uiEmployee;
+  @override
+  String get uiRemainingQuestions => values['uiRemainingQuestions'] ?? base.uiRemainingQuestions;
+  @override
+  String get uiAskingAssistant => values['uiAskingAssistant'] ?? base.uiAskingAssistant;
+  @override
+  String get uiAskAssistant => values['uiAskAssistant'] ?? base.uiAskAssistant;
+  @override
+  String get uiIncludedLockCheck => values['uiIncludedLockCheck'] ?? base.uiIncludedLockCheck;
+  @override
+  String get uiReviewDeviceQuestion => values['uiReviewDeviceQuestion'] ?? base.uiReviewDeviceQuestion;
+  @override
+  String get uiReviewDeviceExplain => values['uiReviewDeviceExplain'] ?? base.uiReviewDeviceExplain;
+  @override
+  String get uiReviewSettings => values['uiReviewSettings'] ?? base.uiReviewSettings;
+  @override
+  String get uiAttachmentIncluded => values['uiAttachmentIncluded'] ?? base.uiAttachmentIncluded;
+  @override
+  String get uiRetryVoice => values['uiRetryVoice'] ?? base.uiRetryVoice;
+  @override
+  String get uiAttachFile => values['uiAttachFile'] ?? base.uiAttachFile;
+  @override
+  String get uiAttachmentQuestion => values['uiAttachmentQuestion'] ?? base.uiAttachmentQuestion;
+  @override
+  String get uiBriefingHint => values['uiBriefingHint'] ?? base.uiBriefingHint;
+  @override
+  String get uiReviewDeviceSettings => values['uiReviewDeviceSettings'] ?? base.uiReviewDeviceSettings;
+  @override
+  String get uiAppsView => values['uiAppsView'] ?? base.uiAppsView;
+  @override
+  String get uiSensitivePermissions => values['uiSensitivePermissions'] ?? base.uiSensitivePermissions;
+  @override
+  String get uiVisibleAppsExplore => values['uiVisibleAppsExplore'] ?? base.uiVisibleAppsExplore;
+  @override
+  String get uiCountsGranted => values['uiCountsGranted'] ?? base.uiCountsGranted;
+  @override
+  String get uiNotObserved => values['uiNotObserved'] ?? base.uiNotObserved;
+  @override
+  String get uiShowMoreApps => values['uiShowMoreApps'] ?? base.uiShowMoreApps;
+  @override
+  String get uiCamera => values['uiCamera'] ?? base.uiCamera;
+  @override
+  String get uiMicrophone => values['uiMicrophone'] ?? base.uiMicrophone;
+  @override
+  String get uiLocation => values['uiLocation'] ?? base.uiLocation;
+  @override
+  String get uiContacts => values['uiContacts'] ?? base.uiContacts;
+  @override
+  String get uiMessages => values['uiMessages'] ?? base.uiMessages;
+  @override
+  String get uiCyberCrimePortal => values['uiCyberCrimePortal'] ?? base.uiCyberCrimePortal;
+  @override
+  String get uiLivePreview => values['uiLivePreview'] ?? base.uiLivePreview;
+  @override
+  String get uiAssistant => values['uiAssistant'] ?? base.uiAssistant;
+  @override
+  String get uiSignInTagline => values['uiSignInTagline'] ?? base.uiSignInTagline;
+  @override
+  String get uiSignInGoogle => values['uiSignInGoogle'] ?? base.uiSignInGoogle;
+  @override
+  String get uiHideDemoSignIn => values['uiHideDemoSignIn'] ?? base.uiHideDemoSignIn;
+  @override
+  String get uiShowDemoSignIn => values['uiShowDemoSignIn'] ?? base.uiShowDemoSignIn;
+  @override
+  String get uiEmail => values['uiEmail'] ?? base.uiEmail;
+  @override
+  String get uiPassword => values['uiPassword'] ?? base.uiPassword;
+  @override
+  String get uiSignInDemo => values['uiSignInDemo'] ?? base.uiSignInDemo;
+  @override
+  String get msgGoogleSignInUnavailable => values['msgGoogleSignInUnavailable'] ?? base.msgGoogleSignInUnavailable;
+  @override
+  String get msgSignInFailed => values['msgSignInFailed'] ?? base.msgSignInFailed;
+  @override
+  String get msgAssistantUnavailable => values['msgAssistantUnavailable'] ?? base.msgAssistantUnavailable;
+  @override
+  String get msgFinishPending => values['msgFinishPending'] ?? base.msgFinishPending;
+  @override
+  String get msgShortenDraft => values['msgShortenDraft'] ?? base.msgShortenDraft;
+  @override
+  String get msgFinishPendingVoice => values['msgFinishPendingVoice'] ?? base.msgFinishPendingVoice;
+  @override
+  String get msgShortenVoiceDraft => values['msgShortenVoiceDraft'] ?? base.msgShortenVoiceDraft;
+  @override
+  String get msgDraftUnreadable => values['msgDraftUnreadable'] ?? base.msgDraftUnreadable;
+  @override
+  String get msgDraftNotSaved => values['msgDraftNotSaved'] ?? base.msgDraftNotSaved;
+  @override
+  String get msgChatNotSaved => values['msgChatNotSaved'] ?? base.msgChatNotSaved;
+  @override
+  String get msgReviewFirst => values['msgReviewFirst'] ?? base.msgReviewFirst;
+  @override
+  String get msgCleanupFailed => values['msgCleanupFailed'] ?? base.msgCleanupFailed;
+  @override
+  String get msgNetwork => values['msgNetwork'] ?? base.msgNetwork;
+  @override
+  String get msgRequestFailed => values['msgRequestFailed'] ?? base.msgRequestFailed;
+  @override
+  String get msgCheckUnavailable => values['msgCheckUnavailable'] ?? base.msgCheckUnavailable;
+  @override
+  String get msgAttachmentType => values['msgAttachmentType'] ?? base.msgAttachmentType;
+  @override
+  String get msgFileOpen => values['msgFileOpen'] ?? base.msgFileOpen;
+  @override
+  String get msgAttachmentSend => values['msgAttachmentSend'] ?? base.msgAttachmentSend;
+  @override
+  String get msgDeviceAndroidOnly => values['msgDeviceAndroidOnly'] ?? base.msgDeviceAndroidOnly;
+  @override
+  String get msgDeviceCanceled => values['msgDeviceCanceled'] ?? base.msgDeviceCanceled;
+  @override
+  String get msgDeviceUnavailable => values['msgDeviceUnavailable'] ?? base.msgDeviceUnavailable;
+  @override
+  String get msgLockOn => values['msgLockOn'] ?? base.msgLockOn;
+  @override
+  String get msgLockOff => values['msgLockOff'] ?? base.msgLockOff;
+  @override
+  String get msgNoServices => values['msgNoServices'] ?? base.msgNoServices;
+  @override
+  String get msgServicesOn => values['msgServicesOn'] ?? base.msgServicesOn;
+  @override
+  String get msgServiceBoth => values['msgServiceBoth'] ?? base.msgServiceBoth;
+  @override
+  String get msgServiceRead => values['msgServiceRead'] ?? base.msgServiceRead;
+  @override
+  String get msgServiceGesture => values['msgServiceGesture'] ?? base.msgServiceGesture;
+  @override
+  String get msgReviewServices => values['msgReviewServices'] ?? base.msgReviewServices;
+  @override
+  String get msgBriefingLimits => values['msgBriefingLimits'] ?? base.msgBriefingLimits;
+  @override
+  String get msgVoiceFinishing => values['msgVoiceFinishing'] ?? base.msgVoiceFinishing;
+  @override
+  String get msgVoiceStopped => values['msgVoiceStopped'] ?? base.msgVoiceStopped;
+  @override
+  String get msgVoicePaused => values['msgVoicePaused'] ?? base.msgVoicePaused;
+  @override
+  String get msgVoiceLiveTimeout => values['msgVoiceLiveTimeout'] ?? base.msgVoiceLiveTimeout;
+  @override
+  String get msgVoicePartial => values['msgVoicePartial'] ?? base.msgVoicePartial;
+  @override
+  String get msgVoiceConnecting => values['msgVoiceConnecting'] ?? base.msgVoiceConnecting;
+  @override
+  String get msgVoiceConnTimeout => values['msgVoiceConnTimeout'] ?? base.msgVoiceConnTimeout;
+  @override
+  String get msgVoiceDisconnected => values['msgVoiceDisconnected'] ?? base.msgVoiceDisconnected;
+  @override
+  String get msgVoiceUnavailableShort => values['msgVoiceUnavailableShort'] ?? base.msgVoiceUnavailableShort;
+  @override
+  String get msgVoiceUnavailableText => values['msgVoiceUnavailableText'] ?? base.msgVoiceUnavailableText;
+  @override
+  String get msgMicStopped => values['msgMicStopped'] ?? base.msgMicStopped;
+  @override
+  String get msgMicUnavailable => values['msgMicUnavailable'] ?? base.msgMicUnavailable;
+  @override
+  String get msgVoiceReplyTimeout => values['msgVoiceReplyTimeout'] ?? base.msgVoiceReplyTimeout;
+  @override
+  String get msgVoiceNoAudio => values['msgVoiceNoAudio'] ?? base.msgVoiceNoAudio;
+  @override
+  String get msgVoiceInterrupted => values['msgVoiceInterrupted'] ?? base.msgVoiceInterrupted;
+  @override
+  String get msgPlaybackFailed => values['msgPlaybackFailed'] ?? base.msgPlaybackFailed;
+  @override
+  String get msgVoiceReviewDraft => values['msgVoiceReviewDraft'] ?? base.msgVoiceReviewDraft;
+  @override
+  String get msgVoiceReviewStatements => values['msgVoiceReviewStatements'] ?? base.msgVoiceReviewStatements;
+  @override
+  String get msgMicStoppedText => values['msgMicStoppedText'] ?? base.msgMicStoppedText;
+  @override
+  String get msgVoiceContinue => values['msgVoiceContinue'] ?? base.msgVoiceContinue;
+  @override
+  String get msgAttachmentAnswered => values['msgAttachmentAnswered'] ?? base.msgAttachmentAnswered;
+  @override
+  String get msgImageInterrupted => values['msgImageInterrupted'] ?? base.msgImageInterrupted;
+  @override
+  String get msgReplyFailed => values['msgReplyFailed'] ?? base.msgReplyFailed;
+  @override
+  String get msgVoiceExpired => values['msgVoiceExpired'] ?? base.msgVoiceExpired;
+  @override
+  String get msgVoiceDisconnectedRetry => values['msgVoiceDisconnectedRetry'] ?? base.msgVoiceDisconnectedRetry;
+  @override
+  String get msgVoiceServiceError => values['msgVoiceServiceError'] ?? base.msgVoiceServiceError;
+  @override
+  String get msgLanguageChanged => values['msgLanguageChanged'] ?? base.msgLanguageChanged;
+  @override
+  String get uiChooseLanguage => values['uiChooseLanguage'] ?? base.uiChooseLanguage;
+  @override
+  String get uiAssistantVoice => values['uiAssistantVoice'] ?? base.uiAssistantVoice;
+  @override
+  String get uiVoiceFemale => values['uiVoiceFemale'] ?? base.uiVoiceFemale;
+  @override
+  String get uiVoiceMale => values['uiVoiceMale'] ?? base.uiVoiceMale;
+  @override
   String get unknown => values['unknown'] ?? base.unknown;
   @override
   String get check => values['check'] ?? base.check;

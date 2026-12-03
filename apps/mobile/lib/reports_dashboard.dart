@@ -73,7 +73,7 @@ class ReportsDashboard extends StatelessWidget {
           (
             Icons.flag_outlined,
             strings.reportFraudPrompt,
-            'National Cyber Crime Reporting Portal',
+            strings.uiCyberCrimePortal,
             'https://cybercrime.gov.in/',
           ),
         ])

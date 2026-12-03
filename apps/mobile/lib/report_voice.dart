@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import 'local_features.dart';
 import 'l10n/app_localizations.dart';
+import 'localized_message.dart';
 import 'reporting.dart';
 
 enum VoicePhase {
@@ -189,6 +190,7 @@ class _ReportVoiceState extends State<ReportVoice>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.api.voice.addListener(voiceChanged);
     if (widget.autoStart && canRecord) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted &&
@@ -198,6 +200,13 @@ class _ReportVoiceState extends State<ReportVoice>
           unawaited(start(welcome: true));
         }
       });
+    }
+  }
+
+  /// Gemini fixes the voice when a session opens, so the next one uses it.
+  void voiceChanged() {
+    if (attempt != null) {
+      unawaited(stop('Voice stopped. Continue with text or start again.'));
     }
   }
 
@@ -879,6 +888,7 @@ class _ReportVoiceState extends State<ReportVoice>
   void dispose() {
     closed = true;
     WidgetsBinding.instance.removeObserver(this);
+    widget.api.voice.removeListener(voiceChanged);
     unawaited(stop(''));
     super.dispose();
   }
@@ -961,10 +971,10 @@ class _ReportVoiceState extends State<ReportVoice>
         if (status.isNotEmpty)
           Semantics(
             liveRegion: true,
-            child: Text(status, textAlign: TextAlign.center),
+            child: Text(localizeMessage(strings, status), textAlign: TextAlign.center),
           ),
-        if (partial.isNotEmpty) Text('Live preview: $partial'),
-        if (output.isNotEmpty) Text('Assistant: $output'),
+        if (partial.isNotEmpty) Text('${strings?.uiLivePreview ?? 'Live preview'}: $partial'),
+        if (output.isNotEmpty) Text('${strings?.uiAssistant ?? 'Assistant'}: $output'),
         if (ticketDraft != null)
           OutlinedButton(
             onPressed: widget.enabled && !openingDraft ? openDraft : null,

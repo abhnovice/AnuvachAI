@@ -119,13 +119,18 @@ alloydb-auth-proxy --public-ip --address 127.0.0.1 --port 5432 \
   "projects/${ALLOYDB_PROJECT_ID}/locations/asia-southeast1/clusters/cluster-anu01/instances/primary"
 ```
 
+The backfill re-embeds every passage made by a different model. Before running it
+against the hosted database, check that the hosted service has this code and the same
+`ALLOYDB_EMBEDDING_MODEL`. Otherwise its vector search stops finding documents. See
+`docs/knowledge-base-architecture.md`.
+
 The commands below run from `services/agents`. The lexical CLI needs only
 the database password. Add the Gemini key before backfilling or starting the
 text agent.
 
 ```bash
 export ALLOYDB_HOST=127.0.0.1 ALLOYDB_PORT=5432 ALLOYDB_DATABASE=postgres ALLOYDB_USER=postgres
-export ALLOYDB_EMBEDDING_MODEL=gemini-embedding-001 ALLOYDB_EMBEDDING_DIMENSION=768
+export ALLOYDB_EMBEDDING_MODEL=gemini-embedding-2 ALLOYDB_EMBEDDING_DIMENSION=768
 
 .venv/bin/anuvach-policy --text-only 'What should I do if an unexpected IT support caller asks for an OTP?'
 .venv/bin/anuvach-policy --text-only 'Should I install remote-access software after a support call?'
@@ -141,9 +146,9 @@ Open the text workbench at <http://127.0.0.1:8000>, or start Fastify with
 The live Stage 4 example was verified with `REPORTING_TEXT_MODEL=gemini-3.5-flash-lite`.
 Set that override when starting the agents to reproduce the example.
 
-The backfill writes only missing embeddings for active external templates and
-the official CERT-In FAQ. Keep the model and dimension consistent across the
-backfill and the agent. Existing embeddings are preserved, and the search
+The backfill writes missing embeddings, and replaces those made by a different model,
+for every active document. Keep the model and dimension consistent across the
+backfill and the agent. Embeddings from the configured model are preserved, and the search
 compares vectors only from the configured model and dimension. Retrieval uses
 cosine similarity, with English PostgreSQL text search as a fallback. The
 templates provide reference guidance. The CERT-In FAQ provides public

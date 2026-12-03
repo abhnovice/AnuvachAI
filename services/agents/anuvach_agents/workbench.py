@@ -31,7 +31,16 @@ from .contracts import (
     TranscriptTurn,
 )
 from .fake_adapters import IdempotencyConflict, SQLiteFakeAdapters
-from .policy_retrieval import configured_policy_tool
+from .policy_library import (
+    Kind,
+    LibraryError,
+    add_document,
+    library_settings,
+    list_documents,
+    read_document,
+    set_document_active,
+)
+from .policy_retrieval import PolicyUnavailable, configured_policy_tool
 from .reporting_agent import REPORTING_LIVE_MODEL, REPORTING_TEXT_MODEL
 from .triage_agent import TRIAGE_MODEL, TRIAGE_USAGE
 from .workflow import StandaloneWorkflow, TriageCall
@@ -41,6 +50,10 @@ logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
+
+
+# Gemini Live prebuilt voices offered in the app.
+LIVE_VOICES = {"female": "Kore", "male": "Charon"}
 
 
 def gemini_configured() -> bool:
@@ -134,6 +147,21 @@ class AdminAssistantRequest(RequestModel):
     ticketId: str | None = None
     language: Language
     context: dict[str, Any]
+
+
+class KnowledgeDocumentRequest(RequestModel):
+    id: str = Field(min_length=1, max_length=200)
+
+
+class KnowledgeStatusRequest(KnowledgeDocumentRequest):
+    active: bool
+
+
+class KnowledgeUploadRequest(RequestModel):
+    filename: str = Field(min_length=1, max_length=200)
+    kind: Kind
+    issuer: str = Field(min_length=1, max_length=120)
+    data: str = Field(min_length=1, max_length=7_000_000)
 
 
 class DraftEditRequest(RequestModel):
@@ -712,6 +740,55 @@ def create_app(
         except Exception:
             raise HTTPException(503, "Website assistant unavailable") from None
 
+    async def library_call(action, *args, **kwargs):
+        try:
+            return await asyncio.to_thread(action, library_settings(), *args, **kwargs)
+        except LibraryError as error:
+            raise HTTPException(error.status, str(error)) from None
+        except Exception as error:  # noqa: BLE001 - keep database details private
+            logger.warning("Knowledge base call failed (%s).", type(error).__name__)
+            raise HTTPException(503, "The knowledge base is unavailable.") from None
+
+    @app.post("/internal/admin/knowledge/list")
+    async def knowledge_list() -> dict[str, object]:
+        return {"documents": await library_call(list_documents)}
+
+    @app.post("/internal/admin/knowledge/read")
+    async def knowledge_read(body: KnowledgeDocumentRequest) -> dict[str, object]:
+        return await library_call(read_document, body.id)
+
+    @app.post("/internal/admin/knowledge/status")
+    async def knowledge_status(body: KnowledgeStatusRequest) -> dict[str, object]:
+        return await library_call(set_document_active, body.id, body.active)
+
+    @app.post("/internal/admin/knowledge/add")
+    async def knowledge_add(body: KnowledgeUploadRequest) -> dict[str, object]:
+        try:
+            content = base64.b64decode(body.data, validate=True)
+        except ValueError:
+            raise HTTPException(422, "The file could not be read.") from None
+        return await library_call(
+            add_document,
+            filename=body.filename, content=content, kind=body.kind, issuer=body.issuer,
+        )
+
+    @app.post("/internal/admin/knowledge/index")
+    async def knowledge_index() -> dict[str, int]:
+        """Embed passages that have no embedding. Safe to repeat after a timeout."""
+        from .policy_embeddings import GeminiPolicyEmbeddings, backfill
+
+        if not gemini_configured():
+            raise HTTPException(503, "Semantic indexing needs a Gemini key on the server.")
+
+        def index(settings):
+            try:
+                return backfill(settings, GeminiPolicyEmbeddings.from_env())
+            except PolicyUnavailable as error:
+                raise LibraryError(409, str(error)) from None
+
+        embedded, failed = await library_call(index)
+        return {"embedded": embedded, "failed": failed}
+
     @app.post("/internal/triage")
     async def integrated_triage(request: Request) -> dict[str, object]:
         from .a2a_client import InvalidTriageOutput, send_confirmed_report
@@ -1081,8 +1158,14 @@ def create_app(
             )
         queue = LiveRequestQueue()
         native_live = model.rsplit("/", 1)[-1].startswith("gemini-3")
+        voice_name = LIVE_VOICES.get(websocket.query_params.get("voice", ""))
         run_config = RunConfig(
             response_modalities=[types.Modality.AUDIO],
+            speech_config=types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
+                )
+            ) if voice_name else None,
             save_live_blob=False,
             save_input_blobs_as_artifacts=False,
             session_resumption=types.SessionResumptionConfig(),

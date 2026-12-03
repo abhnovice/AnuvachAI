@@ -558,4 +558,343 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otherPermissions => 'Other permissions';
+
+  @override
+  String get uiReportUpdates => 'Report updates';
+
+  @override
+  String get uiRenameChat => 'Rename chat';
+
+  @override
+  String get uiDeleteChat => 'Delete chat';
+
+  @override
+  String get uiDeleteChatConfirm => 'Delete this chat?';
+
+  @override
+  String get uiReportingTranscript => 'Reporting transcript';
+
+  @override
+  String get uiReportingAssistant => 'Reporting assistant';
+
+  @override
+  String get uiEmployee => 'Employee';
+
+  @override
+  String get uiRemainingQuestions => 'Remaining questions';
+
+  @override
+  String get uiAskingAssistant => 'Asking reporting assistant…';
+
+  @override
+  String get uiAskAssistant => 'Ask reporting assistant';
+
+  @override
+  String get uiIncludedLockCheck => 'Included check: secure screen lock';
+
+  @override
+  String get uiReviewDeviceQuestion => 'Review device settings?';
+
+  @override
+  String get uiReviewDeviceExplain =>
+      'Anuvach will check your screen lock and enabled accessibility services. The results stay on this device.';
+
+  @override
+  String get uiReviewSettings => 'Review settings';
+
+  @override
+  String get uiAttachmentIncluded => 'Included when you send this message';
+
+  @override
+  String get uiRetryVoice => 'Retry voice';
+
+  @override
+  String get uiAttachFile => 'Attach a file';
+
+  @override
+  String get uiAttachmentQuestion => 'What should I notice in this attachment?';
+
+  @override
+  String get uiBriefingHint =>
+      'Review your screen lock and enabled accessibility services for settings you don’t recognize.';
+
+  @override
+  String get uiReviewDeviceSettings => 'Review device settings';
+
+  @override
+  String get uiAppsView => 'Apps view';
+
+  @override
+  String get uiSensitivePermissions => 'Sensitive permissions';
+
+  @override
+  String get uiVisibleAppsExplore => 'Visible apps · tap to explore';
+
+  @override
+  String get uiCountsGranted => 'Counts show granted access.';
+
+  @override
+  String get uiNotObserved => 'Not observed';
+
+  @override
+  String get uiShowMoreApps => 'Show more apps';
+
+  @override
+  String get uiCamera => 'Camera';
+
+  @override
+  String get uiMicrophone => 'Microphone';
+
+  @override
+  String get uiLocation => 'Location';
+
+  @override
+  String get uiContacts => 'Contacts';
+
+  @override
+  String get uiMessages => 'Messages';
+
+  @override
+  String get uiCyberCrimePortal => 'National Cyber Crime Reporting Portal';
+
+  @override
+  String get uiLivePreview => 'Live preview';
+
+  @override
+  String get uiAssistant => 'Assistant';
+
+  @override
+  String get uiSignInTagline => 'Get security guidance and report incidents.';
+
+  @override
+  String get uiSignInGoogle => 'Sign in with Google';
+
+  @override
+  String get uiHideDemoSignIn => 'Hide demo sign-in';
+
+  @override
+  String get uiShowDemoSignIn => 'Firebase demo sign-in';
+
+  @override
+  String get uiEmail => 'Email';
+
+  @override
+  String get uiPassword => 'Password';
+
+  @override
+  String get uiSignInDemo => 'Sign in to demo';
+
+  @override
+  String get msgGoogleSignInUnavailable =>
+      'Google sign-in is unavailable. Use Firebase demo sign-in or contact your administrator.';
+
+  @override
+  String get msgSignInFailed =>
+      'Could not sign in. Check your demo account details.';
+
+  @override
+  String get msgAssistantUnavailable =>
+      'Reporting assistant unavailable. You can continue with text.';
+
+  @override
+  String get msgFinishPending =>
+      'Finish the pending submission before adding to this report.';
+
+  @override
+  String get msgShortenDraft =>
+      'Shorten the current report draft before adding this statement.';
+
+  @override
+  String get msgFinishPendingVoice =>
+      'Finish the pending submission before adding a voice draft.';
+
+  @override
+  String get msgShortenVoiceDraft =>
+      'Shorten the existing draft before adding the voice draft.';
+
+  @override
+  String get msgDraftUnreadable =>
+      'Saved draft could not be read. Please re-enter synthetic details.';
+
+  @override
+  String get msgDraftNotSaved => 'Draft could not be saved locally.';
+
+  @override
+  String get msgChatNotSaved => 'Chat could not be saved on this device.';
+
+  @override
+  String get msgReviewFirst => 'Review and confirm this report first.';
+
+  @override
+  String get msgCleanupFailed =>
+      'Ticket saved, but local draft cleanup failed. Retry safely.';
+
+  @override
+  String get msgNetwork =>
+      'Could not reach or complete the request. Your draft is preserved. Check your connection and retry.';
+
+  @override
+  String get msgRequestFailed => 'The request failed. Your draft is preserved.';
+
+  @override
+  String get msgCheckUnavailable => 'Check unavailable.';
+
+  @override
+  String get msgAttachmentType => 'Choose an image, video, or PDF up to 8 MB.';
+
+  @override
+  String get msgFileOpen => 'Could not open the selected file.';
+
+  @override
+  String get msgAttachmentSend => 'Could not send the attachment. Try again.';
+
+  @override
+  String get msgDeviceAndroidOnly =>
+      'Device settings review is available on Android.';
+
+  @override
+  String get msgDeviceCanceled => 'Device settings review canceled.';
+
+  @override
+  String get msgDeviceUnavailable =>
+      'Device settings are unavailable. Review them in Android Settings.';
+
+  @override
+  String get msgLockOn => 'A secure screen lock is configured.';
+
+  @override
+  String get msgLockOff =>
+      'Set a PIN, pattern, or password in Android Settings to protect this device.';
+
+  @override
+  String get msgNoServices =>
+      'Android reports no enabled accessibility services.';
+
+  @override
+  String get msgServicesOn => 'Enabled accessibility services:';
+
+  @override
+  String get msgServiceBoth => 'can read screen content and perform gestures.';
+
+  @override
+  String get msgServiceRead => 'can read screen content.';
+
+  @override
+  String get msgServiceGesture => 'can perform gestures.';
+
+  @override
+  String get msgReviewServices =>
+      'Review unfamiliar services in Settings → Accessibility, especially those that can read screen content or perform gestures. Keep any services you rely on.';
+
+  @override
+  String get msgBriefingLimits =>
+      'These checks cover screen lock and accessibility only. An enabled service alone does not establish misuse.';
+
+  @override
+  String get msgVoiceFinishing => 'Finishing the voice turn…';
+
+  @override
+  String get msgVoiceStopped => 'Voice stopped.';
+
+  @override
+  String get msgVoicePaused =>
+      'Voice paused. Start again or continue with text.';
+
+  @override
+  String get msgVoiceLiveTimeout => 'Live voice timed out.';
+
+  @override
+  String get msgVoicePartial =>
+      'Voice disconnected. The partial reply is shown in text.';
+
+  @override
+  String get msgVoiceConnecting => 'Connecting to voice…';
+
+  @override
+  String get msgVoiceConnTimeout => 'Voice connection timed out.';
+
+  @override
+  String get msgVoiceDisconnected => 'Voice disconnected.';
+
+  @override
+  String get msgVoiceUnavailableShort => 'Voice unavailable.';
+
+  @override
+  String get msgVoiceUnavailableText =>
+      'Voice unavailable. The reply is shown in text.';
+
+  @override
+  String get msgMicStopped =>
+      'Microphone stopped. Start again or continue with text.';
+
+  @override
+  String get msgMicUnavailable => 'Microphone unavailable. Continue with text.';
+
+  @override
+  String get msgVoiceReplyTimeout => 'Voice reply timed out. Please retry.';
+
+  @override
+  String get msgVoiceNoAudio =>
+      'Voice audio unavailable. The reply is shown in text.';
+
+  @override
+  String get msgVoiceInterrupted => 'Voice was interrupted.';
+
+  @override
+  String get msgPlaybackFailed =>
+      'Voice playback failed. The reply is shown in text if available.';
+
+  @override
+  String get msgVoiceReviewDraft => 'Voice stopped. Review your ticket draft.';
+
+  @override
+  String get msgVoiceReviewStatements =>
+      'Voice stopped. Review captured statements.';
+
+  @override
+  String get msgMicStoppedText => 'Microphone stopped. Continue with text.';
+
+  @override
+  String get msgVoiceContinue =>
+      'Voice stopped. Continue with text or start again.';
+
+  @override
+  String get msgAttachmentAnswered =>
+      'This attachment was answered in text. You can continue with voice.';
+
+  @override
+  String get msgImageInterrupted =>
+      'Voice stopped before the image reply finished. Reattach it to try again.';
+
+  @override
+  String get msgReplyFailed =>
+      'The reply could not be completed. Retry voice or resend your message.';
+
+  @override
+  String get msgVoiceExpired =>
+      'Voice session expired. Start again or continue with text.';
+
+  @override
+  String get msgVoiceDisconnectedRetry =>
+      'Voice disconnected. Start again or continue with text.';
+
+  @override
+  String get msgVoiceServiceError =>
+      'The voice service could not complete the reply.';
+
+  @override
+  String get msgLanguageChanged =>
+      'Language changed. Start a new voice session or continue with text.';
+
+  @override
+  String get uiChooseLanguage => 'Choose your language';
+
+  @override
+  String get uiAssistantVoice => 'Assistant voice';
+
+  @override
+  String get uiVoiceFemale => 'Female';
+
+  @override
+  String get uiVoiceMale => 'Male';
 }

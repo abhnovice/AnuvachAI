@@ -43,8 +43,9 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
         return;
       }
       activeStreams++;
-      const { language, ticketDraft } = request.query as {
+      const { language, ticketDraft, voice } = request.query as {
         language: string;
+        voice?: string;
         ticketDraft?: string;
       };
       const url = new URL("/api/live", agentBase);
@@ -53,6 +54,7 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
         language,
         preview: "1",
         ...(ticketDraft === "1" ? { ticket_draft: "1" } : {}),
+        ...(voice === "female" || voice === "male" ? { voice } : {}),
       }).toString();
       const agent = new WebSocket(url);
       const started = performance.now();

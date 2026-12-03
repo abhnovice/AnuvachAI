@@ -19,16 +19,27 @@ from pydantic import ValidationError
 from .contracts import PolicyPassage, PolicyRetrievalRequest
 from .ports import PolicyRetrievalPort
 
-CORPUS = """
-    FROM grounding_chunk c JOIN grounding_document d USING (document_id)
-    WHERE d.status = 'active' AND (
+SEARCHABLE = """
+    d.status = 'active' AND (
         d.source_type = 'external_template'
-        OR (d.source_type = 'public' AND d.issuer = 'CERT-In')
+        OR d.source_type = 'company_policy'
+        OR d.source_type = 'public'
     )
 """
+CORPUS = f"""
+    FROM grounding_chunk c JOIN grounding_document d USING (document_id)
+    WHERE {SEARCHABLE}
+"""
+SOURCE_LABELS = {
+    "company_policy": "Company policy",
+    "external_template": "External policy template",
+}
+# Lowest similarity that counts as a match, from a 30-question check on these documents.
+MIN_RELEVANCE = {"gemini-embedding-2": 0.665}
+DEFAULT_MIN_RELEVANCE = 0.57
 PASSAGE_FIELDS = """
     c.chunk_id AS passage_id, d.document_id AS source_id, c.body AS text,
-    d.title, d.source_type, c.section_ref, d.source_url, d.applicability
+    d.title, d.source_type, d.issuer, c.section_ref, d.source_url, d.applicability
 """
 TEXT_SEARCH = f"""
     WITH terms AS (
@@ -42,7 +53,7 @@ TEXT_SEARCH = f"""
             setweight(to_tsvector('english', c.body), 'B') AS searchable
         {CORPUS}
     )
-    SELECT passage_id, source_id, text, title, source_type, section_ref, source_url,
+    SELECT passage_id, source_id, text, title, source_type, issuer, section_ref, source_url,
         applicability,
         ts_rank(searchable, query, 32) + (searchable @@ phrases)::int AS relevance
     FROM passages CROSS JOIN terms CROSS JOIN priority
@@ -64,7 +75,7 @@ VECTOR_SEARCH = f"""
         {CORPUS}
         AND c.embedding_model = %s AND vector_dims(c.embedding) = %s
     )
-    SELECT * FROM scored WHERE relevance >= 0.57
+    SELECT * FROM scored WHERE relevance >= %s
     ORDER BY relevance DESC, passage_id LIMIT 4
 """
 
@@ -134,10 +145,14 @@ def lexical_query(question: str) -> tuple[str, str]:
         r"\b(?:otp|verification code|one[- ]time (?:password|code))\b", question, re.IGNORECASE
     ):
         terms += " credentials MFA authentication"
-        priority.extend(('"never share accounts or credentials"', '"MFA prompts"'))
+        # The templates say credentials and MFA; company policies may use the employee's words.
+        priority.extend(
+            ('"never share accounts or credentials"', '"MFA prompts"', '"OTP"',
+             '"verification code"', '"one time password"')
+        )
     if re.search(r"\bremote[- ]access\b", question, re.IGNORECASE):
         terms += " software install untrusted"
-        priority.append('"software from untrusted sources"')
+        priority.extend(('"software from untrusted sources"', '"remote access"'))
     if re.search(r"\bCERT[- ]In\b", question, re.IGNORECASE) and re.search(
         r"\b(?:apply|applicability|applicable|scope|covered)\b", question, re.IGNORECASE
     ):
@@ -149,11 +164,9 @@ def lexical_query(question: str) -> tuple[str, str]:
 
 
 def passage_from_row(row: dict) -> PolicyPassage:
-    label = (
-        "External policy template"
-        if row["source_type"] == "external_template"
-        else "Official CERT-In source"
-    )
+    row = dict(row)
+    issuer = row.pop("issuer", None)
+    label = SOURCE_LABELS.get(row["source_type"]) or f"Official {issuer} source"
     return PolicyPassage(
         **row,
         citation=f"{row['title']} — {row['section_ref']} ({label})",
@@ -200,22 +213,27 @@ class AlloyDBPolicyRetrieval:
                 if not rows:
                     raise
             else:
-                if not rows:
+                # An empty list is a real "no match". Keyword search would return loose word matches.
+                if rows is None:
                     rows = conn.execute(TEXT_SEARCH, lexical_query(question)).fetchall()
         return [passage_from_row(row) for row in rows]
 
-    def _vector_rows(self, conn, question: str) -> list[dict]:
+    def _vector_rows(self, conn, question: str) -> list[dict] | None:
+        """Return None when there are no embeddings to search."""
         if not self.embeddings:
-            return []
+            return None
         model = self.embeddings.model
         dimension = self.embeddings.dimension
         try:
             if conn.execute(HAS_EMBEDDINGS, (model, dimension)).fetchone()["available"]:
                 vector = self.embeddings.embed(question, task_type="RETRIEVAL_QUERY")
-                return conn.execute(VECTOR_SEARCH, (vector, model, dimension)).fetchall()
+                return conn.execute(
+                    VECTOR_SEARCH,
+                    (vector, model, dimension, MIN_RELEVANCE.get(model, DEFAULT_MIN_RELEVANCE)),
+                ).fetchall()
         except Exception as error:
             raise PolicyUnavailable("Semantic policy search is temporarily unavailable.") from error
-        return []
+        return None
 
 
 def configured_retrieval(*, lexical_only: bool = False) -> AlloyDBPolicyRetrieval:

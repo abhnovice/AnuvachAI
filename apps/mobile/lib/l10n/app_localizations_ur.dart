@@ -548,4 +548,351 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get otherPermissions => 'دیگر اجازتیں';
+
+  @override
+  String get uiReportUpdates => 'رپورٹ اپڈیٹس';
+
+  @override
+  String get uiRenameChat => 'چیٹ کا نام بدلیں';
+
+  @override
+  String get uiDeleteChat => 'چیٹ ڈیلیٹ کریں';
+
+  @override
+  String get uiDeleteChatConfirm => 'کیا یہ چیٹ ڈیلیٹ کریں؟';
+
+  @override
+  String get uiReportingTranscript => 'رپورٹنگ ٹرانسکرپٹ';
+
+  @override
+  String get uiReportingAssistant => 'رپورٹنگ اسسٹنٹ';
+
+  @override
+  String get uiEmployee => 'ملازم';
+
+  @override
+  String get uiRemainingQuestions => 'باقی سوالات';
+
+  @override
+  String get uiAskingAssistant => 'رپورٹنگ اسسٹنٹ سے پوچھ رہے ہیں…';
+
+  @override
+  String get uiAskAssistant => 'رپورٹنگ اسسٹنٹ سے پوچھیں';
+
+  @override
+  String get uiIncludedLockCheck => 'شامل جانچ: محفوظ اسکرین لاک';
+
+  @override
+  String get uiReviewDeviceQuestion => 'ڈیوائس سیٹنگز چیک کریں؟';
+
+  @override
+  String get uiReviewDeviceExplain =>
+      'Anuvach آپ کے اسکرین لاک اور آن کی گئی accessibility سروسز کو چیک کرے گا۔ نتائج اسی ڈیوائس پر رہیں گے۔';
+
+  @override
+  String get uiReviewSettings => 'سیٹنگز چیک کریں';
+
+  @override
+  String get uiAttachmentIncluded => 'یہ میسج بھیجتے وقت شامل ہو جائے گا';
+
+  @override
+  String get uiRetryVoice => 'وائس دوبارہ آزمائیں';
+
+  @override
+  String get uiAttachFile => 'فائل اٹیچ کریں';
+
+  @override
+  String get uiAttachmentQuestion => 'مجھے اس اٹیچمنٹ میں کیا دیکھنا چاہیے؟';
+
+  @override
+  String get uiBriefingHint =>
+      'اپنے اسکرین لاک اور آن کی گئی accessibility سروسز کو چیک کریں تاکہ ایسی سیٹنگز کا پتہ لگ سکے جنہیں آپ نہیں پہچانتے۔';
+
+  @override
+  String get uiReviewDeviceSettings => 'ڈیوائس سیٹنگز چیک کریں';
+
+  @override
+  String get uiAppsView => 'ایپس ویو';
+
+  @override
+  String get uiSensitivePermissions => 'حساس پرمیشنز';
+
+  @override
+  String get uiVisibleAppsExplore =>
+      'موجودہ ایپس · تفصیل دیکھنے کے لیے ٹیپ کریں';
+
+  @override
+  String get uiCountsGranted => 'تعداد دی گئی رسائی (access) کو ظاہر کرتی ہے۔';
+
+  @override
+  String get uiNotObserved => 'نوٹس نہیں کیا گیا';
+
+  @override
+  String get uiShowMoreApps => 'مزید ایپس دیکھیں';
+
+  @override
+  String get uiCamera => 'کیمرہ';
+
+  @override
+  String get uiMicrophone => 'مائیکروفون';
+
+  @override
+  String get uiLocation => 'لوکیشن';
+
+  @override
+  String get uiContacts => 'کانٹیکٹس';
+
+  @override
+  String get uiMessages => 'میسجز';
+
+  @override
+  String get uiCyberCrimePortal => 'نیشنل سائبر کرائم رپورٹنگ پورٹل';
+
+  @override
+  String get uiLivePreview => 'لائیو پریویو';
+
+  @override
+  String get uiAssistant => 'اسسٹنٹ';
+
+  @override
+  String get uiSignInTagline =>
+      'سیکیورٹی سے متعلق رہنمائی حاصل کریں اور واقعات کی رپورٹ کریں۔';
+
+  @override
+  String get uiSignInGoogle => 'Google کے ساتھ سائن ان کریں';
+
+  @override
+  String get uiHideDemoSignIn => 'ڈیمو سائن ان چھپائیں';
+
+  @override
+  String get uiShowDemoSignIn => 'Firebase ڈیمو سائن ان';
+
+  @override
+  String get uiEmail => 'ای میل';
+
+  @override
+  String get uiPassword => 'پاس ورڈ';
+
+  @override
+  String get uiSignInDemo => 'ڈیمو میں سائن ان کریں';
+
+  @override
+  String get msgGoogleSignInUnavailable =>
+      'Google سائن ان دستیاب نہیں ہے۔ Firebase ڈیمو سائن ان استعمال کریں یا اپنے ایڈمنسٹریٹر سے رابطہ کریں۔';
+
+  @override
+  String get msgSignInFailed =>
+      'سائن ان نہیں ہو سکا۔ برائے مہربانی اپنے ڈیمو اکاؤنٹ کی تفصیلات چیک کریں۔';
+
+  @override
+  String get msgAssistantUnavailable =>
+      'رپورٹنگ اسسٹنٹ دستیاب نہیں ہے۔ آپ ٹیکسٹ کے ذریعے جاری رکھ سکتے ہیں۔';
+
+  @override
+  String get msgFinishPending =>
+      'اس رپورٹ میں مزید معلومات شامل کرنے سے پہلے زیرِ التوا (pending) سبمیشن مکمل کریں۔';
+
+  @override
+  String get msgShortenDraft =>
+      'اس بیان کو شامل کرنے سے پہلے موجودہ رپورٹ ڈرافٹ کو مختصر کریں۔';
+
+  @override
+  String get msgFinishPendingVoice =>
+      'وائس ڈرافٹ شامل کرنے سے پہلے زیر التواء جمع کرائی گئی رپورٹ مکمل کریں۔';
+
+  @override
+  String get msgShortenVoiceDraft =>
+      'وائس ڈرافٹ شامل کرنے سے پہلے موجودہ ڈرافٹ کو مختصر کریں۔';
+
+  @override
+  String get msgDraftUnreadable =>
+      'محفوظ کردہ ڈرافٹ پڑھا نہیں جا سکا۔ براہ کرم تفصیلات دوبارہ درج کریں۔';
+
+  @override
+  String get msgDraftNotSaved => 'ڈرافٹ کو لوکل طور پر محفوظ نہیں کیا جا سکا۔';
+
+  @override
+  String get msgChatNotSaved => 'چیٹ اس ڈیوائس پر محفوظ نہیں کی جا سکی۔';
+
+  @override
+  String get msgReviewFirst => 'پہلے اس رپورٹ کا جائزہ لیں اور تصدیق کریں۔';
+
+  @override
+  String get msgCleanupFailed =>
+      'ٹکٹ محفوظ ہو گیا، لیکن لوکل ڈرافٹ کو صاف کرنا ناکام رہا۔ محفوظ طریقے سے دوبارہ کوشش کریں۔';
+
+  @override
+  String get msgNetwork =>
+      'درخواست تک رسائی یا تکمیل نہیں ہو سکی۔ آپ کا ڈرافٹ محفوظ ہے۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔';
+
+  @override
+  String get msgRequestFailed => 'درخواست ناکام ہو گئی۔ آپ کا ڈرافٹ محفوظ ہے۔';
+
+  @override
+  String get msgCheckUnavailable => 'جانچ دستیاب نہیں ہے۔';
+
+  @override
+  String get msgAttachmentType =>
+      '8 MB تک کی کوئی تصویر، ویڈیو یا PDF منتخب کریں۔';
+
+  @override
+  String get msgFileOpen => 'منتخب کردہ فائل کو کھولا نہیں جا سکا۔';
+
+  @override
+  String get msgAttachmentSend =>
+      'اٹیچمنٹ نہیں بھیجی جا سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get msgDeviceAndroidOnly =>
+      'ڈیوائس سیٹنگز کا جائزہ Android پر دستیاب ہے۔';
+
+  @override
+  String get msgDeviceCanceled => 'ڈیوائس سیٹنگز کا جائزہ منسوخ کر دیا گیا۔';
+
+  @override
+  String get msgDeviceUnavailable =>
+      'ڈیوائس سیٹنگز دستیاب نہیں ہیں۔ Android Settings میں جا کر ان کا جائزہ لیں۔';
+
+  @override
+  String get msgLockOn => 'ایک محفوظ اسکرین لاک سیٹ ہے۔';
+
+  @override
+  String get msgLockOff =>
+      'اس ڈیوائس کی حفاظت کے لیے Android Settings میں PIN، پیٹرن یا پاس ورڈ سیٹ کریں۔';
+
+  @override
+  String get msgNoServices =>
+      'Android کی رپورٹ کے مطابق کوئی accessibility سروس آن نہیں ہے۔';
+
+  @override
+  String get msgServicesOn => 'فعال accessibility سروسز:';
+
+  @override
+  String get msgServiceBoth =>
+      'اسکرین کا مواد پڑھ سکتی ہے اور gestures پرفارم کر سکتی ہے۔';
+
+  @override
+  String get msgServiceRead => 'اسکرین کا مواد پڑھ سکتی ہے۔';
+
+  @override
+  String get msgServiceGesture => 'gestures پرفارم کر سکتی ہے۔';
+
+  @override
+  String get msgReviewServices =>
+      'Settings → Accessibility میں غیر مانوس سروسز کا جائزہ لیں، خاص طور پر وہ جو اسکرین کا مواد پڑھ سکتی ہیں یا gestures پرفارم کر سکتی ہیں۔ جن سروسز پر آپ انحصار کرتے ہیں انہیں جاری رکھیں۔';
+
+  @override
+  String get msgBriefingLimits =>
+      'یہ جانچ صرف اسکرین لاک اور accessibility کا احاطہ کرتی ہے۔ کسی سروس کے آن ہونے کا مطلب لازمی طور پر غلط استعمال نہیں ہے۔';
+
+  @override
+  String get msgVoiceFinishing => 'وائس ٹرن مکمل ہو رہا ہے…';
+
+  @override
+  String get msgVoiceStopped => 'وائس بند ہو گئی۔';
+
+  @override
+  String get msgVoicePaused =>
+      'وائس روک دی گئی۔ دوبارہ شروع کریں یا ٹیکسٹ کے ساتھ جاری رکھیں۔';
+
+  @override
+  String get msgVoiceLiveTimeout => 'لائیو وائس کا وقت ختم ہو گیا۔';
+
+  @override
+  String get msgVoicePartial =>
+      'وائس منقطع ہو گئی۔ جزوی جواب ٹیکسٹ میں دکھایا گیا ہے۔';
+
+  @override
+  String get msgVoiceConnecting => 'وائس سے کنیکٹ ہو رہا ہے…';
+
+  @override
+  String get msgVoiceConnTimeout => 'وائس کنکشن کا وقت ختم ہو گیا۔';
+
+  @override
+  String get msgVoiceDisconnected => 'وائس منقطع ہو گئی۔';
+
+  @override
+  String get msgVoiceUnavailableShort => 'وائس دستیاب نہیں ہے۔';
+
+  @override
+  String get msgVoiceUnavailableText =>
+      'وائس دستیاب نہیں ہے۔ جواب ٹیکسٹ میں دکھایا گیا ہے۔';
+
+  @override
+  String get msgMicStopped =>
+      'مائیکروفون بند ہو گیا۔ دوبارہ شروع کریں یا ٹیکسٹ کے ساتھ جاری رکھیں۔';
+
+  @override
+  String get msgMicUnavailable =>
+      'مائیکروفون دستیاب نہیں ہے۔ ٹیکسٹ کے ساتھ جاری رکھیں۔';
+
+  @override
+  String get msgVoiceReplyTimeout =>
+      'وائس جوابی کارروائی کا وقت ختم ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔';
+
+  @override
+  String get msgVoiceNoAudio =>
+      'وائس آڈیو دستیاب نہیں ہے۔ جواب ٹیکسٹ میں دکھایا گیا ہے۔';
+
+  @override
+  String get msgVoiceInterrupted => 'وائس میں خلل پڑ گیا۔';
+
+  @override
+  String get msgPlaybackFailed =>
+      'وائس پلے بیک ناکام رہا۔ اگر دستیاب ہو تو جواب ٹیکسٹ میں دکھایا گیا ہے۔';
+
+  @override
+  String get msgVoiceReviewDraft =>
+      'وائس بند ہو گئی۔ اپنے ٹکٹ ڈرافٹ کا جائزہ لیں۔';
+
+  @override
+  String get msgVoiceReviewStatements =>
+      'وائس بند ہو گئی۔ ریکارڈ شدہ بیانات کا جائزہ لیں۔';
+
+  @override
+  String get msgMicStoppedText =>
+      'مائیکروفون بند ہو گیا۔ ٹیکسٹ کے ساتھ جاری رکھیں۔';
+
+  @override
+  String get msgVoiceContinue =>
+      'وائس رک گئی۔ ٹیکسٹ کے ساتھ جاری رکھیں یا دوبارہ شروع کریں۔';
+
+  @override
+  String get msgAttachmentAnswered =>
+      'اس اٹیچمنٹ کا جواب ٹیکسٹ میں دیا گیا تھا۔ آپ وائس کے ساتھ جاری رکھ سکتے ہیں۔';
+
+  @override
+  String get msgImageInterrupted =>
+      'امیج کا جواب مکمل ہونے سے پہلے وائس رک گئی۔ دوبارہ کوشش کرنے کے لیے اسے پھر سے اٹیچ کریں۔';
+
+  @override
+  String get msgReplyFailed =>
+      'جواب مکمل نہیں ہو سکا۔ وائس دوبارہ ٹرائی کریں یا اپنا میسج پھر سے بھیجیں۔';
+
+  @override
+  String get msgVoiceExpired =>
+      'وائس سیشن ختم ہو گیا۔ دوبارہ شروع کریں یا ٹیکسٹ کے ساتھ جاری رکھیں۔';
+
+  @override
+  String get msgVoiceDisconnectedRetry =>
+      'وائس ڈس کنیکٹ ہو گئی۔ دوبارہ شروع کریں یا ٹیکسٹ کے ساتھ جاری رکھیں۔';
+
+  @override
+  String get msgVoiceServiceError => 'وائس سروس جواب مکمل نہیں کر سکی۔';
+
+  @override
+  String get msgLanguageChanged =>
+      'زبان تبدیل ہو گئی۔ نیا وائس سیشن شروع کریں یا ٹیکسٹ کے ساتھ جاری رکھیں۔';
+
+  @override
+  String get uiChooseLanguage => 'اپنی زبان منتخب کریں';
+
+  @override
+  String get uiAssistantVoice => 'معاون کی آواز';
+
+  @override
+  String get uiVoiceFemale => 'خاتون';
+
+  @override
+  String get uiVoiceMale => 'مرد';
 }

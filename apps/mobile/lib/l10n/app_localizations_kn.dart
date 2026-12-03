@@ -550,4 +550,358 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get otherPermissions => 'ಇತರ ಅನುಮತಿಗಳು';
+
+  @override
+  String get uiReportUpdates => 'ವರದಿಯ ಅಪ್‌ಡೇಟ್‌ಗಳು';
+
+  @override
+  String get uiRenameChat => 'ಚಾಟ್ ಹೆಸರು ಬದಲಾಯಿಸಿ';
+
+  @override
+  String get uiDeleteChat => 'ಚಾಟ್ ಡಿಲೀಟ್ ಮಾಡಿ';
+
+  @override
+  String get uiDeleteChatConfirm => 'ಈ ಚಾಟ್ ಡಿಲೀಟ್ ಮಾಡಬೇಕೇ?';
+
+  @override
+  String get uiReportingTranscript => 'ವರದಿಯ ಟ್ರಾನ್ಸ್‌ಕ್ರಿಪ್ಟ್';
+
+  @override
+  String get uiReportingAssistant => 'ವರದಿ ಅಸಿಸ್ಟೆಂಟ್';
+
+  @override
+  String get uiEmployee => 'ಉದ್ಯೋಗಿ';
+
+  @override
+  String get uiRemainingQuestions => 'ಉಳಿದ ಪ್ರಶ್ನೆಗಳು';
+
+  @override
+  String get uiAskingAssistant => 'ವರದಿ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಕೇಳಲಾಗುತ್ತಿದೆ…';
+
+  @override
+  String get uiAskAssistant => 'ವರದಿ ಅಸಿಸ್ಟೆಂಟ್ ಅನ್ನು ಕೇಳಿ';
+
+  @override
+  String get uiIncludedLockCheck =>
+      'ಒಳಗೊಂಡಿರುವ ಪರಿಶೀಲನೆ: ಸುರಕ್ಷಿತ ಸ್ಕ್ರೀನ್ ಲಾಕ್';
+
+  @override
+  String get uiReviewDeviceQuestion => 'ಡಿವೈಸ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಬೇಕೇ?';
+
+  @override
+  String get uiReviewDeviceExplain =>
+      'Anuvach ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಮತ್ತು ಸಕ್ರಿಯಗೊಳಿಸಲಾದ ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಸೇವೆಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ. ಫಲಿತಾಂಶಗಳು ಇದೇ ಡಿವೈಸ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.';
+
+  @override
+  String get uiReviewSettings => 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String get uiAttachmentIncluded => 'ನೀವು ಈ ಮೆಸೇಜ್ ಕಳುಹಿಸಿದಾಗ ಸೇರಿಸಲಾಗುತ್ತದೆ';
+
+  @override
+  String get uiRetryVoice => 'ವಾಯ್ಸ್ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ';
+
+  @override
+  String get uiAttachFile => 'ಫೈಲ್ ಅಟ್ಯಾಚ್ ಮಾಡಿ';
+
+  @override
+  String get uiAttachmentQuestion =>
+      'ಈ ಅಟ್ಯಾಚ್‌ಮೆಂಟ್‌ನಲ್ಲಿ ನಾನು ಏನನ್ನು ಗಮನಿಸಬೇಕು?';
+
+  @override
+  String get uiBriefingHint =>
+      'ನಿಮಗೆ ತಿಳಿಯದ ಯಾವುದೇ ಸೆಟ್ಟಿಂಗ್‌ಗಳಿವೆಯೇ ಎಂದು ತಿಳಿಯಲು ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಮತ್ತು ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಸೇವೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get uiReviewDeviceSettings => 'ಡಿವೈಸ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String get uiAppsView => 'ಆ್ಯಪ್ಸ್ ವೀಕ್ಷಣೆ';
+
+  @override
+  String get uiSensitivePermissions => 'ಸೂಕ್ಷ್ಮ ಅನುಮತಿಗಳು';
+
+  @override
+  String get uiVisibleAppsExplore =>
+      'ಕಾಣಿಸುವ ಆ್ಯಪ್‌ಗಳು · ಇನ್ನಷ್ಟು ತಿಳಿಯಲು ಟ್ಯಾಪ್ ಮಾಡಿ';
+
+  @override
+  String get uiCountsGranted => 'ನೀಡಲಾದ ಅನುಮತಿಗಳ ಸಂಖ್ಯೆಯನ್ನು ತೋರಿಸುತ್ತದೆ.';
+
+  @override
+  String get uiNotObserved => 'ಕಂಡುಬಂದಿಲ್ಲ';
+
+  @override
+  String get uiShowMoreApps => 'ಇನ್ನಷ್ಟು ಆ್ಯಪ್‌ಗಳನ್ನು ತೋರಿಸಿ';
+
+  @override
+  String get uiCamera => 'ಕ್ಯಾಮೆರಾ';
+
+  @override
+  String get uiMicrophone => 'ಮೈಕ್ರೊಫೋನ್';
+
+  @override
+  String get uiLocation => 'ಲೊಕೇಶನ್';
+
+  @override
+  String get uiContacts => 'ಕಾಂಟ್ಯಾಕ್ಟ್‌ಗಳು';
+
+  @override
+  String get uiMessages => 'ಮೆಸೇಜ್‌ಗಳು';
+
+  @override
+  String get uiCyberCrimePortal => 'ರಾಷ್ಟ್ರೀಯ ಸೈಬರ್ ಕ್ರೈಮ್ ರಿಪೋರ್ಟಿಂಗ್ ಪೋರ್ಟಲ್';
+
+  @override
+  String get uiLivePreview => 'ಲೈವ್ ಪ್ರಿವ್ಯೂ';
+
+  @override
+  String get uiAssistant => 'ಅಸಿಸ್ಟೆಂಟ್';
+
+  @override
+  String get uiSignInTagline =>
+      'ಸುರಕ್ಷತಾ ಮಾರ್ಗದರ್ಶನ ಪಡೆಯಿರಿ ಮತ್ತು ಘಟನೆಗಳನ್ನು ವರದಿ ಮಾಡಿ.';
+
+  @override
+  String get uiSignInGoogle => 'Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ';
+
+  @override
+  String get uiHideDemoSignIn => 'ಡೆಮೊ ಸೈನ್-ಇನ್ ಮರೆಮಾಡಿ';
+
+  @override
+  String get uiShowDemoSignIn => 'Firebase ಡೆಮೊ ಸೈನ್-ಇನ್';
+
+  @override
+  String get uiEmail => 'ಇಮೇಲ್';
+
+  @override
+  String get uiPassword => 'ಪಾಸ್‌ವರ್ಡ್';
+
+  @override
+  String get uiSignInDemo => 'ಡೆಮೊಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ';
+
+  @override
+  String get msgGoogleSignInUnavailable =>
+      'Google ಸೈನ್-ಇನ್ ಲಭ್ಯವಿಲ್ಲ. Firebase ಡೆಮೊ ಸೈನ್-ಇನ್ ಬಳಸಿ ಅಥವಾ ನಿಮ್ಮ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.';
+
+  @override
+  String get msgSignInFailed =>
+      'ಸೈನ್ ಇನ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಡೆಮೊ ಖಾತೆಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get msgAssistantUnavailable =>
+      'ವರದಿ ಅಸಿಸ್ಟೆಂಟ್ ಲಭ್ಯವಿಲ್ಲ. ನೀವು ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಬಹುದು.';
+
+  @override
+  String get msgFinishPending =>
+      'ಈ ವರದಿಗೆ ಸೇರಿಸುವ ಮೊದಲು ಬಾಕಿ ಇರುವ ಸಲ್ಲಿಕೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.';
+
+  @override
+  String get msgShortenDraft =>
+      'ಈ ಹೇಳಿಕೆಯನ್ನು ಸೇರಿಸುವ ಮೊದಲು ದಯವಿಟ್ಟು ಪ್ರಸ್ತುತ ರಿಪೋರ್ಟ್ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ.';
+
+  @override
+  String get msgFinishPendingVoice =>
+      'ವಾಯ್ಸ್ ಡ್ರಾಫ್ಟ್ ಸೇರಿಸುವ ಮೊದಲು ಬಾಕಿ ಇರುವ ಸಲ್ಲಿಕೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.';
+
+  @override
+  String get msgShortenVoiceDraft =>
+      'ವಾಯ್ಸ್ ಡ್ರಾಫ್ಟ್ ಸೇರಿಸುವ ಮೊದಲು ಈಗಿರುವ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ.';
+
+  @override
+  String get msgDraftUnreadable =>
+      'ಉಳಿಸಲಾದ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ವಿವರಗಳನ್ನು ಮತ್ತೆ ನಮೂದಿಸಿ.';
+
+  @override
+  String get msgDraftNotSaved =>
+      'ಡ್ರಾಫ್ಟ್ ಅನ್ನು ಲೋಕಲ್ ಆಗಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.';
+
+  @override
+  String get msgChatNotSaved => 'ಈ ಸಾಧನದಲ್ಲಿ ಚಾಟ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.';
+
+  @override
+  String get msgReviewFirst =>
+      'ಮೊದಲು ಈ ರಿಪೋರ್ಟ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಖಚಿತಪಡಿಸಿ.';
+
+  @override
+  String get msgCleanupFailed =>
+      'ಟಿಕೆಟ್ ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ಲೋಕಲ್ ಡ್ರಾಫ್ಟ್ ತೆರವುಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಸುರಕ್ಷಿತವಾಗಿ ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get msgNetwork =>
+      'ವಿನಂತಿಯನ್ನು ತಲುಪಲು ಅಥವಾ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಡ್ರಾಫ್ಟ್ ಸುರಕ್ಷಿತವಾಗಿದೆ. ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಕನೆಕ್ಷನ್ ಪರಿಶೀಲಿಸಿ ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get msgRequestFailed =>
+      'ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ. ನಿಮ್ಮ ಡ್ರಾಫ್ಟ್ ಸುರಕ್ಷಿತವಾಗಿದೆ.';
+
+  @override
+  String get msgCheckUnavailable => 'ಪರಿಶೀಲನೆ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
+  String get msgAttachmentType =>
+      '8 MB ವರೆಗಿನ ಚಿತ್ರ, ವೀಡಿಯೊ ಅಥವಾ PDF ಅನ್ನು ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String get msgFileOpen => 'ಆಯ್ಕೆಮಾಡಿದ ಫೈಲ್ ಅನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.';
+
+  @override
+  String get msgAttachmentSend =>
+      'ಅಟ್ಯಾಚ್‌ಮೆಂಟ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get msgDeviceAndroidOnly =>
+      'ಸಾಧನದ ಸೆಟ್ಟಿಂಗ್ಸ್ ಪರಿಶೀಲನೆಯು Android ನಲ್ಲಿ ಲಭ್ಯವಿದೆ.';
+
+  @override
+  String get msgDeviceCanceled =>
+      'ಸಾಧನದ ಸೆಟ್ಟಿಂಗ್ಸ್ ಪರಿಶೀಲನೆಯನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get msgDeviceUnavailable =>
+      'ಸಾಧನದ ಸೆಟ್ಟಿಂಗ್ಸ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು Android Settings ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get msgLockOn => 'ಸುರಕ್ಷಿತ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಅನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗಿದೆ.';
+
+  @override
+  String get msgLockOff =>
+      'ಈ ಸಾಧನವನ್ನು ರಕ್ಷಿಸಲು Android Settings ನಲ್ಲಿ PIN, ಪ್ಯಾಟರ್ನ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ.';
+
+  @override
+  String get msgNoServices =>
+      'ಯಾವುದೇ accessibility ಸೇವೆಗಳು ಸಕ್ರಿಯವಾಗಿಲ್ಲ ಎಂದು Android ವರದಿ ಮಾಡಿದೆ.';
+
+  @override
+  String get msgServicesOn => 'ಸಕ್ರಿಯವಾಗಿರುವ accessibility ಸೇವೆಗಳು:';
+
+  @override
+  String get msgServiceBoth =>
+      'ಸ್ಕ್ರೀನ್ ವಿಷಯವನ್ನು ಓದಬಹುದು ಮತ್ತು ಗೆಸ್ಚರ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಬಹುದು.';
+
+  @override
+  String get msgServiceRead => 'ಸ್ಕ್ರೀನ್ ವಿಷಯವನ್ನು ಓದಬಹುದು.';
+
+  @override
+  String get msgServiceGesture => 'ಗೆಸ್ಚರ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಬಹುದು.';
+
+  @override
+  String get msgReviewServices =>
+      'Settings → Accessibility ನಲ್ಲಿ ಅಪರಿಚಿತ ಸೇವೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ವಿಶೇಷವಾಗಿ ಸ್ಕ್ರೀನ್ ವಿಷಯವನ್ನು ಓದುವ ಅಥವಾ ಗೆಸ್ಚರ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸುವ ಸೇವೆಗಳನ್ನು ಗಮನಿಸಿ. ನೀವು ಅವಲಂಬಿಸಿರುವ ಸೇವೆಗಳನ್ನು ಹಾಗೆಯೇ ಇರಿಸಿ.';
+
+  @override
+  String get msgBriefingLimits =>
+      'ಈ ಪರಿಶೀಲನೆಗಳು ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಮತ್ತು accessibility ಗೆ ಮಾತ್ರ ಸೀಮಿತವಾಗಿವೆ. ಸೇವೆಯೊಂದು ಸಕ್ರಿಯವಾಗಿರುವ ಮಾತ್ರಕ್ಕೆ ಅದು ದುರುಪಯೋಗ ಎಂದು ಪರಿಗಣಿಸಲಾಗುವುದಿಲ್ಲ.';
+
+  @override
+  String get msgVoiceFinishing => 'ಧ್ವನಿಯನ್ನು ಮುಕ್ತಾಯಗೊಳಿಸಲಾಗುತ್ತಿದೆ…';
+
+  @override
+  String get msgVoiceStopped => 'ಧ್ವನಿ ನಿಂತಿದೆ.';
+
+  @override
+  String get msgVoicePaused =>
+      'ಧ್ವನಿ ವಿರಾಮಗೊಂಡಿದೆ. ಪುನಃ ಪ್ರಾರಂಭಿಸಿ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.';
+
+  @override
+  String get msgVoiceLiveTimeout => 'ಲೈವ್ ವಾಯ್ಸ್ ಸಮಯ ಮೀರಿದೆ.';
+
+  @override
+  String get msgVoicePartial =>
+      'ಧ್ವನಿ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ. ಭಾಗಶಃ ಉತ್ತರವನ್ನು ಟೆಕ್ಸ್ಟ್ ರೂಪದಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get msgVoiceConnecting => 'ಧ್ವನಿಗೆ ಕನೆಕ್ಟ್ ಆಗುತ್ತಿದೆ…';
+
+  @override
+  String get msgVoiceConnTimeout => 'ಧ್ವನಿ ಸಂಪರ್ಕದ ಸಮಯ ಮೀರಿದೆ.';
+
+  @override
+  String get msgVoiceDisconnected => 'ಧ್ವನಿ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ.';
+
+  @override
+  String get msgVoiceUnavailableShort => 'ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
+  String get msgVoiceUnavailableText =>
+      'ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಉತ್ತರವನ್ನು ಟೆಕ್ಸ್ಟ್ ರೂಪದಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get msgMicStopped =>
+      'ಮೈಕ್ರೊಫೋನ್ ನಿಂತಿದೆ. ಪುನಃ ಪ್ರಾರಂಭಿಸಿ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.';
+
+  @override
+  String get msgMicUnavailable =>
+      'ಮೈಕ್ರೊಫೋನ್ ಲಭ್ಯವಿಲ್ಲ. ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.';
+
+  @override
+  String get msgVoiceReplyTimeout =>
+      'ಧ್ವನಿ ಪ್ರತ್ಯುತ್ತರದ ಸಮಯ ಮೀರಿದೆ. ದಯವಿಟ್ಟು ಪುನಃ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get msgVoiceNoAudio =>
+      'ಧ್ವನಿ ಆಡಿಯೋ ಲಭ್ಯವಿಲ್ಲ. ಉತ್ತರವನ್ನು ಟೆಕ್ಸ್ಟ್ ರೂಪದಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get msgVoiceInterrupted => 'ಧ್ವನಿಗೆ ಅಡಚಣೆಯಾಗಿದೆ.';
+
+  @override
+  String get msgPlaybackFailed =>
+      'ಧ್ವನಿ ಪ್ಲೇಬ್ಯಾಕ್ ವಿಫಲವಾಗಿದೆ. ಲಭ್ಯವಿದ್ದಲ್ಲಿ ಉತ್ತರವನ್ನು ಟೆಕ್ಸ್ಟ್ ರೂಪದಲ್ಲಿ ತೋರಿಸಲಾಗುತ್ತದೆ.';
+
+  @override
+  String get msgVoiceReviewDraft =>
+      'ಧ್ವನಿ ನಿಂತಿದೆ. ನಿಮ್ಮ ಟಿಕೆಟ್ ಡ್ರಾಫ್ಟ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get msgVoiceReviewStatements =>
+      'ಧ್ವನಿ ನಿಂತಿದೆ. ದಾಖಲಾದ ಹೇಳಿಕೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get msgMicStoppedText =>
+      'ಮೈಕ್ರೊಫೋನ್ ನಿಂತಿದೆ. ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.';
+
+  @override
+  String get msgVoiceContinue =>
+      'ವಾಯ್ಸ್ ನಿಂತಿದೆ. ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ ಅಥವಾ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ.';
+
+  @override
+  String get msgAttachmentAnswered =>
+      'ಈ ಅಟ್ಯಾಚ್‌ಮೆಂಟ್‌ಗೆ ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಉತ್ತರಿಸಲಾಗಿದೆ. ನೀವು ವಾಯ್ಸ್ ಮೂಲಕ ಮುಂದುವರಿಯಬಹುದು.';
+
+  @override
+  String get msgImageInterrupted =>
+      'ಇಮೇಜ್ ರಿಪ್ಲೈ ಪೂರ್ಣಗೊಳ್ಳುವ ಮೊದಲೇ ವಾಯ್ಸ್ ನಿಂತಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಅದನ್ನು ಪುನಃ ಅಟ್ಯಾಚ್ ಮಾಡಿ.';
+
+  @override
+  String get msgReplyFailed =>
+      'ರಿಪ್ಲೈ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ವಾಯ್ಸ್ ಅನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ನಿಮ್ಮ ಮೆಸೇಜ್ ಅನ್ನು ಮರುಕಳುಹಿಸಿ.';
+
+  @override
+  String get msgVoiceExpired =>
+      'ವಾಯ್ಸ್ ಸೆಷನ್ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.';
+
+  @override
+  String get msgVoiceDisconnectedRetry =>
+      'ವಾಯ್ಸ್ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಆಗಿದೆ. ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.';
+
+  @override
+  String get msgVoiceServiceError =>
+      'ವಾಯ್ಸ್ ಸರ್ವಿಸ್‌ಗೆ ರಿಪ್ಲೈ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.';
+
+  @override
+  String get msgLanguageChanged =>
+      'ಭಾಷೆ ಬದಲಾಗಿದೆ. ಹೊಸ ವಾಯ್ಸ್ ಸೆಷನ್ ಪ್ರಾರಂಭಿಸಿ ಅಥವಾ ಟೆಕ್ಸ್ಟ್ ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ.';
+
+  @override
+  String get uiChooseLanguage => 'ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆರಿಸಿ';
+
+  @override
+  String get uiAssistantVoice => 'ಸಹಾಯಕರ ಧ್ವನಿ';
+
+  @override
+  String get uiVoiceFemale => 'ಮಹಿಳೆ';
+
+  @override
+  String get uiVoiceMale => 'ಪುರುಷ';
 }

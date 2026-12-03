@@ -21,6 +21,9 @@
   color: var(--teal);
   background: var(--workspace-popover, #fff);
 }
+.workspace-icon-button:hover {
+  background: var(--mint);
+}
 .notification-count {
   position: absolute;
   top: -4px;

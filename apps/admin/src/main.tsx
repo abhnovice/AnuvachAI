@@ -16,6 +16,7 @@ import "./chart-polish.css";
 import "./brush.css";
 import "./localization.css";
 import "./workspace-tools.css";
+import "./knowledge.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocalizationProvider>

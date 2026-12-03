@@ -158,7 +158,7 @@ class PolicyPassage(StrictModel):
     text: str = Field(min_length=1)
     citation: str = Field(min_length=1)
     title: str
-    source_type: Literal["external_template", "public"]
+    source_type: Literal["company_policy", "external_template", "public"]
     section_ref: str
     source_url: str | None
     applicability: str

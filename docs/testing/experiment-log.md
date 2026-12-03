@@ -184,3 +184,8 @@ Tested locally with Gemini through Google Cloud login. Each triage case was run 
 - Hosted agent on Agent Runtime, live Firestore data: it counted 12 open incidents, put the critical, human-reviewed one first, quoted a bundled policy passage, and refused a user not on the list.
 - In that policy answer it called a template "company policy". The instructions were tightened afterwards.
 - MCP server: run locally. Offline tests refuse missing, expired and unverified sign-ins, tokens issued to other apps, and unlisted users. A fake token was refused through Google's real token check. No real Gemini Enterprise connection has been made.
+- Knowledge base connection, later the same day: the agent was redeployed with `KNOWLEDGE_URL`, and the live backend was given `DESK_SERVICE_ACCOUNT`.
+  - It listed the switched-on documents and answered who the CERT-In Directions apply to, citing page 8 of the CERT-In FAQ PDF. That file is in the live knowledge base.
+  - It called the acceptable-use document an external template, not company policy.
+  - An unlisted user was refused incidents and policy.
+  - The knowledge route answered 401 with no token and 401 with a signed-in person's Google token.

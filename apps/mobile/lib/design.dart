@@ -204,14 +204,13 @@ class BrandMark extends StatelessWidget {
     label: 'Anuvach.AI',
     image: true,
     child: Image.asset(
-      'assets/branding/anuvach-logo.png',
+      // Already tinted: tinting while drawing leaves a faint box on some GPUs.
+      Theme.of(context).brightness == Brightness.light
+          ? 'assets/branding/anuvach-logo-teal.png'
+          : 'assets/branding/anuvach-logo.png',
       width: size,
       height: size,
       fit: BoxFit.contain,
-      color: Theme.of(context).brightness == Brightness.light
-          ? Theme.of(context).colorScheme.primary
-          : null,
-      colorBlendMode: BlendMode.srcIn,
       excludeFromSemantics: true,
     ),
   );

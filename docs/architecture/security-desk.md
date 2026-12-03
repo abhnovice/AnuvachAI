@@ -25,6 +25,7 @@ flowchart TB
 | Part | State |
 | --- | --- |
 | ADK agent on Agent Runtime | Deployed in `us-central1` |
+| Agent connected to the live knowledge base | Yes, through the knowledge routes on Cloud Run. Checked on 3 December 2026 |
 | Registered in Gemini Enterprise | No. This needs Standard, Plus or Pay-as-you-go |
 | MCP server for Business edition | Built and tested locally, not deployed. It needs an OAuth client |
 

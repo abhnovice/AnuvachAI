@@ -24,6 +24,18 @@ This repository supports two operating modes: a local SQLite demo and a Firebase
 
 The local seed contains two initial cases and 48 sample historical scenarios. Re-running it preserves existing administrator edits and does not duplicate fixtures. Dashboard metrics describe the reports in storage; they are not evidence of real security incidents.
 
+## Screenshots
+
+Sample data throughout. [All screenshots](for_submission/screenshots/README.md).
+
+| Report by chat | Cited policy answers | Hindi | Tamil |
+| --- | --- | --- | --- |
+| ![Report by chat](for_submission/screenshots/employee-app/04-report-by-chat.png) | ![Policy answers](for_submission/screenshots/employee-app/05-policy-answers-with-sources.png) | ![Hindi chat](for_submission/screenshots/employee-app/13-chat-hindi.png) | ![Tamil chat](for_submission/screenshots/employee-app/15-chat-tamil.png) |
+
+![Admin dashboard](for_submission/screenshots/admin-console/01-dashboard.png)
+
+![Report with AI severity suggestion](for_submission/screenshots/admin-console/04-report-detail-ai-severity.png)
+
 ## Architecture
 
 ```mermaid

@@ -26,7 +26,7 @@ it("loads a ticket, persists a status change and confirms escalation separately"
     facts: {
       employeeId: "demo-employee",
       confirmed: true,
-      description: "Synthetic support call",
+      description: "Sample support call",
       incidentType: "support_call",
       language: "english",
       appName: "",
@@ -76,7 +76,7 @@ it("loads a ticket, persists a status change and confirms escalation separately"
   );
   await user.type(
     screen.getByLabelText("Decision reason"),
-    "Synthetic review needed",
+    "Sample review needed",
   );
   await user.click(
     screen.getByRole("button", { name: "Review escalation decision" }),
@@ -214,7 +214,7 @@ it("filters the report queue to tickets in the selected dashboard week", async (
     facts: {
       employeeId: "demo-employee",
       confirmed: true,
-      description: "Synthetic caller requested an access code",
+      description: "Sample caller requested an access code",
       incidentType: "voice_phishing",
       language: "english",
       appName: "",

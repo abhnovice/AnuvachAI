@@ -9,7 +9,7 @@ Local base: `http://127.0.0.1:3000/api/v1`. The hosted service requires a Fireba
 ```json
 {
   "employeeId": "demo-employee",
-  "description": "Synthetic IT caller asked me to install an app and share a code.",
+  "description": "Sample IT caller asked me to install an app and share a code.",
   "language": "english",
   "incidentType": "support_call",
   "appName": "",
@@ -37,7 +37,7 @@ Report: `id` (ANV-prefixed UUID), `facts`, `createdAt`, `updatedAt`, `status`, `
 - `GET /reports/:id`: employee report view.
 - `GET /reports/:id?view=admin`: adds `audit`, triage or saved assessment, `incidentCategory` and `queueSeverity`. `policyCitations` and `aiSeverity` are always null and kept for older clients. `assess=true` requests a missing assessment.
 - `GET /reports/:id?translate=LANG`: returns a translated description only.
-- `GET /health` lives outside the v1 prefix and reports `firebase-authenticated` or `synthetic-demo-no-auth`.
+- `GET /health` lives outside the v1 prefix and reports `firebase-authenticated` or `local-demo-no-auth`.
 
 Admin notes are represented as note events in audit. Employee views exclude them. No pagination in this small local demo.
 
@@ -58,7 +58,7 @@ Every body includes integer `expectedVersion` matching the report version. Succe
 
 Escalate sets status to `escalated`; do_not_escalate records the decision without changing status. Escalated tickets can subsequently be moved to any ordinary status by a reviewer. Suggested severity comes from triage and is reviewed by an administrator.
 
-Audit events have increasing `sequence`, report association in storage, an `actor` (the Firebase UID, or a fixed synthetic name in local mode), `action`, UTC `at`, and event `data`. Creation and each successful admin mutation add exactly one event atomically. Rejected and stale requests add none; idempotent creation retries add none.
+Audit events have increasing `sequence`, report association in storage, an `actor` (the Firebase UID, or a fixed sample name in local mode), `action`, UTC `at`, and event `data`. Creation and each successful admin mutation add exactly one event atomically. Rejected and stale requests add none; idempotent creation retries add none.
 
 Errors: 400 invalid input/confirmation; 404 missing ticket; 409 conflicting key or stale version; 500 storage/internal failure. Clients retain drafts on failure and refresh before resolving stale admin edits.
 

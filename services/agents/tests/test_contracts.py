@@ -48,7 +48,7 @@ def test_draft_is_not_a_confirmed_report() -> None:
 
 def test_confirmation_requires_explicit_action_and_employee_identity() -> None:
     identity = IdentityContext(
-        subject_id="synthetic-employee-1", authenticated=True, role="employee"
+        subject_id="sample-employee-1", authenticated=True, role="employee"
     )
     values = {
         "identity": identity,

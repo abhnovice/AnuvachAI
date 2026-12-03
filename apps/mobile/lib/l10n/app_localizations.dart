@@ -355,7 +355,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentNotice.
   ///
   /// In en, this message translates to:
-  /// **'Synthetic demonstration only. Do not enter real employee information. No sign-in or production access controls. Microphone audio is not saved, sent or analysed.'**
+  /// **'Demonstration only. Do not enter real employee information. No sign-in or production access controls. Microphone audio is not saved, sent or analysed.'**
   String get consentNotice;
 
   /// No description provided for @consentContinue.
@@ -430,11 +430,11 @@ abstract class AppLocalizations {
   /// **'Back to edit'**
   String get backToEdit;
 
-  /// No description provided for @syntheticExample.
+  /// No description provided for @sampleExample.
   ///
   /// In en, this message translates to:
-  /// **'Use synthetic details only. Example: an unexpected IT-support caller asked you to install a remote-access app or share a code.'**
-  String get syntheticExample;
+  /// **'Use sample details only. Example: an unexpected IT-support caller asked you to install a remote-access app or share a code.'**
+  String get sampleExample;
 
   /// No description provided for @pendingSubmission.
   ///
@@ -805,7 +805,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpStorage.
   ///
   /// In en, this message translates to:
-  /// **'Use synthetic data only. Drafts are stored locally in app preferences, without encryption. Submitted facts are stored by the local API in SQLite. Administrator notes stay in the administrator view. This demonstration has no authentication.'**
+  /// **'Use sample data only. Drafts are stored locally in app preferences, without encryption. Submitted facts are stored by the local API in SQLite. Administrator notes stay in the administrator view. This demonstration has no authentication.'**
   String get helpStorage;
 
   /// No description provided for @helpSettings.
@@ -1021,7 +1021,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceStartupNotice.
   ///
   /// In en, this message translates to:
-  /// **'Use synthetic details only. On Android, recording starts when you tap Start voice. Live voice sends microphone audio to the reporting assistant until you stop voice or leave Check.'**
+  /// **'Use sample details only. On Android, recording starts when you tap Start voice. Live voice sends microphone audio to the reporting assistant until you stop voice or leave Check.'**
   String get voiceStartupNotice;
 
   /// No description provided for @chats.
@@ -1423,7 +1423,7 @@ abstract class AppLocalizations {
   /// No description provided for @msgDraftUnreadable.
   ///
   /// In en, this message translates to:
-  /// **'Saved draft could not be read. Please re-enter synthetic details.'**
+  /// **'Saved draft could not be read. Please re-enter the details.'**
   String get msgDraftUnreadable;
 
   /// No description provided for @msgDraftNotSaved.

@@ -954,7 +954,7 @@ class _ReportFormState extends State<ReportForm> {
           heading(strings.whatHappened),
           const SizedBox(height: 6),
           Text(
-            strings.syntheticExample,
+            strings.sampleExample,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

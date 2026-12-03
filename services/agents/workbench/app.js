@@ -85,11 +85,11 @@ function renderDraft() {
   byId("unknowns").value = draft.unknowns.join("\n");
 }
 
-async function sendText(text, synthetic = false, reportId = null, correctedText = null) {
+async function sendText(text, sample = false, reportId = null, correctedText = null) {
   const language = byId("language").value;
   const result = await api("/api/drafts", {
     method: "POST",
-    body: JSON.stringify({ text, language, incident_type: "other", report_id: reportId, corrected_text: correctedText, synthetic }),
+    body: JSON.stringify({ text, language, incident_type: "other", report_id: reportId, corrected_text: correctedText, sample }),
   });
   state.draft = result.draft;
   for (const turn of state.draft.transcript) {
@@ -151,7 +151,7 @@ byId("save-edit").addEventListener("click", async () => {
 });
 
 byId("confirm").addEventListener("click", async () => {
-  if (!state.draft || !window.confirm("Create a synthetic ticket from this reviewed report?")) return;
+  if (!state.draft || !window.confirm("Create a sample ticket from this reviewed report?")) return;
   const keyName = `anuvach-confirm-${state.draft.report_id}-${state.draft.revision}`;
   const idempotencyKey = localStorage.getItem(keyName) || crypto.randomUUID();
   localStorage.setItem(keyName, idempotencyKey);
@@ -160,7 +160,7 @@ byId("confirm").addEventListener("click", async () => {
       method: "POST",
       body: JSON.stringify({ confirmed: true, idempotency_key: idempotencyKey, revision: state.draft.revision }),
     });
-    byId("employee-ack").textContent = `Storage acknowledged synthetic ticket ${result.ticket_id}.`;
+    byId("employee-ack").textContent = `Storage acknowledged sample ticket ${result.ticket_id}.`;
     await refreshTickets();
   } catch (error) { byId("employee-ack").textContent = error.message; }
 });
@@ -194,12 +194,12 @@ byId("replay").addEventListener("click", async () => {
     state.transcript = result.draft.transcript.map((turn) => ({ ...turn }));
     renderTranscript();
     renderDraft();
-    byId("employee-ack").textContent = "Synthetic case loaded. It is not a real employee report.";
+    byId("employee-ack").textContent = "Sample case loaded. It is not a real employee report.";
   } catch (error) { byId("employee-ack").textContent = error.message; }
 });
 
 byId("reset").addEventListener("click", async () => {
-  if (!window.confirm("Reset all local synthetic tickets, proposals, drafts, and audit events?")) return;
+  if (!window.confirm("Reset all local sample tickets, proposals, drafts, and audit events?")) return;
   await stopMicrophone();
   await api("/api/reset", { method: "POST", body: "{}" });
   state.draft = null;
@@ -210,7 +210,7 @@ byId("reset").addEventListener("click", async () => {
   state.partialTurns = {};
   renderTranscript();
   renderDraft();
-  byId("employee-ack").textContent = "Local synthetic test data reset.";
+  byId("employee-ack").textContent = "Local sample test data reset.";
 });
 
 async function refreshTickets() {
@@ -224,7 +224,7 @@ function renderTickets() {
   const list = byId("ticket-list");
   list.replaceChildren();
   if (!state.tickets.length) {
-    list.innerHTML = '<p class="empty-state">No confirmed synthetic tickets yet.</p>';
+    list.innerHTML = '<p class="empty-state">No confirmed sample tickets yet.</p>';
     return;
   }
   for (const ticket of state.tickets) {
@@ -303,7 +303,7 @@ byId("run-triage").addEventListener("click", async () => {
 document.querySelectorAll("[data-decision]").forEach((button) => button.addEventListener("click", async () => {
   if (!state.selectedTicket) return;
   const decision = button.dataset.decision;
-  const details = decision === "edit" ? { proposed_team: "unknown", proposed_severity: "unassessed", note: "Edited in synthetic workbench." } : {};
+  const details = decision === "edit" ? { proposed_team: "unknown", proposed_severity: "unassessed", note: "Edited in sample workbench." } : {};
   try {
     const result = await api(`/api/tickets/${encodeURIComponent(state.selectedTicket.ticket_id)}/decision`, { method: "POST", body: JSON.stringify({ decision, details }) });
     byId("decision-ack").textContent = `Simulated decision acknowledged: ${result.decision_id}.`;

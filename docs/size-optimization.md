@@ -2,7 +2,7 @@
 
 > **Historical measurements** from 25 November 2026. An ARM64 release build on 3 December 2026 was 22.1 MB, including Noto fonts for seven more scripts.
 
-The UI, reporting behavior, charts, synthetic examples, native checks and full font coverage are retained. No new runtime dependencies were added.
+The UI, reporting behavior, charts, sample examples, native checks and full font coverage are retained. No new runtime dependencies were added.
 
 ## Android
 
@@ -21,7 +21,7 @@ A trial universal release APK was 50,528,510 bytes and correctly failed the 50,0
 
 Run `npm run build:mobile` from the root. The wrapper rejects any output over 50,000,000 bytes and prints actual sizes. It preserves the existing application ID and demo signing key, so `adb install -r` can update the existing demo without clearing its data. Normal debug builds remain available for development and are larger; share the release artifacts.
 
-The demo API remains usable: the build wrapper sets the existing Dart API URL and explicitly opts into Android cleartext only for an HTTP API URL. Direct release builds default to cleartext disabled. This is still synthetic demo software with debug-key signing, not a production deployment.
+The demo API remains usable: the build wrapper sets the existing Dart API URL and explicitly opts into Android cleartext only for an HTTP API URL. Direct release builds default to cleartext disabled. This is still sample demo software with debug-key signing, not a production deployment.
 
 ## Website
 

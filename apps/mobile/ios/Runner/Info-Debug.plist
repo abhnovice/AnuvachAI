@@ -19,5 +19,5 @@
 <key>CADisableMinimumFrameDurationOnPhone</key><true/>
 <key>UIApplicationSupportsIndirectInputEvents</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
-<key>NSLocalNetworkUsageDescription</key><string>Connect to your local synthetic demonstration API.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Connect to your local demonstration API.</string>
 </dict></plist>

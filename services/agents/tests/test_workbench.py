@@ -152,7 +152,7 @@ def test_live_voice_reports_missing_key_without_reconnecting(tmp_path, monkeypat
     assert "not configured" in response["message"]
 
 
-def test_language_switch_and_required_synthetic_scenarios(tmp_path) -> None:
+def test_language_switch_and_required_sample_scenarios(tmp_path) -> None:
     client = TestClient(create_app(SQLiteFakeAdapters(tmp_path / "scenarios.sqlite")))
     first = client.post(
         "/api/drafts",

@@ -187,7 +187,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get backToEdit => 'সম্পাদনায় ফিরে যান';
 
   @override
-  String get syntheticExample => 'সিন্থেটিক প্রদর্শনী উদাহরণ';
+  String get sampleExample => 'নমুনা প্রদর্শনী উদাহরণ';
 
   @override
   String get pendingSubmission => 'জমা দেওয়া বাকি আছে';
@@ -488,7 +488,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get voiceStartupNotice =>
-      'শুধু কৃত্রিম তথ্য ব্যবহার করুন। Android-এ ভয়েস চালু করার বোতামে ট্যাপ করলে রেকর্ডিং শুরু হয়। ভয়েস বন্ধ করা বা চেক ছেড়ে যাওয়ার আগ পর্যন্ত মাইক্রোফোনের অডিও রিপোর্টিং সহকারীর কাছে যায়।';
+      'শুধু নমুনা তথ্য ব্যবহার করুন। Android-এ ভয়েস চালু করার বোতামে ট্যাপ করলে রেকর্ডিং শুরু হয়। ভয়েস বন্ধ করা বা চেক ছেড়ে যাওয়ার আগ পর্যন্ত মাইক্রোফোনের অডিও রিপোর্টিং সহকারীর কাছে যায়।';
 
   @override
   String get chats => 'চ্যাট';
@@ -709,7 +709,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get msgDraftUnreadable =>
-      'সংরক্ষিত ড্রাফটটি পড়া সম্ভব হয়নি। অনুগ্রহ করে সিন্থেটিক বিবরণ পুনরায় লিখুন।';
+      'সংরক্ষিত ড্রাফটটি পড়া সম্ভব হয়নি। অনুগ্রহ করে বিবরণ পুনরায় লিখুন।';
 
   @override
   String get msgDraftNotSaved => 'ড্রাফটটি লোকালি সেভ করা যায়নি।';

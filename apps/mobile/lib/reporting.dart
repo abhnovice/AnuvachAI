@@ -216,7 +216,7 @@ class Draft extends ChangeNotifier {
             : Map<String, dynamic>.from(data['pending']);
       } catch (_) {
         storageWarning =
-            'Saved draft could not be read. Please re-enter synthetic details.';
+            'Saved draft could not be read. Please re-enter the details.';
       }
     }
   }

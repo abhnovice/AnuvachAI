@@ -187,7 +187,7 @@ class AppLocalizationsMl extends AppLocalizations {
   String get backToEdit => 'തിരുത്താൻ മടങ്ങുക';
 
   @override
-  String get syntheticExample => 'സിന്തറ്റിക് ഡെമോ ഉദാഹരണം';
+  String get sampleExample => 'സാമ്പിൾ ഡെമോ ഉദാഹരണം';
 
   @override
   String get pendingSubmission => 'സമർപ്പിക്കാൻ ബാക്കിയുണ്ട്';
@@ -490,7 +490,7 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get voiceStartupNotice =>
-      'കൃത്രിമ വിവരങ്ങൾ മാത്രം ഉപയോഗിക്കുക. Android-ൽ ശബ്ദം ആരംഭിക്കാനുള്ള ബട്ടൺ അമർത്തുമ്പോൾ റെക്കോർഡിങ് തുടങ്ങും. ശബ്ദം നിർത്തുകയോ ചെക്ക് സ്ക്രീൻ വിടുകയോ ചെയ്യുന്നതുവരെ മൈക്രോഫോൺ ഓഡിയോ റിപ്പോർട്ടിങ് സഹായിയിലേക്ക് അയയ്ക്കും.';
+      'സാമ്പിൾ വിവരങ്ങൾ മാത്രം ഉപയോഗിക്കുക. Android-ൽ ശബ്ദം ആരംഭിക്കാനുള്ള ബട്ടൺ അമർത്തുമ്പോൾ റെക്കോർഡിങ് തുടങ്ങും. ശബ്ദം നിർത്തുകയോ ചെക്ക് സ്ക്രീൻ വിടുകയോ ചെയ്യുന്നതുവരെ മൈക്രോഫോൺ ഓഡിയോ റിപ്പോർട്ടിങ് സഹായിയിലേക്ക് അയയ്ക്കും.';
 
   @override
   String get chats => 'ചാറ്റുകൾ';

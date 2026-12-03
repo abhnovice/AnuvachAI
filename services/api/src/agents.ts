@@ -68,7 +68,7 @@ const proposal = z.object({
 const result = z.object({
   proposal,
   taskId: id,
-  responder: z.enum(["Gemini responder", "synthetic responder"]),
+  responder: z.enum(["Gemini responder", "sample responder"]),
   latencyMs: z.number().nonnegative(),
   model: z.string().optional(),
 });

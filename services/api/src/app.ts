@@ -258,7 +258,7 @@ export async function buildApp(
 
   app.get("/health", async () => ({
     ok: true,
-    mode: options.access ? "firebase-authenticated" : "synthetic-demo-no-auth",
+    mode: options.access ? "firebase-authenticated" : "local-demo-no-auth",
   }));
   // Only in-flight requests are cached. Successful assessments live in the
   // report store so recommendations survive reloads and API restarts.

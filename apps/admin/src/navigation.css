@@ -86,7 +86,6 @@ body:has(.sidebar.collapsed) main {
     .heatmap-scale,
     .turnaround-bars > div,
     .queue-pagination,
-    .workspace-footer,
     .id,
     .muted
   ) {

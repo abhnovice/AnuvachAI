@@ -1397,11 +1397,6 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
 
         {page === "knowledge" && <KnowledgeBase request={request} />}
 
-        <footer className="workspace-footer">
-          <Icon name="shield" size={15} />
-          Security and data protection are separate role concepts. This demo
-          does not enforce access controls.
-        </footer>
       </main>
       <WebsiteAssistant
         navigate={(view) => {

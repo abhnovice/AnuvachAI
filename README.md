@@ -4,7 +4,7 @@ Anuvach.AI helps employees report suspected social engineering and gives adminis
 
 An employee describes a suspicious call or message, reviews the facts, and confirms before submitting. The system creates a ticket, requests an evidence-linked AI assessment, and makes the report available in the administrator queue. Administrators confirm or correct the suggested severity, assign responsibility, and record follow-up decisions. Employees can return to see their report's status.
 
-This repository supports two operating modes: a local SQLite demo and a Firebase-authenticated trial backed by Firestore. It remains a prototype for synthetic incident data, not a production incident-response system. More diagrams, including the voice, profile and deployment flows, are in [docs/architecture.md](docs/architecture.md).
+This repository supports two operating modes: a local SQLite demo and a Firebase-authenticated trial backed by Firestore. It remains a prototype for sample incident data, not a production incident-response system. More diagrams, including the voice, profile and deployment flows, are in [docs/architecture.md](docs/architecture.md).
 
 ## Current capabilities
 
@@ -21,7 +21,7 @@ This repository supports two operating modes: a local SQLite demo and a Firebase
 | Human decisions | Confirm or correct severity, assign, note, change status and escalate. Each is audited. |
 | Persistence | SQLite locally, Firestore in the hosted trial. |
 
-The local seed contains two initial cases and 48 synthetic historical scenarios. Re-running it preserves existing administrator edits and does not duplicate fixtures. Dashboard metrics describe the reports in storage; they are not evidence of real security incidents.
+The local seed contains two initial cases and 48 sample historical scenarios. Re-running it preserves existing administrator edits and does not duplicate fixtures. Dashboard metrics describe the reports in storage; they are not evidence of real security incidents.
 
 ## Architecture
 
@@ -81,7 +81,7 @@ The initial triage worker can automatically close a submitted, unassigned report
 
 | Mode                | Selection                                                        | Behaviour                                                                                                   |
 | ------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Local demo          | Neither `FIREBASE_PROJECT_ID` nor Cloud Run's `K_SERVICE` is set | SQLite; API access checks are disabled. Keep it on loopback and use synthetic data.                         |
+| Local demo          | Neither `FIREBASE_PROJECT_ID` nor Cloud Run's `K_SERVICE` is set | SQLite; API access checks are disabled. Keep it on loopback and use sample data.                         |
 | Authenticated trial | `FIREBASE_PROJECT_ID` is set, or the API runs on Cloud Run       | Firestore and Firebase ID-token verification. Requires project configuration and two distinct allowed UIDs. |
 
 The current trial deliberately allows **both configured accounts to use both employee and administrator functions**. Employee reads are scoped to the signed-in owner. This is a two-account trial allowlist, not a complete enterprise role model.
@@ -166,7 +166,7 @@ flutter run --dart-define-from-file=.env.firebase.json --dart-define=FIREBASE_AU
 | USB Android with `adb reverse tcp:3000 tcp:3000` | `http://127.0.0.1:3000`   |
 | Physical device on the same network              | `http://HOST_LAN_IP:3000` |
 
-Use `-d DEVICE_ID` when needed. A LAN device requires the API to bind to `HOST=0.0.0.0` and the host firewall to permit the port; the unauthenticated local mode is for a trusted synthetic demo only. Mobile authentication defaults to enabled, so the local command explicitly disables it.
+Use `-d DEVICE_ID` when needed. A LAN device requires the API to bind to `HOST=0.0.0.0` and the host firewall to permit the port; the unauthenticated local mode is for a trusted sample demo only. Mobile authentication defaults to enabled, so the local command explicitly disables it.
 
 ## Firebase and hosted configuration
 
@@ -232,13 +232,13 @@ API/UI regressions cover report confirmation, idempotency, workflow changes, acc
 
 `npm run test:live` starts a temporary SQLite API on port 3101 and connects Flutter and React host tests over real HTTP. It requires Flutter at `.tooling/flutter/bin/flutter`. It verifies employee submission, administrator update, and employee refresh; it does not run an actual browser or device.
 
-For a manual check: submit a synthetic report, observe severity loading in the queue, confirm one recommendation with the tick, correct another through the cross/editor, then reload and verify both saved ratings. Restart a local API against the same database to check persistence. Stop the agent service to verify that reporting and manual review remain usable.
+For a manual check: submit a sample report, observe severity loading in the queue, confirm one recommendation with the tick, correct another through the cross/editor, then reload and verify both saved ratings. Restart a local API against the same database to check persistence. Stop the agent service to verify that reporting and manual review remain usable.
 
 ## Limits and supporting material
 
 Voice remains an Android preview. On 3 December 2026 `gemini-3.8-live` transcribed one synthesized sentence correctly in each of nine languages; physical-device speech and listening and iOS native validation are not established here. Text fallback remains available. Policy retrieval depends on configured, imported sources and does not establish that an external template is approved for an employer. Agent availability, quotas, latency, and model access remain external dependencies.
 
-Use synthetic data until deployment access, storage, operational monitoring, retention, and recovery have been evaluated for the intended environment. This README does not claim production readiness or fresh live-deployment verification.
+Use sample data until deployment access, storage, operational monitoring, retention, and recovery have been evaluated for the intended environment. This README does not claim production readiness or fresh live-deployment verification.
 
 - [Architecture and flowcharts](docs/architecture.md)
 - [Agent architecture](docs/agents-architecture.md)

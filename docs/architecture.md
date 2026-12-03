@@ -112,7 +112,7 @@ Each change to a ticket carries the version the administrator saw. A stale chang
 
 - In the hosted trial, the API verifies a Firebase ID token and accepts two configured accounts. Both currently have employee and administrator access.
 - Employee reads are limited to the signed-in owner. Employee responses leave out notes, audit and AI assessment.
-- With sign-in off (local mode), anyone who can reach the API can do anything. Keep it on loopback with synthetic data.
+- With sign-in off (local mode), anyone who can reach the API can do anything. Keep it on loopback with sample data.
 
 ## Deployment
 

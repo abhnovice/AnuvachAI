@@ -117,12 +117,12 @@ void main() {
         }),
       );
       var draft = Draft(await SharedPreferences.getInstance(), api);
-      draft.update('description', 'Synthetic IT caller asked for a code');
+      draft.update('description', 'Sample IT caller asked for a code');
       draft.review();
       expect(calls, 0);
       await expectLater(draft.submit(), throwsStateError);
       draft.confirm(true);
-      draft.update('description', 'Synthetic changed description');
+      draft.update('description', 'Sample changed description');
       expect(draft.confirmed, false);
       await expectLater(draft.submit(), throwsStateError);
       draft.review();
@@ -155,7 +155,7 @@ void main() {
           }),
         ),
       );
-      draft.update('description', 'Synthetic suspicious support call');
+      draft.update('description', 'Sample suspicious support call');
       draft.review();
       await tester.pumpWidget(
         MaterialApp(
@@ -240,7 +240,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      const statement = 'A synthetic caller asked for a code.';
+      const statement = 'A sample caller asked for a code.';
       await tester.enterText(find.byType(TextField), statement);
       await tester.pump();
       await tester.tap(find.byTooltip('Send'));
@@ -286,7 +286,7 @@ void main() {
   testWidgets(
     'Review saves the failed submission and shows an ID after acknowledgement',
     (tester) async {
-      const statement = 'A synthetic support caller asked for a code.';
+      const statement = 'A sample support caller asked for a code.';
       final response = Completer<http.Response>();
       final requests = <http.Request>[];
       final prefs = await SharedPreferences.getInstance();
@@ -375,7 +375,7 @@ void main() {
   testWidgets(
     'Urdu review preserves the direction of each employee statement',
     (tester) async {
-      const description = 'A synthetic caller asked for a code.';
+      const description = 'A sample caller asked for a code.';
       const evidence = 'کال کا ریکارڈ موجود ہے۔';
       final draft = Draft(await SharedPreferences.getInstance(), Api())
         ..update('description', description)
@@ -460,10 +460,10 @@ void main() {
       await tester.tap(find.text('New chat'));
       await tester.pumpAndSettle();
       expect(find.text(first), findsNothing);
-      await send('A separate synthetic case.');
+      await send('A separate sample case.');
       expect(connections, hasLength(2));
       expect(jsonDecode(connections[1].sent.single as String), {
-        'text': 'A separate synthetic case.',
+        'text': 'A separate sample case.',
       });
 
       await openChats();

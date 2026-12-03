@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { buildApp } from "../src/app.js";
 const payload = {
   employeeId: "demo-employee",
-  description: "A synthetic suspicious support call",
+  description: "A sample suspicious support call",
   language: "english",
   incidentType: "support_call",
   confirmed: true,
@@ -34,7 +34,7 @@ test("validation, confirmation, retry safety, admin updates, audit and durable s
   const report = first.json();
   assert.equal((await create(payload)).json().id, report.id);
   assert.equal(
-    (await create({ ...payload, description: "Different synthetic incident" }))
+    (await create({ ...payload, description: "Different sample incident" }))
       .statusCode,
     409,
   );
@@ -78,7 +78,7 @@ test("validation, confirmation, retry safety, admin updates, audit and durable s
   await app.inject({
     method: "POST",
     url: base + "/notes",
-    payload: { expectedVersion: 3, text: "Synthetic admin note" },
+    payload: { expectedVersion: 3, text: "Sample admin note" },
   });
   assert.equal(
     (

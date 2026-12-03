@@ -10,7 +10,7 @@
   border-top: 1px solid var(--line);
   padding: 22px 0;
 }
-.synthetic-label {
+.sample-label {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -18,7 +18,7 @@
   font-weight: 600;
   color: #38614f;
 }
-.synthetic-label > span {
+.sample-label > span {
   width: 6px;
   height: 6px;
   background: #006b60;

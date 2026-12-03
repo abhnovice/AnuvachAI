@@ -103,4 +103,4 @@ The app sends saved work details as the first context turn, marked `[App profile
 | 8000 | Agent bridge and developer workbench | Loopback only |
 | 8011 | Triage agent and agent card | Loopback only |
 
-Start both Python services with `python -m anuvach_agents.serve`. The workbench keeps synthetic records in its own SQLite file, which is not the ticket store.
+Start both Python services with `python -m anuvach_agents.serve`. The workbench keeps sample records in its own SQLite file, which is not the ticket store.

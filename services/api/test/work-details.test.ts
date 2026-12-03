@@ -11,7 +11,7 @@ import type { Report } from "../src/contracts.js";
 
 const payload = {
   employeeId: "demo-employee",
-  description: "A synthetic suspicious support call",
+  description: "A sample suspicious support call",
   language: "english",
   incidentType: "support_call",
   confirmed: true,

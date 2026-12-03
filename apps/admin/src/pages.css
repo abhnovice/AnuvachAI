@@ -152,9 +152,6 @@
   .page-dashboard .mix-legend small {
     display: none;
   }
-  .page-dashboard .workspace-footer {
-    padding-top: 10px;
-  }
 }
 .ticket-journey {
   margin: 20px 0;

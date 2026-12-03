@@ -29,7 +29,7 @@ void main() {
       );
       await tester.enterText(
         find.byKey(const ValueKey('description')),
-        'LIVE-E2E synthetic IT support call asked me to share a remote-access code.',
+        'LIVE-E2E sample IT support call asked me to share a remote-access code.',
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();

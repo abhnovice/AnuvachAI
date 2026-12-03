@@ -55,7 +55,7 @@ textarea:focus, select:focus { outline: 2px solid #7caf88; outline-offset: 1px; 
 .banner-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
 .banner { display: inline-flex; align-items: center; min-height: 23px; border-radius: 2px; padding: 0 8px; font: 9px var(--mono); }
 .live-label { background: #e2efe2; color: #2e694d; }
-.synthetic-label, .simulated-label { background: #f7e8d0; color: #795518; }
+.sample-label, .simulated-label { background: #f7e8d0; color: #795518; }
 .policy-label { background: #f3e4df; color: #934e3f; }
 .employee-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(330px, .8fr); gap: 14px; align-items: start; }
 .conversation-panel, .draft-panel, .ticket-list-panel, .ticket-detail-panel, .diagnostic-log { border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }

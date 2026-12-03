@@ -4,7 +4,7 @@
 
 Text uses `gemini-3.5-flash-lite` for reporting and real A2A triage. Speech uses `gemini-2.5-flash-native-audio-preview-12-2025` and eSpeak NG audio sent through the localhost workbench WebSocket. Results are from November 26, 2026.
 
-| Language | Synthetic case | Gemini text and A2A | Missing facts logged | Time to confirmed ticket (s) | A2A (s) | Speech first audio (s) | Speech input word recall |
+| Language | Sample case | Gemini text and A2A | Missing facts logged | Time to confirmed ticket (s) | A2A (s) | Speech first audio (s) | Speech input word recall |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
 | English | `I received a suspicious support call.` | Passed across runs | 4 | 13.745 | 4.279 | 5.514 | 100% |
 | Hindi | `मुझे एक संदिग्ध सहायता कॉल आया।` | Passed across runs | 4 | 3.299 | 3.042 | 4.971 | 0% |
@@ -29,7 +29,7 @@ The selected successful runs returned 16,561 prompt tokens and 4,281 candidate t
 
 In the final Live run, English matched its reference after case and punctuation normalization and returned a spoken follow-up. Six other languages returned audio and input text but had zero exact reference-word recall. Tamil and Kannada timed out without a final transcript or audio in this run. An earlier run received output audio for both, without a final input transcript. The resulting audio timings measure from the first fixture PCM send to the workbench's first received model audio packet. The SDK emitted no collected Live usage metadata during these runs, so audio cost is unavailable.
 
-The voice gate failed. The input fixtures are synthesized speech, which tests a real audio round trip with a single voice per language. Browser microphone capture, audible playback, live interruption and reconnect with people speaking remain unverified. PCM scheduling and stopping queued playback passed with a mocked AudioContext. Synthetic text capture and A2A fixture results are covered by `tests/test_language_matrix.py`.
+The voice gate failed. The input fixtures are synthesized speech, which tests a real audio round trip with a single voice per language. Browser microphone capture, audible playback, live interruption and reconnect with people speaking remain unverified. PCM scheduling and stopping queued playback passed with a mocked AudioContext. Sample text capture and A2A fixture results are covered by `tests/test_language_matrix.py`.
 
 ## Stage 3 closeout speech assessment
 

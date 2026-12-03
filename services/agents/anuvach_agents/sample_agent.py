@@ -16,7 +16,7 @@ from .contracts import (
 from .triage_agent import parse_confirmed_report_text
 
 
-class SyntheticTriageAgent(BaseAgent):
+class SampleTriageAgent(BaseAgent):
     async def _run_async_impl(
         self, ctx: InvocationContext
     ) -> AsyncGenerator[Event, None]:
@@ -40,7 +40,7 @@ class SyntheticTriageAgent(BaseAgent):
             evidence_references=[
                 {
                     "fact_id": fact.fact_id,
-                    "explains": "Synthetic responder echoes a confirmed report fact.",
+                    "explains": "Sample responder echoes a confirmed report fact.",
                 }
                 for fact in report.facts
             ],
@@ -58,10 +58,10 @@ class SyntheticTriageAgent(BaseAgent):
         )
 
 
-def build_synthetic_triage_agent() -> SyntheticTriageAgent:
-    return SyntheticTriageAgent(
-        name="synthetic_admin_triage_agent",
+def build_sample_triage_agent() -> SampleTriageAgent:
+    return SampleTriageAgent(
+        name="sample_admin_triage_agent",
         description=(
-            "Test-only synthetic responder for confirmed-report A2A contract checks."
+            "Test-only sample responder for confirmed-report A2A contract checks."
         ),
     )

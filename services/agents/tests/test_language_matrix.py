@@ -11,7 +11,7 @@ from google.adk.a2a.utils.agent_to_a2a import to_a2a
 from anuvach_agents.a2a_client import send_confirmed_report
 from anuvach_agents.contracts import ConfirmedReport
 from anuvach_agents.fake_adapters import SQLiteFakeAdapters
-from anuvach_agents.synthetic_agent import build_synthetic_triage_agent
+from anuvach_agents.sample_agent import build_sample_triage_agent
 from anuvach_agents.workbench import create_app
 
 
@@ -35,7 +35,7 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def test_native_script_drafts_round_trip_over_synthetic_a2a(tmp_path) -> None:
+def test_native_script_drafts_round_trip_over_sample_a2a(tmp_path) -> None:
     adapters = SQLiteFakeAdapters(tmp_path / "languages.sqlite")
     client = TestClient(create_app(adapters))
     ticket_ids: list[str] = []
@@ -65,7 +65,7 @@ def test_native_script_drafts_round_trip_over_synthetic_a2a(tmp_path) -> None:
     async def run_remote_tasks() -> None:
         port = free_port()
         card_url = f"http://127.0.0.1:{port}/.well-known/agent-card.json"
-        app = to_a2a(build_synthetic_triage_agent(), host="127.0.0.1", port=port)
+        app = to_a2a(build_sample_triage_agent(), host="127.0.0.1", port=port)
         server = uvicorn.Server(
             uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error")
         )

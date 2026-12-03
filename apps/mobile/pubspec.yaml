@@ -1,5 +1,5 @@
 name: anuvach_mobile
-description: Anuvach.AI synthetic incident reporting demonstration.
+description: Anuvach.AI incident reporting demonstration.
 publish_to: none
 version: 0.1.0+1
 environment:

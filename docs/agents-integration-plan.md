@@ -2,11 +2,11 @@
 
 > **Superseded.** This was the plan before the agents were connected. The integration now exists: see [architecture](architecture.md) and [agent architecture](agents-architecture.md). Built differently from this plan: the routes stayed under `/api/v1`, voice uses a WebSocket relay, and policy retrieval is connected. Still open: separate employee and administrator accounts, rate limits and audit retention.
 
-This document describes the deferred production integration. The local synthetic-data integration uses the existing v1 API and SQLite report store. Gemini text and A2A are available for local testing. The multilingual voice gate failed, and Flutter uses text in the local flow. See the [local setup](../services/agents/README.md#local-flutter-and-react-integration).
+This document describes the deferred production integration. The local sample-data integration uses the existing v1 API and SQLite report store. Gemini text and A2A are available for local testing. The multilingual voice gate failed, and Flutter uses text in the local flow. See the [local setup](../services/agents/README.md#local-flutter-and-react-integration).
 
 ## Existing Boundary
 
-The current Stage 1-2 API accepts `POST /api/v1/reports` with `confirmed: true` and an `Idempotency-Key`, but its language contract is only `english | hindi | mixed`, report facts are comparatively flat, and the API has no authenticated identity/authorization. Flutter review and confirmation exist; React admin mutations exist. The local API is documented as unauthenticated synthetic demo mode. It is not a suitable direct target for real employee audio or model credentials.
+The current Stage 1-2 API accepts `POST /api/v1/reports` with `confirmed: true` and an `Idempotency-Key`, but its language contract is only `english | hindi | mixed`, report facts are comparatively flat, and the API has no authenticated identity/authorization. Flutter review and confirmation exist; React admin mutations exist. The local API is documented as unauthenticated sample demo mode. It is not a suitable direct target for real employee audio or model credentials.
 
 ## Flutter Employee App
 

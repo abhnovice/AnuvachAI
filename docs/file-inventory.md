@@ -277,7 +277,6 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `services/agents/anuvach_agents/__pycache__/ports.cpython-315.pyc`
 - `services/agents/anuvach_agents/__pycache__/reporting_agent.cpython-315.pyc`
 - `services/agents/anuvach_agents/__pycache__/serve.cpython-315.pyc`
-- `services/agents/anuvach_agents/__pycache__/synthetic_agent.cpython-315.pyc`
 - `services/agents/anuvach_agents/__pycache__/triage_agent.cpython-315.pyc`
 - `services/agents/anuvach_agents/__pycache__/workbench.cpython-315.pyc`
 - `services/agents/anuvach_agents/__pycache__/workflow.cpython-315.pyc`
@@ -291,7 +290,7 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `services/agents/anuvach_agents/ports.py`
 - `services/agents/anuvach_agents/reporting_agent.py`
 - `services/agents/anuvach_agents/serve.py`
-- `services/agents/anuvach_agents/synthetic_agent.py`
+- `services/agents/anuvach_agents/sample_agent.py`
 - `services/agents/anuvach_agents/triage_agent.py`
 - `services/agents/anuvach_agents/workbench.py`
 - `services/agents/anuvach_agents/workflow.py`

@@ -46,7 +46,7 @@ void main() {
     }
 
     final original =
-        'STAGE3-ANDROID synthetic call ${DateTime.now().microsecondsSinceEpoch}. '
+        'STAGE3-ANDROID sample call ${DateTime.now().microsecondsSinceEpoch}. '
         'A caller claiming to be support asked for a pairing code.';
     final description = find.byKey(const ValueKey('description'));
     await tester.enterText(description, original);

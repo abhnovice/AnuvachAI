@@ -187,7 +187,7 @@ class AppLocalizationsPa extends AppLocalizations {
   String get backToEdit => 'ਸੋਧਣ ਲਈ ਵਾਪਸ ਜਾਓ';
 
   @override
-  String get syntheticExample => 'ਸਿੰਥੈਟਿਕ ਪ੍ਰਦਰਸ਼ਨ ਉਦਾਹਰਨ';
+  String get sampleExample => 'ਨਮੂਨਾ ਪ੍ਰਦਰਸ਼ਨ ਉਦਾਹਰਨ';
 
   @override
   String get pendingSubmission => 'ਜਮ੍ਹਾਂ ਕਰਨਾ ਬਾਕੀ ਹੈ';

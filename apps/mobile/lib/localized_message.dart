@@ -18,7 +18,7 @@ String localizeMessage(AppLocalizations? strings, String message) {
     'Shorten the current report draft before adding this statement.' => strings.msgShortenDraft,
     'Finish the pending submission before adding a voice draft.' => strings.msgFinishPendingVoice,
     'Shorten the existing draft before adding the voice draft.' => strings.msgShortenVoiceDraft,
-    'Saved draft could not be read. Please re-enter synthetic details.' => strings.msgDraftUnreadable,
+    'Saved draft could not be read. Please re-enter the details.' => strings.msgDraftUnreadable,
     'Draft could not be saved locally.' => strings.msgDraftNotSaved,
     'Chat could not be saved on this device.' => strings.msgChatNotSaved,
     'Review and confirm this report first.' => strings.msgReviewFirst,

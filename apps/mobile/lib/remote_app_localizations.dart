@@ -380,8 +380,8 @@ class RemoteAppLocalizations extends AppLocalizations {
   @override
   String get backToEdit => values['backToEdit'] ?? base.backToEdit;
   @override
-  String get syntheticExample =>
-      values['syntheticExample'] ?? base.syntheticExample;
+  String get sampleExample =>
+      values['sampleExample'] ?? base.sampleExample;
   @override
   String get pendingSubmission =>
       values['pendingSubmission'] ?? base.pendingSubmission;

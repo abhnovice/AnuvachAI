@@ -4,6 +4,7 @@ import { AuthGate } from "./AuthGate";
 import { App } from "./App";
 import { LocalizationProvider } from "./localization";
 import "./style.css";
+import "./queue-layout.css";
 import "./pages.css";
 import "./compact.css";
 import "./experience.css";

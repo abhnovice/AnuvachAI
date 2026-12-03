@@ -6,7 +6,7 @@ Initial repository: IDE metadata only, no application files or commits. Node 26.
 
 Installed ignored workspace Flutter 3.38.5 (Dart 3.10.4) and Temurin JDK 17.0.21.1. Flutter archive SHA-256 matches the official release index: a264940cfc431c1778f34f7413fa6ab71443ad52c71f38c50b0284397a4039b0. Flutter's JDK setting now points at this local JDK.
 
-1. API: implemented schema/version 1, validation, reports, assignment, notes, escalation, idempotency and transactional audit. Seed created two synthetic cases. Initial TypeScript test-helper type error corrected.
+1. API: implemented schema/version 1, validation, reports, assignment, notes, escalation, idempotency and transactional audit. Seed created two sample cases. Initial TypeScript test-helper type error corrected.
 2. React: implemented queue/detail/workflow. TypeScript checks, API tests, React interaction test, API compilation and Vite build passed. npm installation reported zero vulnerabilities; npm 12 reported blocked optional esbuild postinstall, but builds/tests succeeded using installed platform packages.
 3. Flutter: generated Android/iOS projects, reporting screens, persisted drafts and native device interface. Style issues corrected. Unit/widget tests passed (2 tests; live test skipped by default). Review cancellation sends nothing; edits invalidate confirmation; failed requests retain a frozen payload and key across restart.
 4. Shared-API demonstration: `npm run test:live` passed. A real Flutter form/review/confirmation submitted via HTTP to an isolated SQLite-backed API; the real React component found its ticket and saved in_review; Flutter refreshed and rendered in_review. React ran in jsdom and Flutter in its host widget runner. This is not an emulator or browser visual test. Early test attempts failed because of scrolling and fake-clock settlement around real HTTP; corrected test frame handling and viewport configuration. Product timeouts remain enabled.
@@ -21,7 +21,7 @@ Installed ignored workspace Flutter 3.38.5 (Dart 3.10.4) and Temurin JDK 17.0.21
 | `npm run check`                                                             | Passed                                                                           |
 | `npm test`                                                                  | Passed API and dashboard tests; opt-in live test skipped                         |
 | `npm run build`                                                             | Passed API TypeScript compilation and Vite production build                      |
-| `npm run seed`                                                              | Passed; two synthetic cases                                                      |
+| `npm run seed`                                                              | Passed; two sample cases                                                      |
 | `flutter pub get`                                                           | Passed; pubspec.lock generated                                                   |
 | `flutter test`                                                              | Passed confirmation/retry tests                                                  |
 | `npm run test:live`                                                         | Passed complete shared-API flow                                                  |
@@ -38,13 +38,13 @@ Installed ignored workspace Flutter 3.38.5 (Dart 3.10.4) and Temurin JDK 17.0.21
 
 Only demo identities, seeded narratives and placeholder branding are simulated. HTTP transport, report persistence, administrator changes and audit events are implemented. Voice, policy retrieval, AI severity and automated triage are inactive, with explicit UI labels.
 
-iOS compilation, signing, device settings and local-network prompts need macOS/Xcode. Human screen-reader/text-scaling tests and production access controls remain outside this synthetic iteration. No real employee information was used.
+iOS compilation, signing, device settings and local-network prompts need macOS/Xcode. Human screen-reader/text-scaling tests and production access controls remain outside this sample iteration. No real employee information was used.
 
 ## Interface refresh — 2026-11-25
 
 Reworked mobile and dashboard around the supplied Dhalam reference: mint/teal tokens, bundled Noto Sans, rounded cards, mobile navigation and a sidebar-based administrator desk. See [design-refresh.md](design-refresh.md) for sources and decisions.
 
-Flutter analysis, unit tests and APK build passed. API/dashboard tests, TypeScript checking and Vite build passed. The real shared-API flow passed after fixing an existing test race: a refresh request must finish even when an administrator update was already visible from the initial load. Browser checks covered desktop/narrow detail layouts, sidebar filters, no page overflow and no JavaScript errors. One early browser check incorrectly assumed the local in-review queue was empty; it was corrected to validate the filter against the actual synthetic data. Android welcome/Home were visually checked using software rendering on the emulator. Application rendering defaults and native check behavior were not changed.
+Flutter analysis, unit tests and APK build passed. API/dashboard tests, TypeScript checking and Vite build passed. The real shared-API flow passed after fixing an existing test race: a refresh request must finish even when an administrator update was already visible from the initial load. Browser checks covered desktop/narrow detail layouts, sidebar filters, no page overflow and no JavaScript errors. One early browser check incorrectly assumed the local in-review queue was empty; it was corrected to validate the filter against the actual sample data. Android welcome/Home were visually checked using software rendering on the emulator. Application rendering defaults and native check behavior were not changed.
 
 ## Distribution size audit — 2026-11-25
 
@@ -56,15 +56,15 @@ Compressed the complete web font to WOFF2 (2,049,096 → 889,484 bytes) and remo
 
 Added the requested six-panel overview: incoming trend, incident mix, received/closed activity, closure/turnaround, status matrix and historical open/closed workload. Added UTC reporting windows, category drill-downs, queue pagination and assignment visibility. Preserved the existing theme and externally updated base stylesheet; chart styles live in separate files.
 
-Added a computed dashboard endpoint and 48 historical synthetic cases without resetting the original cases or administrator edits. API tests passed for closure/reopening/no-op semantics, empty denominators, scope reconciliation, input validation and idempotent fixture seeding. Existing dashboard mutation and escalation-confirmation tests passed. Chromium verified six rendered charts, API/KPI agreement, filters, accessible values and a narrow layout without page overflow or JavaScript errors. See dashboard-metrics.md for definitions and fixture limitations.
+Added a computed dashboard endpoint and 48 historical sample cases without resetting the original cases or administrator edits. API tests passed for closure/reopening/no-op semantics, empty denominators, scope reconciliation, input validation and idempotent fixture seeding. Existing dashboard mutation and escalation-confirmation tests passed. Chromium verified six rendered charts, API/KPI agreement, filters, accessible values and a narrow layout without page overflow or JavaScript errors. See dashboard-metrics.md for definitions and fixture limitations.
 
 ## Standalone Agents — 2026-11-26
 
-Repository inspection confirmed Stages 1-2 are the Flutter employee report/review/confirmation flow, React administrator queue, and synthetic unauthenticated Fastify/SQLite API. No voice agent, Gemini integration, triage, or authenticated endpoint existed. The Stage 3 service is separate and has not connected to the existing API or changed either app.
+Repository inspection confirmed Stages 1-2 are the Flutter employee report/review/confirmation flow, React administrator queue, and sample unauthenticated Fastify/SQLite API. No voice agent, Gemini integration, triage, or authenticated endpoint existed. The Stage 3 service is separate and has not connected to the existing API or changed either app.
 
 Installed and exercised `google-adk 2.15.1`, `a2a-sdk 1.3.1`, `google-genai 2.34.0`, `pydantic 2.14.4`, and Python 3.15.2 in `services/agents/.venv`. The configured AI Studio model is `gemini-2.5-flash-native-audio-preview-12-2025`; triage defaults to `gemini-2.5-flash`. No usable key was configured, so neither Gemini model was invoked. The supplied key appeared in chat and must be rotated before local use.
 
-Offline tests cover strict report contracts, consented observation provenance, explicit confirmation, idempotent confirmed-ticket creation and retry, separate proposal storage, unsupported severity rejection, A2A card retrieval, real ADK remote task exchange, malformed/unconfirmed input rejection, task IDs, peer outage/recovery, admin authorization, and ten native/mixed-script text cases. Offline A2A uses a deterministic synthetic ADK responder over HTTP; it is not model triage. Synthetic A2A latency is measured per task in diagnostics but is not representative of Gemini latency.
+Offline tests cover strict report contracts, consented observation provenance, explicit confirmation, idempotent confirmed-ticket creation and retry, separate proposal storage, unsupported severity rejection, A2A card retrieval, real ADK remote task exchange, malformed/unconfirmed input rejection, task IDs, peer outage/recovery, admin authorization, and ten native/mixed-script text cases. Offline A2A uses a deterministic sample ADK responder over HTTP; it is not model triage. Sample A2A latency is measured per task in diagnostics but is not representative of Gemini latency.
 
 Live voice, model-generated fact extraction/read-back, language-specific speech transcription, interruption and reconnect behavior have not been measured. No voice quality parity is claimed. Tool/audit diagnostics cover local application events; there are no Gemini function tools in the offline responder. The existing port-3000 API is not contacted. Stage 4 policy retrieval is an unused typed interface only.
 
@@ -75,10 +75,10 @@ Live voice, model-generated fact extraction/read-back, language-specific speech 
 | 1. Repository contracts and fake adapters | Passed | Existing API/docs inspected; strict contracts, local SQLite adapters, and focused tests added. |
 | 2. Reporting draft | Partial | Text drafts and editable facts work; no model-generated extraction was run. |
 | 3. Gemini triage | Partial | Configurable ADK LlmAgent and output schema exist; no Gemini call was run. |
-| 4. A2A boundary | Passed with synthetic peer | Real card retrieval and remote task exchange, malformed pre-model rejection, task ID, unavailable-peer recovery, same-key retry, and no duplicate proposal tested. |
+| 4. A2A boundary | Passed with sample peer | Real card retrieval and remote task exchange, malformed pre-model rejection, task ID, unavailable-peer recovery, same-key retry, and no duplicate proposal tested. |
 | 5. Live voice | Not verified | ADK Live/WebSocket and microphone client are implemented; no key/audio-device test was possible. |
 | 6. Nine languages | Text-only partial | Ten native/mixed-script text exchanges passed; speech transcription and language-specific model extraction remain unmeasured. |
-| 7. Full standalone flow | Passed with synthetic providers | Browser flow created an acknowledged ticket, used remote synthetic A2A triage, displayed fact references, and recorded a simulated admin decision. |
+| 7. Full standalone flow | Passed with sample providers | Browser flow created an acknowledged ticket, used remote sample A2A triage, displayed fact references, and recorded a simulated admin decision. |
 | 8. Flutter/React integration | Deferred | Exact proposal is documented; neither existing app was modified. Do not integrate until Gates 2, 3, 5, and live-language checks are verified. |
 
 The final automated Python suite passed 18 tests. Browser checks verified desktop and mobile layouts, the offline microphone-disabled state, A2A task/correlation diagnostics after restart, persisted evidence references, and a simulated decision acknowledgement. The only test warning is Starlette's deprecation warning for its `httpx`-based `TestClient`.
@@ -91,7 +91,7 @@ Commands from `services/agents`:
 
 | Command | Result |
 | --- | --- |
-| `.venv/bin/python -m pytest` | 18 passed, 2 opt-in tests skipped. Synthetic card, outage, retry, confirmation and no duplicate proposal covered. |
+| `.venv/bin/python -m pytest` | 18 passed, 2 opt-in tests skipped. Sample card, outage, retry, confirmation and no duplicate proposal covered. |
 | `node --check workbench/app.js` | Passed. |
 | `STAGE3_GEMINI_CASE=en REPORTING_TEXT_MODEL=gemini-3.5-flash-lite TRIAGE_MODEL=gemini-3.5-flash-lite .venv/bin/python -m pytest --gemini -s tests/test_gemini_gate.py` | 1 passed. The stricter repeat also passed with both Gemini turns, an actual draft correction, confirmed ticket, A2A proposal and admin acknowledgement. |
 | `REPORTING_TEXT_MODEL=gemini-3.5-flash-lite TRIAGE_MODEL=gemini-3.5-flash-lite .venv/bin/python -m pytest --gemini -s` | 18 passed, 1 skipped, 1 failed. Two reporting cases hit provider quota. |
@@ -154,7 +154,7 @@ The final nine-language assessment used `gemini-2.5-flash-native-audio-preview-1
 | `flutter test --no-pub integration_test/agent_reporting_test.dart -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:13120` | Passed, with actual Gemini text reporting, explicit confirmation and duplicate replay |
 | Headless FireDragon on `http://127.0.0.1:15120/` using WebDriver BiDi | Accepted and amended an AI proposal, then saved the existing ticket status as In review |
 
-The integrated synthetic trace used ticket `ANV-fed67f14-bdc0-48d5-bdc5-8f5566290e8d`, A2A task `d953d8fc-0096-43ee-be45-411883d0051b`, **Gemini responder** with `gemini-3.5-flash-lite`, and final admin proposal review `amended / low / it_support`. The employee API returned `in_review`. Duplicate confirmation returned the same ticket with one proposal. The API regression rechecked pending state, restart recovery, and duplicate protection. The previous actual loopback outage and recovery trace is retained above.
+The integrated sample trace used ticket `ANV-fed67f14-bdc0-48d5-bdc5-8f5566290e8d`, A2A task `d953d8fc-0096-43ee-be45-411883d0051b`, **Gemini responder** with `gemini-3.5-flash-lite`, and final admin proposal review `amended / low / it_support`. The employee API returned `in_review`. Duplicate confirmation returned the same ticket with one proposal. The API regression rechecked pending state, restart recovery, and duplicate protection. The previous actual loopback outage and recovery trace is retained above.
 
 Run the isolated agents with `A2A_PORT=18120 WORKBENCH_PORT=18020 TRIAGE_AGENT_CARD_URL=http://127.0.0.1:18120/.well-known/agent-card.json TRIAGE_PROVIDER=gemini AGENTS_DB_PATH=:memory: .venv/bin/python -m anuvach_agents.serve` from `services/agents`. Start Fastify with `PORT=13120 AGENTS_BASE_URL=http://127.0.0.1:18020 node --import tsx services/api/src/server.ts` and a disposable `DB_PATH`. Launch Vite from `apps/admin` with `LOCAL_API_URL=http://127.0.0.1:13120 ../../node_modules/.bin/vite --host 127.0.0.1 --port 15120 --strictPort`.
 

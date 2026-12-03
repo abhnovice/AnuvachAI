@@ -96,5 +96,5 @@ async def send_confirmed_report(
         task_id=task_id,
         latency_ms=(time.perf_counter() - started) * 1000,
         agent_card_url=card_url,
-        responder="synthetic responder" if proposal.proposal_id.startswith("SYN-P-") else "Gemini responder",
+        responder="sample responder" if proposal.proposal_id.startswith("SYN-P-") else "Gemini responder",
     )

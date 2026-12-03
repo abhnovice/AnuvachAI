@@ -7,7 +7,6 @@ import {
 } from "../../../services/api/src/incident-groups";
 import { incidentCategories, useLocalization } from "./localization";
 import "./analytics.css";
-import "./queue-layout.css";
 
 export type { DashboardData };
 const colors = [

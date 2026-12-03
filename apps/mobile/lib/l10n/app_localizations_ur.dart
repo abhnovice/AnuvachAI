@@ -187,7 +187,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get backToEdit => 'ترمیم پر واپس جائیں';
 
   @override
-  String get syntheticExample => 'مصنوعی ڈیمو مثال';
+  String get sampleExample => 'نمونہ ڈیمو مثال';
 
   @override
   String get pendingSubmission => 'ارسال زیر التواء';

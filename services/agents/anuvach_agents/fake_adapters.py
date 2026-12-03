@@ -21,7 +21,7 @@ class IdempotencyConflict(ValueError):
 
 
 class SQLiteFakeAdapters:
-    """Local synthetic storage; it never contacts the Stage 1-2 API."""
+    """Local sample storage; it never contacts the Stage 1-2 API."""
 
     def __init__(self, path: str | Path = "data/agents.sqlite") -> None:
         self.path = str(path)

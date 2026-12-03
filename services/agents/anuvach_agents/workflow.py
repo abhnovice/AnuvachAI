@@ -53,7 +53,7 @@ class StandaloneWorkflow:
         ticket_id = self.adapters.create_confirmed_ticket(confirmed)
         self.adapters.record(
             _event(
-                action="confirmed_synthetic_ticket_created",
+                action="confirmed_sample_ticket_created",
                 subject_id=identity.subject_id,
                 correlation_id=confirmed.correlation_id,
                 data={"report_id": confirmed.report_id, "ticket_id": ticket_id},
@@ -79,7 +79,7 @@ class StandaloneWorkflow:
                 "human_review_required": True,
                 "proposal": cached.model_dump(mode="json"),
                 "cached": True,
-                "responder": "synthetic responder" if cached.proposal_id.startswith("SYN-P-") else None,
+                "responder": "sample responder" if cached.proposal_id.startswith("SYN-P-") else None,
                 "task_id": state.get("task_id") if state else None,
                 "latency_ms": state.get("latency_ms") if state else None,
                 "idempotency_key": idempotency_key,
@@ -87,8 +87,8 @@ class StandaloneWorkflow:
         started = datetime.now(UTC)
         timer = time.perf_counter()
         configured_responder = (
-            "Gemini responder" if os.getenv("TRIAGE_PROVIDER", "synthetic").lower() == "gemini"
-            else "synthetic responder"
+            "Gemini responder" if os.getenv("TRIAGE_PROVIDER", "sample").lower() == "gemini"
+            else "sample responder"
         )
         task_id: str | None = None
         latency_ms: float | None = None

@@ -61,7 +61,7 @@ def gemini_configured() -> bool:
 
 
 def responder(provider: str) -> str:
-    return "Gemini responder" if provider.lower() == "gemini" else "synthetic responder"
+    return "Gemini responder" if provider.lower() == "gemini" else "sample responder"
 
 
 class RequestModel(BaseModel):
@@ -74,7 +74,7 @@ class DraftRequest(RequestModel):
     incident_type: IncidentType = IncidentType.OTHER
     report_id: str | None = None
     corrected_text: str | None = None
-    synthetic: bool = False
+    sample: bool = False
 
 
 class SavedTurn(RequestModel):
@@ -270,10 +270,10 @@ class VoiceTicketDraft(RequestModel):
 def _identity(role: str) -> IdentityContext:
     if role == "employee":
         return IdentityContext(
-            subject_id="synthetic-employee", authenticated=True, role="employee"
+            subject_id="sample-employee", authenticated=True, role="employee"
         )
     return IdentityContext(
-        subject_id="synthetic-admin", authenticated=True, role="administrator"
+        subject_id="sample-admin", authenticated=True, role="administrator"
     )
 
 
@@ -387,13 +387,13 @@ def create_app(
             session_id = report_id
             session = await service.get_session(
                 app_name="anuvach_reporting_workbench",
-                user_id="synthetic-employee",
+                user_id="sample-employee",
                 session_id=session_id,
             )
             if session is None:
                 session = await service.create_session(
                     app_name="anuvach_reporting_workbench",
-                    user_id="synthetic-employee",
+                    user_id="sample-employee",
                     session_id=session_id,
                 )
             for turn in context or []:
@@ -409,7 +409,7 @@ def create_app(
             usage = []
             tool_errors = 0
             async for event in runner.run_async(
-                user_id="synthetic-employee",
+                user_id="sample-employee",
                 session_id=session_id,
                 run_config=RunConfig(max_llm_calls=4),
                 new_message=types.Content(
@@ -512,7 +512,7 @@ def create_app(
 
     @app.get("/health")
     async def health() -> dict[str, object]:
-        return {"ok": True, "mode": "standalone-local-synthetic-adapters"}
+        return {"ok": True, "mode": "standalone-local-sample-adapters"}
 
     @app.get("/api/languages")
     async def languages() -> list[dict[str, str]]:
@@ -529,26 +529,26 @@ def create_app(
     async def replay_scenario(scenario_id: str) -> dict[str, object]:
         item = SCENARIOS.get(scenario_id)
         if item is None:
-            raise HTTPException(404, "Unknown synthetic scenario")
+            raise HTTPException(404, "Unknown sample scenario")
         draft = create_draft(
             DraftRequest(
                 text=item["text"],
                 language=item["language"],
                 incident_type=item["incident_type"],
                 corrected_text=item.get("corrected_text"),
-                synthetic=True,
+                sample=True,
             )
         )
-        log_tool("reporting_text", True, {"responder": "synthetic responder", "report_id": draft.report_id})
-        return {"draft": draft.model_dump(mode="json"), "synthetic": True, "responder": "synthetic responder"}
+        log_tool("reporting_text", True, {"responder": "sample responder", "report_id": draft.report_id})
+        return {"draft": draft.model_dump(mode="json"), "sample": True, "responder": "sample responder"}
 
     @app.post("/api/drafts")
     async def add_report_text(body: DraftRequest) -> dict[str, object]:
         draft = create_draft(body)
-        if body.synthetic:
+        if body.sample:
             reply = None
             log_tool("reporting_text", True, {
-                "responder": "synthetic responder", "report_id": draft.report_id,
+                "responder": "sample responder", "report_id": draft.report_id,
             })
         else:
             reply, unknowns, _ticket_draft = await reporting_reply(
@@ -564,11 +564,11 @@ def create_app(
         return {
             "draft": draft.model_dump(mode="json"),
             "agent_reply": reply,
-            "responder": responder("synthetic" if body.synthetic else "gemini"),
+            "responder": responder("sample" if body.sample else "gemini"),
             "output_kind": "live_model" if reply else "employee_text_only",
-            "synthetic": body.synthetic,
+            "sample": body.sample,
             "policy_grounding": (
-                "configured" if search_policy and not body.synthetic else "unavailable"
+                "configured" if search_policy and not body.sample else "unavailable"
             ),
         }
 
@@ -811,7 +811,7 @@ def create_app(
             "responder": result.responder,
             "latencyMs": result.latency_ms,
             "model": os.getenv("TRIAGE_MODEL", TRIAGE_MODEL)
-            if result.responder == "Gemini responder" else "synthetic fixture",
+            if result.responder == "Gemini responder" else "sample fixture",
         }
 
     @app.patch("/api/drafts/{report_id}")
@@ -878,7 +878,7 @@ def create_app(
             "report_id": confirmed.report_id,
             "revision": confirmed.revision,
             "acknowledged": True,
-            "synthetic": True,
+            "sample": True,
         }
 
     @app.get("/api/tickets")
@@ -898,7 +898,7 @@ def create_app(
                     "human_review_required": True,
                     "triage": proposal.model_dump(mode="json") if proposal else None,
                     "triage_state": state,
-                    "synthetic": True,
+                    "sample": True,
                 }
             )
         return rows
@@ -916,7 +916,7 @@ def create_app(
             "task_id": result.get("task_id"),
             "status": result.get("status"),
             "failure_kind": result.get("failure_kind"),
-            "responder": result.get("responder") or responder(os.getenv("TRIAGE_PROVIDER", "synthetic")),
+            "responder": result.get("responder") or responder(os.getenv("TRIAGE_PROVIDER", "sample")),
             "idempotency_key": result.get("idempotency_key"),
             "latency_ms": result.get("latency_ms"),
         }
@@ -1024,7 +1024,7 @@ def create_app(
                 "triage": "admin_triage_agent",
                 "triage_model": os.getenv("TRIAGE_MODEL", TRIAGE_MODEL),
                 "reporting_text_model": os.getenv("REPORTING_TEXT_MODEL", REPORTING_TEXT_MODEL),
-                "triage_provider": responder(os.getenv("TRIAGE_PROVIDER", "synthetic")),
+                "triage_provider": responder(os.getenv("TRIAGE_PROVIDER", "sample")),
             },
             "a2a_agent_card": card_state,
             "latencies_ms": latency_values,
@@ -1079,7 +1079,7 @@ def create_app(
 
         preview = websocket.query_params.get("preview") == "1"
         app_name = "anuvach_live_reporting"
-        user_id = "synthetic-employee"
+        user_id = "sample-employee"
         session_id = websocket.query_params.get("session_id") or str(uuid.uuid4())
         report_id = websocket.query_params.get("report_id") or f"R-{uuid.uuid4()}"
         try:

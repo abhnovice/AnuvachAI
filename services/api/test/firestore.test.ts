@@ -23,7 +23,7 @@ test(
         id: "ANV-" + randomUUID(),
         facts: {
           employeeId: "demo-employee",
-          description: "Synthetic caller requested a password.",
+          description: "Sample caller requested a password.",
           incidentType: "support_call",
           language: "english",
           appName: "",
@@ -45,7 +45,7 @@ test(
         at,
         data: report.facts,
       };
-      const key = "synthetic-retry-key";
+      const key = "sample-retry-key";
       assert.equal((await a.create(entry, key, event)).created, true);
       const replay = await b.create(
         { ...entry, report: { ...report, id: "ANV-other" } },
@@ -78,7 +78,7 @@ test(
       const retry = await b.claim("2026-11-26T12:01:00.000Z");
       assert.equal(retry?.report.id, report.id);
       const review = {
-        proposalId: "synthetic-proposal",
+        proposalId: "sample-proposal",
         severity: "low",
         team: "it_support",
         decision: "amended",

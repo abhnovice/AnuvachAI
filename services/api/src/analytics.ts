@@ -199,7 +199,7 @@ export function buildDashboard(
       incidentType: incidentType ?? null,
       timeZone: "UTC",
       source: "Reports and append-only audit events",
-      classification: "Synthetic demonstration",
+      classification: "Demonstration",
     },
     metrics: {
       received: cohort.length,

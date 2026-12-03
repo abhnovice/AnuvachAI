@@ -146,7 +146,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentNotice =>
-      'Synthetic demonstration only. Do not enter real employee information. No sign-in or production access controls. Microphone audio is not saved, sent or analysed.';
+      'Demonstration only. Do not enter real employee information. No sign-in or production access controls. Microphone audio is not saved, sent or analysed.';
 
   @override
   String get consentContinue => 'I understand · Continue';
@@ -188,8 +188,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backToEdit => 'Back to edit';
 
   @override
-  String get syntheticExample =>
-      'Use synthetic details only. Example: an unexpected IT-support caller asked you to install a remote-access app or share a code.';
+  String get sampleExample =>
+      'Use sample details only. Example: an unexpected IT-support caller asked you to install a remote-access app or share a code.';
 
   @override
   String get pendingSubmission =>
@@ -383,7 +383,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpStorage =>
-      'Use synthetic data only. Drafts are stored locally in app preferences, without encryption. Submitted facts are stored by the local API in SQLite. Administrator notes stay in the administrator view. This demonstration has no authentication.';
+      'Use sample data only. Drafts are stored locally in app preferences, without encryption. Submitted facts are stored by the local API in SQLite. Administrator notes stay in the administrator view. This demonstration has no authentication.';
 
   @override
   String get helpSettings =>
@@ -498,7 +498,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceStartupNotice =>
-      'Use synthetic details only. On Android, recording starts when you tap Start voice. Live voice sends microphone audio to the reporting assistant until you stop voice or leave Check.';
+      'Use sample details only. On Android, recording starts when you tap Start voice. Live voice sends microphone audio to the reporting assistant until you stop voice or leave Check.';
 
   @override
   String get chats => 'Chats';
@@ -714,7 +714,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get msgDraftUnreadable =>
-      'Saved draft could not be read. Please re-enter synthetic details.';
+      'Saved draft could not be read. Please re-enter the details.';
 
   @override
   String get msgDraftNotSaved => 'Draft could not be saved locally.';

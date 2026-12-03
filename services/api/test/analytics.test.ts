@@ -16,7 +16,7 @@ test("dashboard uses actual close transitions, excludes reopened durations, scop
       headers: { "idempotency-key": key },
       payload: {
         employeeId: "demo-employee",
-        description: "Synthetic analytics scenario for lifecycle tests",
+        description: "Sample analytics scenario for lifecycle tests",
         language: "english",
         incidentType: type,
         confirmed: true,

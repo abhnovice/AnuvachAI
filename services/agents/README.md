@@ -1,6 +1,6 @@
 # Anuvach.AI Standalone Agents
 
-The Python service runs the local reporting workbench and the A2A triage peer. Fastify calls the reporting bridge for employee turns. Local examples use synthetic identities and data.
+The Python service runs the local reporting workbench and the A2A triage peer. Fastify calls the reporting bridge for employee turns. Local examples use sample identities and data.
 
 ## Setup
 
@@ -37,7 +37,7 @@ Stop both services with Ctrl+C. Local fake records are in ignored `services/agen
 
 ## Providers
 
-The default `TRIAGE_PROVIDER=synthetic` runs the deterministic triage fixture over A2A. Scenario replay is deterministic even when a key is configured. Ordinary text entry uses the reporting Gemini agent when credentials are available and still saves an editable draft if Gemini is unavailable.
+The default `TRIAGE_PROVIDER=sample` runs the deterministic triage fixture over A2A. Scenario replay is deterministic even when a key is configured. Ordinary text entry uses the reporting Gemini agent when credentials are available and still saves an editable draft if Gemini is unavailable.
 
 To use real Gemini triage, set `TRIAGE_PROVIDER=gemini`. Reporting uses `gemini-3.8-flash` for text and `gemini-3.8-live` for live voice; `TRIAGE_MODEL` defaults to `gemini-3.5-flash-lite`. Update earlier copies of `.env` that pin `TRIAGE_MODEL=gemini-2.5-flash`, or override the model settings when launching.
 
@@ -52,14 +52,14 @@ REPORTING_TEXT_MODEL=gemini-3.8-flash TRIAGE_MODEL=gemini-3.5-flash-lite .venv/b
 .venv/bin/python -m pytest --gemini-voice -s tests/test_gemini_voice.py
 ```
 
-The tests use temporary databases. The voice test streams synthesized speech through the same localhost WebSocket used by the microphone, with audio kept in memory. Browser hardware, playback quality, barge-in and reconnect still need hands-on checks. In the browser, start the microphone, speak a synthetic incident, interrupt the agent during playback, then switch languages to exercise reconnection. Stop the microphone, review and correct the transcript, and confirm the draft explicitly. The text entry can be used when the voice connection drops.
+The tests use temporary databases. The voice test streams synthesized speech through the same localhost WebSocket used by the microphone, with audio kept in memory. Browser hardware, playback quality, barge-in and reconnect still need hands-on checks. In the browser, start the microphone, speak a sample incident, interrupt the agent during playback, then switch languages to exercise reconnection. Stop the microphone, review and correct the transcript, and confirm the draft explicitly. The text entry can be used when the voice connection drops.
 
 Never expose port `8011` to the employee app or administrator dashboard. Later clients must use an authenticated application API. Fastify connects to the private bridge on port 8000.
 
 ## Local Views and Limits
 
 - Employee: text fallback, language selector, native audio microphone controls, transcript, editable facts, and explicit confirmation. Raw audio is not persisted by the application.
-- Admin: synthetic confirmed tickets, evidence-linked proposals, uncertainty, and simulated decisions.
+- Admin: sample confirmed tickets, evidence-linked proposals, uncertainty, and simulated decisions.
 - Diagnostics: responder labels, model IDs, connection/card state, A2A task IDs, real reporting tool calls and results, provider token counts when returned, and latency.
 - Policy retrieval: opt-in for employee text and voice turns. See [Stage 4 policy grounding](#stage-4-policy-grounding).
 - Language results and limits are recorded in the language matrix. Transcription quality is scored separately from text capture and audio transport.
@@ -84,7 +84,7 @@ LOCAL_API_URL=http://127.0.0.1:3000 npm run dev:admin
 
 On a disposable API database, open the **STAGE3-ANDROID** report in the React queue and refresh its detail until the **AI proposal** is available. Accept the suggested severity and team or change either value and save the amendment. The review is audited separately from assignment, escalation, and ticket status. During peer outages the API keeps the ticket and retries pending triage.
 
-For alternate ports, set `PORT` and `AGENTS_BASE_URL` for the API, `LOCAL_API_URL` for the React dev proxy, and `API_BASE_URL` for Flutter. The API owns all ticket persistence. The internal agent bridge handles reporting turns and validated A2A proposals. Use synthetic cases in this local integration. The workbench also supports voice.
+For alternate ports, set `PORT` and `AGENTS_BASE_URL` for the API, `LOCAL_API_URL` for the React dev proxy, and `API_BASE_URL` for Flutter. The API owns all ticket persistence. The internal agent bridge handles reporting turns and validated A2A proposals. Use sample cases in this local integration. The workbench also supports voice.
 
 ### Stage 3 voice closeout
 

@@ -22,7 +22,7 @@ from anuvach_agents.contracts import (
     ReceivingTeam,
 )
 from anuvach_agents.fake_adapters import SQLiteFakeAdapters
-from anuvach_agents.synthetic_agent import build_synthetic_triage_agent
+from anuvach_agents.sample_agent import build_sample_triage_agent
 from anuvach_agents.workflow import StandaloneWorkflow
 
 
@@ -56,7 +56,7 @@ def report() -> ConfirmedReport:
             )
         ],
         confirmation_id="C-RECOVERY-1",
-        confirmed_by="synthetic-employee",
+        confirmed_by="sample-employee",
         confirmed_at=moment,
         correlation_id="CORR-RECOVERY-1",
         idempotency_key="recovery-report-key",
@@ -70,7 +70,7 @@ def test_real_a2a_peer_outage_keeps_ticket_and_recovers(tmp_path, monkeypatch) -
     adapters = SQLiteFakeAdapters(tmp_path / "recovery.sqlite")
     workflow = StandaloneWorkflow(adapters)
     employee = IdentityContext(
-        subject_id="synthetic-employee", authenticated=True, role="employee"
+        subject_id="sample-employee", authenticated=True, role="employee"
     )
     ticket_id = adapters.create_confirmed_ticket(report())
     confirmed = adapters.read_confirmed_ticket(ticket_id)
@@ -82,7 +82,7 @@ def test_real_a2a_peer_outage_keeps_ticket_and_recovers(tmp_path, monkeypatch) -
         assert first["ticket_intact"] is True
 
         server_app = to_a2a(
-            build_synthetic_triage_agent(), host="127.0.0.1", port=port
+            build_sample_triage_agent(), host="127.0.0.1", port=port
         )
         server = uvicorn.Server(
             uvicorn.Config(server_app, host="127.0.0.1", port=port, log_level="error")

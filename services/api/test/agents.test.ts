@@ -72,7 +72,7 @@ test("existing ticket survives peer outage, restart, and duplicate submission", 
       JSON.stringify({
         taskId: "local-task-1",
         latencyMs: 5,
-        responder: "synthetic responder",
+        responder: "sample responder",
         proposal: {
           proposal_id: "local-proposal-1",
           report_id,

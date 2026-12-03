@@ -375,3 +375,50 @@
   border-inline-start: 2px solid var(--teal);
   border-radius: 0;
 }
+
+/* Report queue */
+.queue > h2 {
+  margin-bottom: 16px;
+}
+.queue .filters {
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  padding-bottom: 8px;
+}
+.isolated-workspace .queue-scope-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.queue-reset {
+  margin: 0;
+}
+[data-theme="dark"] td {
+  border-bottom-color: var(--line);
+}
+/* Beside an open report the queue is narrow; assignment and age give way. */
+@media (min-width: 1251px) {
+  .isolated-workspace .has-detail .queue table {
+    min-width: 0;
+  }
+  .has-detail .queue :is(th, td):nth-child(n + 6) {
+    display: none;
+  }
+  .has-detail .queue .queue-description {
+    min-width: 110px;
+  }
+  .has-detail .queue-severity-line {
+    flex-wrap: wrap;
+    max-inline-size: 6rem;
+  }
+  .has-detail .queue td .badge {
+    white-space: normal;
+  }
+}
+.detail li {
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+[data-theme="dark"] .detail :is(h3, dl, form, section, div) {
+  border-color: var(--line);
+}

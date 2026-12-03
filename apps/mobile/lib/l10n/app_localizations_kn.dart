@@ -188,7 +188,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get backToEdit => 'ಸಂಪಾದಿಸಲು ಹಿಂತಿರುಗಿ';
 
   @override
-  String get syntheticExample => 'ಸಿಂಥೆಟಿಕ್ ಪ್ರದರ್ಶನ ಉದಾಹರಣೆ';
+  String get sampleExample => 'ಮಾದರಿ ಪ್ರದರ್ಶನ ಉದಾಹರಣೆ';
 
   @override
   String get pendingSubmission => 'ಸಲ್ಲಿಕೆ ಬಾಕಿ ಇದೆ';
@@ -489,7 +489,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get voiceStartupNotice =>
-      'ಕೃತಕ ವಿವರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ. Android ನಲ್ಲಿ ಧ್ವನಿಯನ್ನು ಪ್ರಾರಂಭಿಸುವ ಗುಂಡಿಯನ್ನು ಒತ್ತಿದಾಗ ರೆಕಾರ್ಡಿಂಗ್ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ. ಧ್ವನಿಯನ್ನು ನಿಲ್ಲಿಸುವವರೆಗೆ ಅಥವಾ ಪರಿಶೀಲನೆ ಪರದೆಯಿಂದ ಹೊರಡುವವರೆಗೆ ಮೈಕ್ರೊಫೋನ್ ಆಡಿಯೊ ವರದಿ ಸಹಾಯಕನಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.';
+      'ಮಾದರಿ ವಿವರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ. Android ನಲ್ಲಿ ಧ್ವನಿಯನ್ನು ಪ್ರಾರಂಭಿಸುವ ಗುಂಡಿಯನ್ನು ಒತ್ತಿದಾಗ ರೆಕಾರ್ಡಿಂಗ್ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ. ಧ್ವನಿಯನ್ನು ನಿಲ್ಲಿಸುವವರೆಗೆ ಅಥವಾ ಪರಿಶೀಲನೆ ಪರದೆಯಿಂದ ಹೊರಡುವವರೆಗೆ ಮೈಕ್ರೊಫೋನ್ ಆಡಿಯೊ ವರದಿ ಸಹಾಯಕನಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.';
 
   @override
   String get chats => 'ಚಾಟ್‌ಗಳು';

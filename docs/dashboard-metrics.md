@@ -1,10 +1,10 @@
-# Dashboard metrics and synthetic examples
+# Dashboard metrics and sample examples
 
 The administrator overview follows the supplied incident-management reference while retaining Anuvach's mint/teal theme. It measures reporting and review workflow, not attack detection or security severity.
 
 ## Data and scope
 
-Source: local SQLite reports plus append-only audit events. The interface labels the data as synthetic. The reporting selector supports 30, 90 or 180 UTC calendar days through the current instant, including today. Category filters apply to the overview and queue. Queue status filters do not change overview aggregates.
+Source: local SQLite reports plus append-only audit events. The interface labels the data as sample. The reporting selector supports 30, 90 or 180 UTC calendar days through the current instant, including today. Category filters apply to the overview and queue. Queue status filters do not change overview aggregates.
 
 The cohort is reports received within the selected UTC window and incident category. The queue paginates that cohort in groups of ten, with status filtering applied. The API still returns arrays; pagination is a client presentation feature. Existing employee history reads remain unbounded unless a days filter is explicitly supplied.
 
@@ -31,7 +31,7 @@ Counts and charts use the API response rather than hard-coded browser fixtures. 
 
 All chart axes retain a zero baseline. Color is supplemented with labels, counts, tooltips, keyboard-focusable marks or controls, and expandable value tables. Time-series values use UTC; queue receipt/detail timestamps use the browser's local display conventions.
 
-## Synthetic history
+## Sample history
 
 Run from the repository root:
 
@@ -41,7 +41,7 @@ npm run seed
 
 This preserves the original two sample cases and adds 48 historical scenarios across roughly five months. Scenarios cover all four incident types, all five statuses, English/Hindi/mixed accounts, optional app/evidence notes, selected fictional device observations, team assignment, reviewer notes and explicit escalation decisions.
 
-Fixture timestamps are authored synthetic history, not evidence of real employee activity. The seed's internal clock is not exposed as an API request parameter. The first run pins its fixture epoch in a seed-only metadata table. Stable idempotency keys prevent duplicates; subsequent runs skip existing fixtures and preserve administrator edits and audit history. No report is reset or deleted. Seed fixtures naturally age out of short reporting windows over time.
+Fixture timestamps are authored sample history, not evidence of real employee activity. The seed's internal clock is not exposed as an API request parameter. The first run pins its fixture epoch in a seed-only metadata table. Stable idempotency keys prevent duplicates; subsequent runs skip existing fixtures and preserve administrator edits and audit history. No report is reset or deleted. Seed fixtures naturally age out of short reporting windows over time.
 
 ## API
 

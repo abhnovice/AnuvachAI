@@ -19,7 +19,7 @@ const scenarios = [
       "I received an email saying my account would expire today. The message asked me to open a sign-in link that I did not recognise.",
     app: "",
     notes:
-      "Synthetic message description only; no live URL or attachment was submitted.",
+      "Sample message description only; no live URL or attachment was submitted.",
   },
   {
     type: "other",
@@ -51,7 +51,7 @@ const scenarios = [
       "मुझे एक संदेश मिला जिसमें सहायता टीम के नाम पर पासवर्ड रीसेट करने को कहा गया। मैंने लिंक नहीं खोला।",
     app: "",
     notes:
-      "Synthetic Hindi account. No translation or AI assessment has been performed.",
+      "Sample Hindi account. No translation or AI assessment has been performed.",
   },
   {
     type: "other",
@@ -59,14 +59,14 @@ const scenarios = [
       "Someone at the office asked me to scan an unfamiliar setup QR code. I paused and asked the known helpdesk to verify the request.",
     app: "Demo onboarding",
     notes:
-      "Synthetic scenario; the QR destination has not been scanned or analysed.",
+      "Sample scenario; the QR destination has not been scanned or analysed.",
   },
   {
     type: "support_call",
     description:
       "IT support बोलकर caller ने remote app install करने को कहा। मैंने call रोककर अपने known helpdesk से verify करने का फैसला किया।",
     app: "Demo Connect",
-    notes: "Synthetic mixed-language account; no audio was recorded.",
+    notes: "Sample mixed-language account; no audio was recorded.",
   },
 ];
 const workflows = [
@@ -107,7 +107,7 @@ export async function seedDemo(filename: string, reference = new Date()) {
       const facts: SubmittedFacts = {
         employeeId: "demo-employee",
         description:
-          "Synthetic scenario " + index + ": " + scenario.description,
+          "Sample scenario " + index + ": " + scenario.description,
         language: i % 8 === 5 ? "hindi" : i % 8 === 7 ? "mixed" : "english",
         incidentType: scenario.type as SubmittedFacts["incidentType"],
         appName: scenario.app,
@@ -166,7 +166,7 @@ export async function seedDemo(filename: string, reference = new Date()) {
         await action(
           "notes",
           {
-            text: "Synthetic training case. Review the employee account separately from optional device observations; no AI severity or policy citation is available.",
+            text: "Sample training case. Review the employee account separately from optional device observations; no AI severity or policy citation is available.",
           },
           first + 30 * 60_000,
         );
@@ -195,7 +195,7 @@ export async function seedDemo(filename: string, reference = new Date()) {
               confirmed: true,
               decision: "escalate",
               reason:
-                "Synthetic decision: obtain a reviewer assessment of the reported access request.",
+                "Sample decision: obtain a reviewer assessment of the reported access request.",
             },
             first + 3 * HOUR,
           );

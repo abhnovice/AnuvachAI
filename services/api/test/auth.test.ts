@@ -84,7 +84,7 @@ test("both trial users can submit employee reports and perform admin actions", a
         headers: { ...headers, "idempotency-key": "dual-role-" + token },
         payload: {
           employeeId: "demo-employee",
-          description: "Synthetic trial report for the role check.",
+          description: "Sample trial report for the role check.",
           language: "english",
           incidentType: "support_call",
           confirmed: true,

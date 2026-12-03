@@ -27,7 +27,7 @@ from anuvach_agents.contracts import (
     TriageReason,
 )
 from anuvach_agents.triage_agent import parse_confirmed_report_text, validate_a2a_input
-from anuvach_agents.synthetic_agent import build_synthetic_triage_agent
+from anuvach_agents.sample_agent import build_sample_triage_agent
 
 
 def confirmed_report() -> ConfirmedReport:
@@ -54,7 +54,7 @@ def confirmed_report() -> ConfirmedReport:
             )
         ],
         confirmation_id="C-A2A-1",
-        confirmed_by="synthetic-employee",
+        confirmed_by="sample-employee",
         confirmed_at=moment,
         correlation_id="CORR-A2A-1",
         idempotency_key="report-key-a2a-1",
@@ -72,7 +72,7 @@ def test_agent_card_and_remote_task_exchange_and_bad_input_rejection() -> None:
         port = free_port()
         card_url = f"http://127.0.0.1:{port}/.well-known/agent-card.json"
         app = to_a2a(
-            build_synthetic_triage_agent(),
+            build_sample_triage_agent(),
             host="127.0.0.1",
             port=port,
         )
@@ -90,7 +90,7 @@ def test_agent_card_and_remote_task_exchange_and_bad_input_rejection() -> None:
                 response = await client.get(card_url)
             assert response.status_code == 200
             card = response.json()
-            assert card["name"] == "synthetic_admin_triage_agent"
+            assert card["name"] == "sample_admin_triage_agent"
             assert card.get("skills")
             input_modes = card.get("defaultInputModes", card.get("default_input_modes", []))
             output_modes = card.get("defaultOutputModes", card.get("default_output_modes", []))

@@ -480,7 +480,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get accessOverview => 'অ্যাপ অ্যাক্সেসের সারাংশ';
 
   @override
-  String get accessBriefing => 'Gemini · অ্যাক্সেসিবিলিটি সারাংশ';
+  String get accessBriefing => 'অ্যাক্সেসিবিলিটি সারাংশ';
 
   @override
   String get accessBriefingUnavailable =>

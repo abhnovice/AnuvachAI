@@ -497,7 +497,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get accessOverview => 'அணுகல் கண்ணோட்டம்';
 
   @override
-  String get accessBriefing => 'Gemini · அணுகல்தன்மைச் சுருக்கம்';
+  String get accessBriefing => 'அணுகல்தன்மைச் சுருக்கம்';
 
   @override
   String get accessBriefingUnavailable =>

@@ -480,7 +480,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get accessOverview => 'ایپ رسائی کا جائزہ';
 
   @override
-  String get accessBriefing => 'Gemini · قابل رسائی ترتیبات کا خلاصہ';
+  String get accessBriefing => 'قابل رسائی ترتیبات کا خلاصہ';
 
   @override
   String get accessBriefingUnavailable =>

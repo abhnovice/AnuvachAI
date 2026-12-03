@@ -482,7 +482,7 @@ class AppLocalizationsMl extends AppLocalizations {
   String get accessOverview => 'ആപ്പ് ആക്‌സസ് അവലോകനം';
 
   @override
-  String get accessBriefing => 'Gemini · ആക്‌സസിബിലിറ്റി സംഗ്രഹം';
+  String get accessBriefing => 'ആക്‌സസിബിലിറ്റി സംഗ്രഹം';
 
   @override
   String get accessBriefingUnavailable =>

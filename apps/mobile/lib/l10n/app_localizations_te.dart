@@ -491,7 +491,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get accessOverview => 'యాప్ యాక్సెస్ అవలోకనం';
 
   @override
-  String get accessBriefing => 'Gemini · ప్రాప్యత సారాంశం';
+  String get accessBriefing => 'ప్రాప్యత సారాంశం';
 
   @override
   String get accessBriefingUnavailable =>

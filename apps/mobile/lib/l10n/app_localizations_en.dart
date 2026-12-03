@@ -490,7 +490,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accessOverview => 'Your access overview';
 
   @override
-  String get accessBriefing => 'Gemini · accessibility briefing';
+  String get accessBriefing => 'Accessibility briefing';
 
   @override
   String get accessBriefingUnavailable =>

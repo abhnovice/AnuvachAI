@@ -481,7 +481,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get accessOverview => 'ಅಪ್ಲಿಕೇಶನ್ ಪ್ರವೇಶದ ಅವಲೋಕನ';
 
   @override
-  String get accessBriefing => 'Gemini · ಪ್ರವೇಶಿಸುವಿಕೆ ಸಾರಾಂಶ';
+  String get accessBriefing => 'ಪ್ರವೇಶಿಸುವಿಕೆ ಸಾರಾಂಶ';
 
   @override
   String get accessBriefingUnavailable =>

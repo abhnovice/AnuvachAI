@@ -165,7 +165,7 @@
   "messagePrompt": "I received a message asking me to",
   "voiceLogoStart": "Start voice with the Anuvach logo",
   "accessOverview": "Your access overview",
-  "accessBriefing": "Gemini · accessibility briefing",
+  "accessBriefing": "Accessibility briefing",
   "accessBriefingUnavailable": "Gemini briefing is unavailable here. You can still review apps and settings locally.",
   "voiceStartupNotice": "Use sample details only. On Android, recording starts when you tap Start voice. Live voice sends microphone audio to the reporting assistant until you stop voice or leave Check.",
   "chats": "Chats",

@@ -481,7 +481,7 @@ class AppLocalizationsPa extends AppLocalizations {
   String get accessOverview => 'ਐਪ ਪਹੁੰਚ ਦੀ ਝਲਕ';
 
   @override
-  String get accessBriefing => 'Gemini · ਪਹੁੰਚਯੋਗਤਾ ਦਾ ਸਾਰ';
+  String get accessBriefing => 'ਪਹੁੰਚਯੋਗਤਾ ਦਾ ਸਾਰ';
 
   @override
   String get accessBriefingUnavailable =>

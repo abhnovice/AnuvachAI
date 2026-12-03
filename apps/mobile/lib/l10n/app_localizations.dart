@@ -1009,7 +1009,7 @@ abstract class AppLocalizations {
   /// No description provided for @accessBriefing.
   ///
   /// In en, this message translates to:
-  /// **'Gemini · accessibility briefing'**
+  /// **'Accessibility briefing'**
   String get accessBriefing;
 
   /// No description provided for @accessBriefingUnavailable.

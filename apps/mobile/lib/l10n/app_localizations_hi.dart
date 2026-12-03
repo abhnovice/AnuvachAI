@@ -492,7 +492,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get accessOverview => 'ऐप एक्सेस का अवलोकन';
 
   @override
-  String get accessBriefing => 'Gemini · सुलभता सारांश';
+  String get accessBriefing => 'सुलभता सारांश';
 
   @override
   String get accessBriefingUnavailable =>

@@ -138,11 +138,11 @@ class AppLocalizationsUr extends AppLocalizations {
       'ڈیوائس کی جانچ اختیاری ہے اور صرف آپ کی اجازت سے شامل کی جاتی ہے۔';
 
   @override
-  String get consentStorageTitle => 'محفوظ اسٹوریج';
+  String get consentStorageTitle => 'آپ کی معلومات کہاں جاتی ہیں';
 
   @override
   String get consentStorageText =>
-      'رپورٹس کو انکرپٹ کیا جاتا ہے اور صرف اندرونی طور پر استعمال کیا جاتا ہے۔';
+      'ڈرافٹس اور آپ کا پروفائل اس ڈیوائس پر محفوظ کیے جاتے ہیں۔ آپ اسسٹنٹ کو جو کچھ بتاتے ہیں، اور آپ کے کام کی محفوظ شدہ تفصیلات، Google Gemini کے ذریعے پروسیس کی جاتی ہیں۔ آپ جو رپورٹس جمع کرواتے ہیں وہ Anuvach سرور پر محفوظ کی جاتی ہیں تاکہ ایڈمنسٹریٹرز ان کا جائزہ لے سکیں۔';
 
   @override
   String get consentNotice =>
@@ -895,4 +895,47 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'مرد';
+
+  @override
+  String get profileTitle => 'پروفائل';
+
+  @override
+  String get profileMyReports => 'میری رپورٹس';
+
+  @override
+  String get profileWorkDetails => 'کام کی تفصیلات';
+
+  @override
+  String get profileNotice =>
+      'اس ڈیوائس پر محفوظ ہے۔ آپ کا شعبہ، کام کا مقام، عہدہ اور ڈیوائس AI اسسٹنٹ کے ساتھ شیئر کیے جاتے ہیں اور آپ کی جمع کردہ رپورٹس میں شامل کیے جاتے ہیں۔ آپ کا نام نہیں۔';
+
+  @override
+  String get profileName => 'نام';
+
+  @override
+  String get profileDepartment => 'شعبہ';
+
+  @override
+  String get profileLocation => 'کام کا مقام';
+
+  @override
+  String get profileJobRole => 'عہدہ';
+
+  @override
+  String get profileDevice => 'دفتری ڈیوائس';
+
+  @override
+  String get profileSave => 'پروفائل محفوظ کریں';
+
+  @override
+  String get profileSaved => 'پروفائل محفوظ ہو گیا۔';
+
+  @override
+  String get profileNotSaved => 'اس ڈیوائس پر پروفائل محفوظ نہیں ہو سکا۔';
+
+  @override
+  String get profileSignOut => 'سائن آؤٹ';
+
+  @override
+  String get profileSignOutFailed => 'سائن آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
 }

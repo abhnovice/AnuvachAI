@@ -176,5 +176,9 @@
   "kbPreview": "మునుజూపు",
   "kbPreviewNote": "అసిస్టెంట్ శోధించే వచనం ఇది. లేఅవుట్ మరియు చిత్రాలు ఉంచబడవు.",
   "kbChooseIssuer": "జారీ చేసిన వారిని ఎంచుకోండి",
-  "kbOtherIssuer": "ఇతర జారీకర్త"
+  "kbOtherIssuer": "ఇతర జారీకర్త",
+  "work_department": "విభాగం",
+  "work_location": "పనిచేసే ప్రదేశం",
+  "work_jobRole": "ఉద్యోగ హోదా",
+  "work_device": "పని పరికరం"
 }

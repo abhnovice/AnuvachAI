@@ -138,11 +138,11 @@ class AppLocalizationsTe extends AppLocalizations {
       'డివైస్ తనిఖీలు ఆప్షనల్. మీరు review చేసి confirm చేసేంత వరకు ఏదీ submit చేయబడదు.';
 
   @override
-  String get consentStorageTitle => 'ఈ డెమో కోసం పరికరంలోనే భద్రపరచబడుతుంది';
+  String get consentStorageTitle => 'మీ సమాచారం ఎక్కడికి వెళ్తుంది';
 
   @override
   String get consentStorageText =>
-      'Draftలు ఈ పరికరంలోనే ఉంటాయి. Submit చేసిన రిపోర్ట్‌లు అడ్మినిస్ట్రేటర్ పరిశీలన కోసం లోకల్ APIకి వెళ్తాయి.';
+      'డ్రాఫ్ట్‌లు మరియు మీ ప్రొఫైల్ ఈ పరికరంలో సేవ్ చేయబడతాయి. మీరు అసిస్టెంట్‌కు చెప్పే విషయాలు మరియు మీరు సేవ్ చేసిన పని వివరాలు Google Gemini ద్వారా ప్రాసెస్ చేయబడతాయి. అడ్మినిస్ట్రేటర్లు సమీక్షించడం కోసం మీరు సబ్‌మిట్ చేసే రిపోర్ట్‌లు Anuvach సర్వర్‌లో భద్రపరచబడతాయి.';
 
   @override
   String get consentNotice =>
@@ -911,4 +911,47 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'పురుషుడు';
+
+  @override
+  String get profileTitle => 'ప్రొఫైల్';
+
+  @override
+  String get profileMyReports => 'నా నివేదికలు';
+
+  @override
+  String get profileWorkDetails => 'పని వివరాలు';
+
+  @override
+  String get profileNotice =>
+      'ఈ పరికరంలో సేవ్ చేయబడుతుంది. మీ విభాగం, పనిచేసే ప్రదేశం, ఉద్యోగ హోదా మరియు పరికరం AI అసిస్టెంట్‌తో పంచుకోబడతాయి అలాగే మీరు సమర్పించే నివేదికలకు జోడించబడతాయి. మీ పేరు కాదు.';
+
+  @override
+  String get profileName => 'పేరు';
+
+  @override
+  String get profileDepartment => 'విభాగం';
+
+  @override
+  String get profileLocation => 'పనిచేసే ప్రదేశం';
+
+  @override
+  String get profileJobRole => 'ఉద్యోగ హోదా';
+
+  @override
+  String get profileDevice => 'పని పరికరం';
+
+  @override
+  String get profileSave => 'ప్రొఫైల్ సేవ్ చేయండి';
+
+  @override
+  String get profileSaved => 'ప్రొఫైల్ సేవ్ అయింది.';
+
+  @override
+  String get profileNotSaved => 'ఈ పరికరంలో ప్రొఫైల్ సేవ్ కాలేదు.';
+
+  @override
+  String get profileSignOut => 'సైన్ అవుట్';
+
+  @override
+  String get profileSignOutFailed => 'సైన్ అవుట్ కాలేదు. మళ్లీ ప్రయత్నించండి.';
 }

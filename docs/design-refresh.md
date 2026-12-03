@@ -1,5 +1,7 @@
 # Dhalam-inspired interface refresh
 
+> **Historical record** of the first design refresh. Since then the employee app has Check, Reports and Apps tabs, a profile page, and bundled Noto fonts for all nine languages. The admin console has a Knowledge base page.
+
 The visual reference is [Dhalam-Hack2Skill](https://github.com/abhnovice/Dhalam-Hack2Skill/tree/main), especially its phone screenshots in docs/interact-with-app and Flutter app_theme.dart. The shared direction is pale mint backgrounds, dark teal actions, Noto Sans, generously rounded outlined surfaces, pill buttons and a clear distinction between primary actions and supporting information.
 
 Anuvach keeps its own copy, workflows and placeholder speech-bubble mark. Dhalam's logo, application code and AI/security claims were not imported.

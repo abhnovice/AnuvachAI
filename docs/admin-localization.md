@@ -1,10 +1,6 @@
 # Admin dashboard localization
 
-The language picker persists the selected language in browser localStorage.
-The dashboard has nine selectable languages and sets Urdu text direction to RTL.
-The navigation and appearance controls have translations for all nine; queue
-controls, category labels, metric headings and chart titles additionally have Tamil translations.
-Other dashboard, chart, report detail and help text remains English and requires migration.
+The language picker saves the choice in browser localStorage. The console has nine languages, and Urdu is shown right to left. On 3 December 2026, English had 222 labels. Punjabi had 209, Hindi 200, and Tamil, Telugu, Bengali, Kannada, Malayalam and Urdu 182 each. Missing labels appear in English. The Knowledge base page and work details are translated in all nine. Some text is still written directly in the code in English. The translations have not been reviewed by native speakers.
 
 A Firebase web app named “Anuvach Admin” is registered in project `anuvachai`.
 The modular Firebase SDK fetches `arb_overrides_<locale>` for all nine supported locales

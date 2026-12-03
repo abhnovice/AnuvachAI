@@ -139,12 +139,11 @@ class AppLocalizationsTa extends AppLocalizations {
       'சாதனச் சோதனைகள் விருப்பமானவை. நீங்கள் மதிப்பாய்வு செய்து உறுதிப்படுத்தும் வரை எதுவும் சமர்ப்பிக்கப்படாது.';
 
   @override
-  String get consentStorageTitle =>
-      'இந்த விளக்கத்திற்காக உள்ளூரில் சேமிக்கப்படுகிறது';
+  String get consentStorageTitle => 'உங்கள் தகவல் எங்கு செல்கிறது';
 
   @override
   String get consentStorageText =>
-      'வரைவுகள் இந்தச் சாதனத்தில் இருக்கும். சமர்ப்பிக்கப்பட்ட அறிக்கைகள் நிர்வாக மதிப்பாய்விற்காக உள்ளூர் APIக்கு அனுப்பப்படும்.';
+      'வரைவுகளும் உங்கள் சுயவிவரமும் இந்தச் சாதனத்தில் சேமிக்கப்படுகின்றன. நீங்கள் உதவியாளரிடம் கூறுபவை மற்றும் சேமிக்கப்பட்ட உங்கள் பணி விவரங்கள் Google Gemini மூலம் செயலாக்கப்படுகின்றன. நிர்வாகிகள் மதிப்பாய்வு செய்வதற்காக, நீங்கள் சமர்ப்பிக்கும் அறிக்கைகள் Anuvach சர்வரில் சேமிக்கப்படுகின்றன.';
 
   @override
   String get consentNotice =>
@@ -922,4 +921,48 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'ஆண்';
+
+  @override
+  String get profileTitle => 'சுயவிவரம்';
+
+  @override
+  String get profileMyReports => 'எனது அறிக்கைகள்';
+
+  @override
+  String get profileWorkDetails => 'பணி விவரங்கள்';
+
+  @override
+  String get profileNotice =>
+      'இந்தச் சாதனத்தில் சேமிக்கப்பட்டது. உங்கள் துறை, பணியிடம், பதவி மற்றும் சாதனம் ஆகியவை AI உதவியாளருடன் பகிரப்பட்டு, நீங்கள் சமர்ப்பிக்கும் அறிக்கைகளில் சேர்க்கப்படும். உங்கள் பெயர் சேர்க்கப்படாது.';
+
+  @override
+  String get profileName => 'பெயர்';
+
+  @override
+  String get profileDepartment => 'துறை';
+
+  @override
+  String get profileLocation => 'பணியிடம்';
+
+  @override
+  String get profileJobRole => 'பதவி';
+
+  @override
+  String get profileDevice => 'பணிச் சாதனம்';
+
+  @override
+  String get profileSave => 'சுயவிவரத்தைச் சேமி';
+
+  @override
+  String get profileSaved => 'சுயவிவரம் சேமிக்கப்பட்டது.';
+
+  @override
+  String get profileNotSaved =>
+      'இந்தச் சாதனத்தில் சுயவிவரத்தைச் சேமிக்க முடியவில்லை.';
+
+  @override
+  String get profileSignOut => 'வெளியேறு';
+
+  @override
+  String get profileSignOutFailed => 'வெளியேற முடியவில்லை. மீண்டும் முயலவும்.';
 }

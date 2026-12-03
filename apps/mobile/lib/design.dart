@@ -441,6 +441,13 @@ String incidentLabel(AppLocalizations strings, String type) => switch (type) {
   _ => type.replaceAll('_', ' '),
 };
 
+String workDetailLabel(AppLocalizations strings, String key) => switch (key) {
+  'department' => strings.profileDepartment,
+  'location' => strings.profileLocation,
+  'jobRole' => strings.profileJobRole,
+  _ => strings.profileDevice,
+};
+
 Widget facts(Json data, {bool submitted = true}) => Builder(
   builder: (context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -461,6 +468,8 @@ Widget facts(Json data, {bool submitted = true}) => Builder(
               'incidentType',
               'appName',
               'evidenceNotes',
+              for (final key in workDetailKeys)
+                if (data['workDetails']?[key] != null) key,
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 18),
@@ -482,7 +491,8 @@ Widget facts(Json data, {bool submitted = true}) => Builder(
                         'evidenceNotes': AppLocalizations.of(
                           context,
                         )!.evidenceNotesLabel,
-                      }[key]!,
+                      }[key] ??
+                          workDetailLabel(AppLocalizations.of(context)!, key),
                       style: TextStyle(
                         fontSize: 11,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -500,7 +510,7 @@ Widget facts(Json data, {bool submitted = true}) => Builder(
                           ),
                           'language' when data[key] == 'english' =>
                             AppLocalizations.of(context)!.englishLanguage,
-                          _ => '${data[key]}',
+                          _ => '${data[key] ?? data['workDetails'][key]}',
                         },
                         textDirection:
                             Bidi.detectRtlDirectionality('${data[key]}')

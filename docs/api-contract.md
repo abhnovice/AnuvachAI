@@ -1,6 +1,6 @@
 # API v1
 
-Base: `http://127.0.0.1:3000/api/v1`. JSON bodies; errors use `{ "error": "message", "details": [...] }` with details for validation errors. Unknown body/query fields are rejected. Dates are UTC ISO 8601; server timestamps describe receipt/update, not the incident time.
+Local base: `http://127.0.0.1:3000/api/v1`. The hosted service requires a Firebase ID token as `Authorization: Bearer TOKEN` on every v1 route. See [access](architecture.md#access). JSON bodies; errors use `{ "error": "message", "details": [...] }` with details for validation errors. Unknown body/query fields are rejected. Dates are UTC ISO 8601; server timestamps describe receipt/update, not the incident time.
 
 ## Creation
 
@@ -19,7 +19,11 @@ Base: `http://127.0.0.1:3000/api/v1`. JSON bodies; errors use `{ "error": "messa
 }
 ```
 
-Description: trimmed 10–5000 characters. Languages: `english | hindi | mixed`. Incident types: `support_call | suspicious_message | mistaken_report | other`. Optional appName max 200; evidenceNotes max 5000; both default to empty. Observations default to empty, max 10. Confirmation must be true.
+Description: trimmed 10–5000 characters. Languages: `english | hindi | mixed | ta | te | bn | kn | ml | ur | pa`. Incident types: `support_call | suspicious_message | mistaken_report | other | email_phishing | messaging_phishing | voice_phishing | deepfake_impersonation | qr_phishing | payment_fraud | mfa_fatigue | remote_access_scam`. Optional appName max 200; evidenceNotes max 5000; both default to empty. Observations default to empty, max 10. Confirmation must be true.
+
+Optional `workDetails` holds `department`, `location`, `jobRole` and `device`. Each is optional, trimmed and 1–100 characters. Other keys, including a name, are rejected. The app fills it from the [employee profile](architecture.md#employee-profile). It is stored in `facts`, shown to administrators and sent to triage as one employee statement.
+
+Optional `reporting` holds the conversation language, up to 12 transcript turns and up to 12 unknowns.
 
 An observation has `check: secure_screen_lock`, `platform: android`, boolean `value`, ISO `checkedAt`, and `source: client_public_api`. Value means configured/not configured, not security severity. Observation results are client-reported.
 
@@ -31,8 +35,9 @@ Report: `id` (ANV-prefixed UUID), `facts`, `createdAt`, `updatedAt`, `status`, `
 
 - `GET /reports`: report array, newest first. Optional `employeeId=demo-employee`, `status`, `incidentType` exact filters, plus optional `days=30|90|180` for a UTC receipt window. Omit days to preserve full history.
 - `GET /reports/:id`: employee report view.
-- `GET /reports/:id?view=admin`: adds `audit`, `policyCitations: null`, `aiSeverity: null`.
-- `GET /health` lives outside the v1 prefix and identifies the synthetic unauthenticated mode.
+- `GET /reports/:id?view=admin`: adds `audit`, triage or saved assessment, `incidentCategory` and `queueSeverity`. `policyCitations` and `aiSeverity` are always null and kept for older clients. `assess=true` requests a missing assessment.
+- `GET /reports/:id?translate=LANG`: returns a translated description only.
+- `GET /health` lives outside the v1 prefix and reports `firebase-authenticated` or `synthetic-demo-no-auth`.
 
 Admin notes are represented as note events in audit. Employee views exclude them. No pagination in this small local demo.
 
@@ -51,12 +56,36 @@ Every body includes integer `expectedVersion` matching the report version. Succe
 | `POST /reports/:id/notes`       | `text`, trimmed 1–5000 characters      |
 | `POST /reports/:id/escalations` | `confirmed: true`, `decision: escalate | do_not_escalate`, `reason` trimmed 3–5000 characters     |
 
-Escalate sets status to `escalated`; do_not_escalate records the decision without changing status. Escalated tickets can subsequently be moved to any ordinary status by a reviewer. No automatic severity or risk ranking.
+Escalate sets status to `escalated`; do_not_escalate records the decision without changing status. Escalated tickets can subsequently be moved to any ordinary status by a reviewer. Suggested severity comes from triage and is reviewed by an administrator.
 
-Audit events have increasing `sequence`, report association in storage, fixed synthetic `actor`, `action`, UTC `at`, and event `data`. Creation and each successful admin mutation add exactly one event atomically. Rejected and stale requests add none; idempotent creation retries add none.
+Audit events have increasing `sequence`, report association in storage, an `actor` (the Firebase UID, or a fixed synthetic name in local mode), `action`, UTC `at`, and event `data`. Creation and each successful admin mutation add exactly one event atomically. Rejected and stale requests add none; idempotent creation retries add none.
 
 Errors: 400 invalid input/confirmation; 404 missing ticket; 409 conflicting key or stale version; 500 storage/internal failure. Clients retain drafts on failure and refresh before resolving stale admin edits.
 
-## Stage 3 consumers
+`POST /reports/:id/severity-review` takes `severity`. `POST /reports/:id/triage-review` takes `proposalId`, `severity`, `team` and optional `incidentType`.
 
-Voice will populate the creation draft fields; it must pass through Flutter review before `POST /reports`. It can read employee history/detail through the existing GET endpoints using a future authenticated ownership context. Administrator workflow endpoints remain separate from voice tools. Do not expose unguarded escalation/status mutation tools to an employee voice agent.
+## Reporting assistant
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /reporting/turns` | One text turn: `sessionId` (UUID), `language`, `text`, optional `context` (up to 12 turns) and `attachment` (image, video or PDF, up to 8 MB). Returns `reply`, `unknowns` and sometimes `ticketDraft`. |
+| `GET /reporting/voice/stream` | Live voice WebSocket. Query: `language`, optional `voice=female\|male`, `ticketDraft=1`. |
+| `POST /reporting/access-briefing` | Short briefing from app and permission counts. |
+
+When `context` is supplied, it replaces the server's memory of that chat. The app puts saved work details in the first context turn. Neither endpoint creates a ticket.
+
+## Knowledge base (administrators)
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /admin/knowledge` | List documents and indexing state |
+| `GET /admin/knowledge/:id` | Read a document's passages |
+| `POST /admin/knowledge` | Add a PDF, Word, Markdown or text file, up to 5 MB |
+| `PATCH /admin/knowledge/:id` | Switch a document on or off |
+| `POST /admin/knowledge/index` | Embed passages that are still pending |
+
+See [knowledge base architecture](knowledge-base-architecture.md).
+
+## Other administrator endpoints
+
+`GET /admin/notifications`, `POST /admin/assistant` (website assistant) and `POST /admin/assessment-translation`.

@@ -1,19 +1,133 @@
 # Architecture
 
-Flutter uses an API repository (`Api`), a persisted draft state object (`Draft`), and Material screens. SharedPreferences saves drafts and reviewed retry payloads locally. Review is side-effect free. Editing invalidates confirmation. Submission requires explicit confirmation and durably records the retry payload before attempting HTTP. Successful acknowledgement clears the draft. Ambiguous failures retain the same key and payload, preventing duplicate tickets when retried.
+As of 3 December 2026. This page describes the code on `main`. Related pages: [agents](agents-architecture.md), [knowledge base](knowledge-base-architecture.md), [API](api-contract.md).
 
-React uses typed fetch requests, queue filters and a report-detail panel. Status, team/reviewer assignment, notes and escalation decisions persist through the API. Escalation uses a separate confirmation dialog and endpoint. Each mutation carries the displayed report version; stale changes return 409 and require refresh.
+## System
 
-Fastify validates input using Zod. SQLite stores immutable submitted facts within a versioned report record; administrator actions change report workflow fields and append audit events in one transaction. Schema version 1 is created at startup. Database triggers reject audit updates/deletes through SQL. This is local application-level append-only storage, not tamper-proof storage against a database owner.
+```mermaid
+flowchart TB
+  subgraph Clients
+    APP["Flutter employee app<br/>text, voice, reports, profile"]
+    WEB["React admin console<br/>dashboard, queue, knowledge base"]
+  end
+  AUTH["Firebase Authentication"]
+  HOST["Firebase Hosting<br/>static site, forwards /api"]
 
-## Boundaries
+  subgraph Run["One Cloud Run container, asia-south1"]
+    API["Fastify API<br/>validation, access, workflow, audit"]
+    BRIDGE["Python agent bridge, port 8000<br/>text, voice, translation, knowledge base"]
+    TRIAGE["Triage agent over A2A, port 8011"]
+    PROXY["AlloyDB Auth Proxy"]
+  end
 
-Employee responses omit administrator notes/audit. Administrator detail explicitly requests its view. This is response shaping, **not authorization**: anyone who can reach this demo API can ask for the admin view or change tickets. Demo identities and client confirmation flags are not trustworthy identity evidence. Device observations identify their client/API source; the server does not attest hardware or verify native execution.
+  FS[("Firestore<br/>reports and audit")]
+  ALLOY[("AlloyDB<br/>policy passages and embeddings")]
+  GEM["Gemini<br/>text, Live voice, triage, embeddings"]
+  RC["Firebase Remote Config<br/>translation overrides"]
 
-Data protection and security are distinct role values for assignment; reviewer is a synthetic display string. No sign-in, role switching, or privilege enforcement is implied.
+  APP -->|HTTPS and voice WebSocket| API
+  WEB --> HOST --> API
+  APP -.->|sign in| AUTH
+  WEB -.->|sign in| AUTH
+  API -.->|verify token and allowed UID| AUTH
+  APP -.-> RC
+  WEB -.-> RC
+  API <--> FS
+  API -->|loopback| BRIDGE
+  BRIDGE -->|confirmed report| TRIAGE
+  BRIDGE --> GEM
+  TRIAGE --> GEM
+  BRIDGE --> PROXY
+  TRIAGE --> PROXY
+  PROXY --> ALLOY
+```
 
-Before real employee data: enforce authenticated server identity, employee ownership on every read, server-issued administrator roles and separate data-protection permissions, note/audit access restrictions, reviewer/team membership validation, TLS, encrypted storage/backups, secrets management, retention/deletion policy, bounded pagination, rate limits and audit export/protection. Define which employee-visible status changes require notification and which facts each role needs. Do not trust an employeeId query parameter as access control.
+Voice from the app goes through the Fastify API, then the agent bridge, then Gemini Live. No client holds a Gemini credential or talks to a database.
 
-## Stage 3 seam
+Locally, SQLite replaces Firestore and sign-in is off.
 
-A future conversation adapter should produce the existing structured draft fields through a typed draft interface, without calling submission automatically. Employee review and confirmation remain mandatory. Voice capture/consent, transcript retention, retrieval citations, model outputs and triage need separately versioned contracts and tests. No inactive feature requests microphone access.
+## From incident to ticket
+
+```mermaid
+sequenceDiagram
+  actor E as Employee
+  participant A as Employee app
+  participant F as Fastify API
+  participant B as Agent bridge
+  participant T as Triage agent
+  actor S as Administrator
+  E->>A: Describes the incident by voice or text
+  A->>F: Turn, recent chat, saved work details
+  F->>B: Validated turn
+  B-->>A: Reply, open questions, optional draft
+  E->>A: Reviews the exact facts and confirms
+  A->>F: POST /reports with an idempotency key
+  F->>F: Saves ticket and audit event
+  F-->>A: Ticket ID
+  F->>B: Confirmed facts
+  B->>T: A2A task
+  T-->>F: Suggested type, severity, team, cited facts
+  S->>F: Confirms or corrects, assigns, closes
+  A->>F: Employee checks status
+```
+
+- Nothing is submitted until the employee confirms the reviewed facts. Editing cancels the confirmation.
+- The idempotency key makes a retry safe, so a lost reply does not create a second ticket.
+- If the agents are down, the ticket is still saved and triage is retried.
+- AI results are suggestions. One exception: a submitted, unassigned report can close automatically when Gemini rates it low against the severity rubric and no risk or question is outstanding. The closure is audited.
+
+## Employee profile
+
+```mermaid
+flowchart LR
+  P["Profile page"] -->|name| L[("This device only<br/>one profile per account")]
+  P -->|department, location,<br/>job role, device| L
+  L -->|work details, not name| C["First context turn<br/>text and voice assistants"]
+  L -->|work details, not name| R["Review screen"]
+  R -->|employee confirms| K["Ticket: facts.workDetails"]
+  K --> Q["Admin ticket view"]
+  K --> T["Triage: one employee statement"]
+```
+
+- The profile icon in the app bar opens name, email, work details, language, assistant voice, **My reports** and **Sign out**. Sign-out appears only when the app uses Firebase sign-in.
+- The profile is stored in app preferences on the device and is not encrypted. There is no server copy except the work details inside submitted reports.
+- Details are captured when the employee opens the review screen. Later profile changes do not alter earlier reports.
+- The triage agent is told that work details are background, not evidence, and must not change severity. See the [measurement](experiment-log.md#employee-profile-3-december-2026).
+- Report drafts are also kept per account, so signing out does not show one person's draft to the next.
+
+## Who owns what
+
+| Part | Responsibility |
+| --- | --- |
+| Employee app | Drafts, chat history, profile, retry payloads, consent |
+| Admin console | Display and versioned review actions |
+| Fastify API | Input validation (Zod), access, ticket lifecycle, audit, voice relay |
+| Python agents | Conversation, translation, policy search, triage, knowledge base |
+| Firestore or SQLite | Reports, assessments, audit events |
+| AlloyDB | Policy documents, passages and embeddings |
+
+Each change to a ticket carries the version the administrator saw. A stale change returns 409. Audit events are written in the same transaction as the change. They are append-only at application level, not tamper-proof against a database owner.
+
+## Access
+
+- In the hosted trial, the API verifies a Firebase ID token and accepts two configured accounts. Both currently have employee and administrator access.
+- Employee reads are limited to the signed-in owner. Employee responses leave out notes, audit and AI assessment.
+- With sign-in off (local mode), anyone who can reach the API can do anything. Keep it on loopback with synthetic data.
+
+## Deployment
+
+```mermaid
+flowchart LR
+  PUSH["Push to main"] --> GH["GitHub Actions<br/>build admin site"]
+  PUSH --> CB["Cloud Build trigger<br/>build container"]
+  GH --> FH["Firebase Hosting<br/>anuvachai.web.app"]
+  CB --> CR["Cloud Run<br/>anuvachai-git"]
+  PR["Pull request"] --> PV["Hosting preview only"]
+  APK["npm run build:mobile"] --> PHONE["Android APK, installed by hand"]
+```
+
+A push to `main` updates the live website and backend together. It does not update installed phones, import documents or change Cloud Run settings. `services/cloudbuild.yaml` targets a different service, `anuvach-backend`, and is not what serves the live site.
+
+## Before real employee data
+
+Separate employee and administrator roles, encrypted on-device storage, retention and deletion rules, rate limits, pagination, audit export, protected backups, and native review of translations.

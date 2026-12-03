@@ -138,11 +138,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Device checks are optional. Nothing is submitted until you review and confirm.';
 
   @override
-  String get consentStorageTitle => 'Stored locally for this demo';
+  String get consentStorageTitle => 'Where your information goes';
 
   @override
   String get consentStorageText =>
-      'Drafts stay on this device. Submitted reports go to the local API for administrator review.';
+      'Drafts and your profile are saved on this device. What you tell the assistant, and your saved work details, are processed by Google Gemini. Reports you submit are stored on the Anuvach server for administrators to review.';
 
   @override
   String get consentNotice =>
@@ -897,4 +897,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'Male';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileMyReports => 'My reports';
+
+  @override
+  String get profileWorkDetails => 'Work details';
+
+  @override
+  String get profileNotice =>
+      'Saved on this device. Your department, location, job role and device are shared with the AI assistant and added to reports you submit. Your name is not.';
+
+  @override
+  String get profileName => 'Name';
+
+  @override
+  String get profileDepartment => 'Department';
+
+  @override
+  String get profileLocation => 'Work location';
+
+  @override
+  String get profileJobRole => 'Job role';
+
+  @override
+  String get profileDevice => 'Work device';
+
+  @override
+  String get profileSave => 'Save profile';
+
+  @override
+  String get profileSaved => 'Profile saved.';
+
+  @override
+  String get profileNotSaved => 'Profile could not be saved on this device.';
+
+  @override
+  String get profileSignOut => 'Sign out';
+
+  @override
+  String get profileSignOutFailed => 'Could not sign out. Try again.';
 }

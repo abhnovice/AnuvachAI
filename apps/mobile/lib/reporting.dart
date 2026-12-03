@@ -7,11 +7,18 @@ import 'package:uuid/uuid.dart';
 
 typedef Json = Map<String, dynamic>;
 
-List<Json> reportingContext(List<Json> messages) {
+/// Profile details that are added to reports and shared with the assistant.
+const workDetailKeys = ['department', 'location', 'jobRole', 'device'];
+
+/// Recent chat turns, after the employee's saved work details when given.
+List<Json> reportingContext(
+  List<Json> messages, {
+  List<Json> profile = const [],
+}) {
   final shareable = messages
       .where((turn) => turn['speaker'] != 'local')
       .toList();
-  const limit = 12;
+  final limit = 12 - profile.length;
   final start = shareable.length > limit ? shareable.length - limit : 0;
   final recent = shareable.skip(start).toList();
   final priorObservation = shareable.take(start).lastWhere(
@@ -20,6 +27,7 @@ List<Json> reportingContext(List<Json> messages) {
   );
   // Keep the latest older observation without restoring image bytes or replaying the turn.
   return [
+    ...profile,
     if (priorObservation.isNotEmpty)
       {
         'speaker': 'agent',
@@ -184,8 +192,20 @@ class Api {
 }
 
 class Draft extends ChangeNotifier {
-  Draft(this.prefs, this.api) {
-    final saved = prefs.getString('draft');
+  Draft(
+    this.prefs,
+    this.api, {
+    String account = 'local-demo',
+    this.workDetails,
+    this.profileContext,
+  }) : storageKey = account == 'local-demo' ? 'draft' : 'draft:$account' {
+    // Drafts saved before sign-out existed belong to the account in use now.
+    final legacy = storageKey == 'draft' ? null : prefs.getString('draft');
+    if (legacy != null) {
+      if (!prefs.containsKey(storageKey)) prefs.setString(storageKey, legacy);
+      prefs.remove('draft');
+    }
+    final saved = prefs.getString(storageKey);
     if (saved != null) {
       try {
         final data = jsonDecode(saved) as Json;
@@ -202,6 +222,9 @@ class Draft extends ChangeNotifier {
   }
   final SharedPreferences prefs;
   final Api api;
+  final String storageKey;
+  final Map<String, String> Function()? workDetails;
+  final List<Json> Function()? profileContext;
   Json fields = {
     'employeeId': 'demo-employee',
     'description': '',
@@ -226,7 +249,7 @@ class Draft extends ChangeNotifier {
       'pending': pending,
     });
     _writes = _writes.catchError((_) {}).then((_) async {
-      if (!await prefs.setString('draft', snapshot)) {
+      if (!await prefs.setString(storageKey, snapshot)) {
         throw Exception('Draft could not be saved locally.');
       }
     });
@@ -305,16 +328,18 @@ class Draft extends ChangeNotifier {
         'unknowns': previous?['unknowns'] ?? <String>[],
       });
       await save();
-      final reply =
-          await api.call(
-                '/reporting/turns',
-                body: {
-                  'sessionId': sessionId,
-                  'language': language,
-                  'text': text,
-                },
-              )
-              as Json;
+      final profile = profileContext?.call() ?? const <Json>[];
+      final reply = await api.reportingTurn({
+        'sessionId': sessionId,
+        'language': language,
+        'text': text,
+        // Supplied context replaces the server's session, so include the chat.
+        if (profile.isNotEmpty)
+          'context': reportingContext(
+            (previous?['transcript'] as List? ?? []).cast<Json>(),
+            profile: profile,
+          ),
+      });
       if (key != sessionId || reviewed != null || locked || busy) return;
       update('reporting', {
         'language': language,
@@ -332,11 +357,17 @@ class Draft extends ChangeNotifier {
   }
 
   Json review() {
+    final details = workDetails?.call() ?? const <String, String>{};
     reviewed =
         jsonDecode(
               jsonEncode(
                 pending ??
-                    {...fields, 'language': 'english', 'confirmed': true},
+                    {
+                      ...fields,
+                      'language': 'english',
+                      if (details.isNotEmpty) 'workDetails': details,
+                      'confirmed': true,
+                    },
               ),
             )
             as Json;
@@ -361,7 +392,7 @@ class Draft extends ChangeNotifier {
       final result =
           await api.call('/reports', body: pending, key: key) as Json;
       // Retain acknowledged ticket until draft removal is durable.
-      if (!await prefs.remove('draft')) {
+      if (!await prefs.remove(storageKey)) {
         throw Exception(
           'Ticket saved, but local draft cleanup failed. Retry safely.',
         );

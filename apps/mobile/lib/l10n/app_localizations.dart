@@ -343,13 +343,13 @@ abstract class AppLocalizations {
   /// No description provided for @consentStorageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Stored locally for this demo'**
+  /// **'Where your information goes'**
   String get consentStorageTitle;
 
   /// No description provided for @consentStorageText.
   ///
   /// In en, this message translates to:
-  /// **'Drafts stay on this device. Submitted reports go to the local API for administrator review.'**
+  /// **'Drafts and your profile are saved on this device. What you tell the assistant, and your saved work details, are processed by Google Gemini. Reports you submit are stored on the Anuvach server for administrators to review.'**
   String get consentStorageText;
 
   /// No description provided for @consentNotice.
@@ -1743,6 +1743,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Male'**
   String get uiVoiceMale;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileMyReports.
+  ///
+  /// In en, this message translates to:
+  /// **'My reports'**
+  String get profileMyReports;
+
+  /// No description provided for @profileWorkDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Work details'**
+  String get profileWorkDetails;
+
+  /// No description provided for @profileNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. Your department, location, job role and device are shared with the AI assistant and added to reports you submit. Your name is not.'**
+  String get profileNotice;
+
+  /// No description provided for @profileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileName;
+
+  /// No description provided for @profileDepartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Department'**
+  String get profileDepartment;
+
+  /// No description provided for @profileLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Work location'**
+  String get profileLocation;
+
+  /// No description provided for @profileJobRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Job role'**
+  String get profileJobRole;
+
+  /// No description provided for @profileDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Work device'**
+  String get profileDevice;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save profile'**
+  String get profileSave;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved.'**
+  String get profileSaved;
+
+  /// No description provided for @profileNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile could not be saved on this device.'**
+  String get profileNotSaved;
+
+  /// No description provided for @profileSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get profileSignOut;
+
+  /// No description provided for @profileSignOutFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign out. Try again.'**
+  String get profileSignOutFailed;
 }
 
 class _AppLocalizationsDelegate

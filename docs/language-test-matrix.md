@@ -1,5 +1,7 @@
 # Stage 3 language test matrix
 
+> **Dated results.** These November tests used earlier models. The app now uses `gemini-3.8-live` for voice. The current speech results are in [the last section](#gemini-38-live-december-2026).
+
 Text uses `gemini-3.5-flash-lite` for reporting and real A2A triage. Speech uses `gemini-2.5-flash-native-audio-preview-12-2025` and eSpeak NG audio sent through the localhost workbench WebSocket. Results are from November 26, 2026.
 
 | Language | Synthetic case | Gemini text and A2A | Missing facts logged | Time to confirmed ticket (s) | A2A (s) | Speech first audio (s) | Speech input word recall |
@@ -46,3 +48,21 @@ One eSpeak NG fixture per language was streamed as mono PCM16 at 16 kHz through 
 | Punjabi | ਮੈਨੂੰ ਇੱਕ ਸ਼ੱਕੀ ਸਹਾਇਤਾ ਕਾਲ ਆਈ। | मैं एक शा की सहायता का | No reliable suspicious support call fact | ਮੈਂ ਸੁਰੱਖਿਆ ਘਟਨਾ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ। ਕਿਰਪਾ ਕਰਕੇ ਦੱਸੋ ਕਿ ਕੀ ਹੋਇਆ? | 7.215 s | Limited, use text fallback |
 
 English retained the essential fact. Hindi and Bengali mangled the sentence, Telugu, Malayalam and Urdu produced punctuation only, and Punjabi produced a fragment in Devanagari. An Urdu assistant reply asked about email even though the reference described a call. Tamil and Kannada supplied neither a final transcript nor audio. These are failures on the incident-fact rubric as well as on literal recall. Seven languages returned output audio bytes. The nine-language quality test exited with one failure as expected from these rows.
+
+## gemini-3.8-live, December 2026
+
+One synthesized sentence per language, streamed to Gemini Live with the selected language as a hint. Run in `us-central1` with Google Cloud login. This is one voice and one sentence each, not native-speaker or phone testing.
+
+| Language | Transcript matched the sentence | First audio after speech ended |
+| --- | --- | ---: |
+| English | Yes | 1.51 s |
+| Hindi | Yes | 1.64 s |
+| Tamil | Yes | 1.46 s |
+| Telugu | Yes | 1.33 s |
+| Bengali | Yes | 1.48 s |
+| Kannada | Yes | 1.52 s |
+| Malayalam | Yes | 1.52 s |
+| Urdu | Yes | 1.44 s |
+| Punjabi | Yes | 1.46 s |
+| Hindi with English | Meaning kept, written in Devanagari | 1.52 s |
+| Tamil with English | Meaning kept, written in Tamil script | 2.43 s |

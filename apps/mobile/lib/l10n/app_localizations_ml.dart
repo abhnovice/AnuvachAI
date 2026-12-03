@@ -138,11 +138,11 @@ class AppLocalizationsMl extends AppLocalizations {
       'ഉപകരണ പരിശോധനകൾ ഓപ്ഷണലാണ്, നിങ്ങൾ അനുവദിച്ചാൽ മാത്രമേ ഉൾപ്പെടുത്തൂ.';
 
   @override
-  String get consentStorageTitle => 'സുരക്ഷിത സംഭരണം';
+  String get consentStorageTitle => 'നിങ്ങളുടെ വിവരങ്ങൾ എവിടെ സൂക്ഷിക്കുന്നു';
 
   @override
   String get consentStorageText =>
-      'റിപ്പോർട്ടുകൾ എൻക്രിപ്റ്റ് ചെയ്തതും ആന്തരികമായി മാത്രം ഉപയോഗിക്കുന്നതുമാണ്.';
+      'ഡ്രാഫ്റ്റുകളും നിങ്ങളുടെ പ്രൊഫൈലും ഈ ഡിവൈസിലാണ് സേവ് ചെയ്തിരിക്കുന്നത്. നിങ്ങൾ അസിസ്റ്റന്റിനോട് പറയുന്ന കാര്യങ്ങളും സേവ് ചെയ്ത നിങ്ങളുടെ ജോലി വിവരങ്ങളും Google Gemini ആണ് പ്രോസസ്സ് ചെയ്യുന്നത്. അഡ്മിനിസ്ട്രേറ്റർമാർക്ക് പരിശോധിക്കാനായി, നിങ്ങൾ സമർപ്പിക്കുന്ന റിപ്പോർട്ടുകൾ Anuvach സെർവറിലാണ് സൂക്ഷിക്കുന്നത്.';
 
   @override
   String get consentNotice =>
@@ -906,4 +906,48 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'പുരുഷൻ';
+
+  @override
+  String get profileTitle => 'പ്രൊഫൈൽ';
+
+  @override
+  String get profileMyReports => 'എന്റെ റിപ്പോർട്ടുകൾ';
+
+  @override
+  String get profileWorkDetails => 'ജോലി വിവരങ്ങൾ';
+
+  @override
+  String get profileNotice =>
+      'ഈ ഉപകരണത്തിൽ സേവ് ചെയ്തിരിക്കുന്നു. നിങ്ങളുടെ ഡിപ്പാർട്ട്‌മെന്റ്, ജോലിസ്ഥലം, ജോലി തസ്തിക, ഉപകരണം എന്നിവ AI അസിസ്റ്റന്റുമായി പങ്കിടുകയും നിങ്ങൾ സമർപ്പിക്കുന്ന റിപ്പോർട്ടുകളിൽ ചേർക്കുകയും ചെയ്യും. നിങ്ങളുടെ പേര് ഇതിൽ ഉൾപ്പെടില്ല.';
+
+  @override
+  String get profileName => 'പേര്';
+
+  @override
+  String get profileDepartment => 'ഡിപ്പാർട്ട്‌മെന്റ്';
+
+  @override
+  String get profileLocation => 'ജോലിസ്ഥലം';
+
+  @override
+  String get profileJobRole => 'ജോലി തസ്തിക';
+
+  @override
+  String get profileDevice => 'ജോലി ഉപകരണം';
+
+  @override
+  String get profileSave => 'പ്രൊഫൈൽ സേവ് ചെയ്യുക';
+
+  @override
+  String get profileSaved => 'പ്രൊഫൈൽ സേവ് ചെയ്തു.';
+
+  @override
+  String get profileNotSaved => 'ഈ ഉപകരണത്തിൽ പ്രൊഫൈൽ സേവ് ചെയ്യാനായില്ല.';
+
+  @override
+  String get profileSignOut => 'സൈൻ ഔട്ട്';
+
+  @override
+  String get profileSignOutFailed =>
+      'സൈൻ ഔട്ട് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.';
 }

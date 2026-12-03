@@ -31,6 +31,15 @@ export const observation = z
     source: z.literal("client_public_api"),
   })
   .strict();
+const workDetail = z.string().trim().min(1).max(100).optional();
+export const workDetails = z
+  .object({
+    department: workDetail,
+    location: workDetail,
+    jobRole: workDetail,
+    device: workDetail,
+  })
+  .strict();
 export const createReport = z
   .object({
     employeeId: z.literal("demo-employee"),
@@ -51,6 +60,7 @@ export const createReport = z
     appName: z.string().trim().max(200).default(""),
     evidenceNotes: z.string().trim().max(5000).default(""),
     observations: z.array(observation).max(10).default([]),
+    workDetails: workDetails.optional(),
     reporting: z
       .object({
         language: z.enum([

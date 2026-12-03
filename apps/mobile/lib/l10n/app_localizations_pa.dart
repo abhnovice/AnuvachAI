@@ -138,11 +138,11 @@ class AppLocalizationsPa extends AppLocalizations {
       'ਡਿਵਾਈਸ ਜਾਂਚਾਂ ਵਿਕਲਪਿਕ ਹਨ ਅਤੇ ਕੇਵਲ ਤੁਹਾਡੀ ਇਜਾਜ਼ਤ ਨਾਲ ਹੀ ਸ਼ਾਮਲ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।';
 
   @override
-  String get consentStorageTitle => 'ਸੁਰੱਖਿਅਤ ਸਟੋਰੇਜ';
+  String get consentStorageTitle => 'ਤੁਹਾਡੀ ਜਾਣਕਾਰੀ ਕਿੱਥੇ ਜਾਂਦੀ ਹੈ';
 
   @override
   String get consentStorageText =>
-      'ਰਿਪੋਰਟਾਂ ਨੂੰ ਐਨਕ੍ਰਿਪਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕੇਵਲ ਅੰਦਰੂਨੀ ਤੌਰ \'ਤੇ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।';
+      'ਡਰਾਫਟ ਅਤੇ ਤੁਹਾਡੀ ਪ੍ਰੋਫਾਈਲ ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਸੇਵ ਕੀਤੇ ਜਾਂਦੇ ਹਨ। ਤੁਸੀਂ ਅਸਿਸਟੈਂਟ ਨੂੰ ਜੋ ਕੁਝ ਦੱਸਦੇ ਹੋ, ਅਤੇ ਤੁਹਾਡੇ ਕੰਮ ਦੇ ਸੇਵ ਕੀਤੇ ਵੇਰਵੇ, Google Gemini ਦੁਆਰਾ ਪ੍ਰੋਸੈਸ ਕੀਤੇ ਜਾਂਦੇ ਹਨ। ਤੁਹਾਡੇ ਵੱਲੋਂ ਸਬਮਿਟ ਕੀਤੀਆਂ ਗਈਆਂ ਰਿਪੋਰਟਾਂ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰਾਂ ਦੀ ਸਮੀਖਿਆ ਲਈ Anuvach ਸਰਵਰ \'ਤੇ ਸਟੋਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।';
 
   @override
   String get consentNotice =>
@@ -897,4 +897,48 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'ਮਰਦ';
+
+  @override
+  String get profileTitle => 'ਪ੍ਰੋਫ਼ਾਈਲ';
+
+  @override
+  String get profileMyReports => 'ਮੇਰੀਆਂ ਰਿਪੋਰਟਾਂ';
+
+  @override
+  String get profileWorkDetails => 'ਕੰਮ ਦੇ ਵੇਰਵੇ';
+
+  @override
+  String get profileNotice =>
+      'ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਸੇਵ ਰਹਿੰਦਾ ਹੈ। ਤੁਹਾਡਾ ਵਿਭਾਗ, ਕੰਮ ਦੀ ਥਾਂ, ਅਹੁਦਾ ਅਤੇ ਡਿਵਾਈਸ AI ਅਸਿਸਟੈਂਟ ਨਾਲ ਸਾਂਝੇ ਕੀਤੇ ਜਾਂਦੇ ਹਨ ਅਤੇ ਤੁਹਾਡੇ ਵੱਲੋਂ ਜਮ੍ਹਾਂ ਕੀਤੀਆਂ ਰਿਪੋਰਟਾਂ ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤੇ ਜਾਂਦੇ ਹਨ। ਤੁਹਾਡਾ ਨਾਮ ਨਹੀਂ।';
+
+  @override
+  String get profileName => 'ਨਾਮ';
+
+  @override
+  String get profileDepartment => 'ਵਿਭਾਗ';
+
+  @override
+  String get profileLocation => 'ਕੰਮ ਦੀ ਥਾਂ';
+
+  @override
+  String get profileJobRole => 'ਅਹੁਦਾ';
+
+  @override
+  String get profileDevice => 'ਕੰਮ ਦਾ ਡਿਵਾਈਸ';
+
+  @override
+  String get profileSave => 'ਪ੍ਰੋਫ਼ਾਈਲ ਸੇਵ ਕਰੋ';
+
+  @override
+  String get profileSaved => 'ਪ੍ਰੋਫ਼ਾਈਲ ਸੇਵ ਹੋ ਗਈ।';
+
+  @override
+  String get profileNotSaved => 'ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਪ੍ਰੋਫ਼ਾਈਲ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ।';
+
+  @override
+  String get profileSignOut => 'ਸਾਈਨ ਆਊਟ';
+
+  @override
+  String get profileSignOutFailed =>
+      'ਸਾਈਨ ਆਊਟ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।';
 }

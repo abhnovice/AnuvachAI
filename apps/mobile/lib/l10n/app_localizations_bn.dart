@@ -138,11 +138,11 @@ class AppLocalizationsBn extends AppLocalizations {
       'ডিভাইস পরীক্ষা ঐচ্ছিক এবং আপনার অনুমতি পেলেই অন্তর্ভুক্ত করা হয়।';
 
   @override
-  String get consentStorageTitle => 'সুরক্ষিত সঞ্চয়স্থান';
+  String get consentStorageTitle => 'আপনার তথ্য যেখানে যায়';
 
   @override
   String get consentStorageText =>
-      'রিপোর্ট এনক্রিপ্ট করা হয় এবং শুধুমাত্র অভ্যন্তরীণভাবে ব্যবহৃত হয়।';
+      'ড্রাফট এবং আপনার প্রোফাইল এই ডিভাইসে সংরক্ষিত থাকে। আপনি অ্যাসিস্ট্যান্টকে যা বলেন এবং আপনার সংরক্ষিত কাজের বিবরণ Google Gemini দ্বারা প্রসেস করা হয়। আপনার জমা দেওয়া রিপোর্ট অ্যাডমিনিস্ট্রেটরদের পর্যালোচনার জন্য Anuvach সার্ভারে সংরক্ষিত থাকে।';
 
   @override
   String get consentNotice =>
@@ -900,4 +900,47 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'পুরুষ';
+
+  @override
+  String get profileTitle => 'প্রোফাইল';
+
+  @override
+  String get profileMyReports => 'আমার রিপোর্ট';
+
+  @override
+  String get profileWorkDetails => 'কাজের বিবরণ';
+
+  @override
+  String get profileNotice =>
+      'এই ডিভাইসে সংরক্ষিত। আপনার বিভাগ, কাজের অবস্থান, পদের দায়িত্ব ও ডিভাইস AI সহকারীর সাথে শেয়ার করা হয় এবং আপনার জমা দেওয়া রিপোর্টে যোগ করা হয়। আপনার নাম নয়।';
+
+  @override
+  String get profileName => 'নাম';
+
+  @override
+  String get profileDepartment => 'বিভাগ';
+
+  @override
+  String get profileLocation => 'কাজের অবস্থান';
+
+  @override
+  String get profileJobRole => 'কাজের পদ';
+
+  @override
+  String get profileDevice => 'কাজের ডিভাইস';
+
+  @override
+  String get profileSave => 'প্রোফাইল সেভ করুন';
+
+  @override
+  String get profileSaved => 'প্রোফাইল সেভ হয়েছে।';
+
+  @override
+  String get profileNotSaved => 'এই ডিভাইসে প্রোফাইল সেভ করা যায়নি।';
+
+  @override
+  String get profileSignOut => 'সাইন আউট';
+
+  @override
+  String get profileSignOutFailed => 'সাইন আউট করা যায়নি। আবার চেষ্টা করুন।';
 }

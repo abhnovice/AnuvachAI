@@ -1,5 +1,7 @@
 # Size optimization — 2026-11-25
 
+> **Historical measurements** from 25 November 2026. An ARM64 release build on 3 December 2026 was 22.1 MB, including Noto fonts for seven more scripts.
+
 The UI, reporting behavior, charts, synthetic examples, native checks and full font coverage are retained. No new runtime dependencies were added.
 
 ## Android

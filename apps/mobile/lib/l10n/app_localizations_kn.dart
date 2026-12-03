@@ -139,11 +139,11 @@ class AppLocalizationsKn extends AppLocalizations {
       'ಸಾಧನದ ಪರಿಶೀಲನೆಗಳು ಐಚ್ಛಿಕವಾಗಿವೆ ಮತ್ತು ನೀವು ಅನುಮತಿಸಿದರೆ ಮಾತ್ರ ಒಳಗೊಂಡಿರುತ್ತವೆ.';
 
   @override
-  String get consentStorageTitle => 'ಸುರಕ್ಷಿತ ಸಂಗ್ರಹಣೆ';
+  String get consentStorageTitle => 'ನಿಮ್ಮ ಮಾಹಿತಿ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತದೆ';
 
   @override
   String get consentStorageText =>
-      'ವರದಿಗಳನ್ನು ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು ಆಂತರಿಕವಾಗಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ.';
+      'ಡ್ರಾಫ್ಟ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ನೀವು ಅಸಿಸ್ಟೆಂಟ್‌ಗೆ ಹೇಳುವ ವಿಷಯಗಳು ಮತ್ತು ನಿಮ್ಮ ಉಳಿಸಲಾದ ಕೆಲಸದ ವಿವರಗಳನ್ನು Google Gemini ಪ್ರಕ್ರಿಯೆಗೊಳಿಸುತ್ತದೆ. ನಿರ್ವಾಹಕರು ಪರಿಶೀಲಿಸುವುದಕ್ಕಾಗಿ, ನೀವು ಸಲ್ಲಿಸುವ ವರದಿಗಳನ್ನು Anuvach ಸರ್ವರ್‌ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ.';
 
   @override
   String get consentNotice =>
@@ -904,4 +904,48 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get uiVoiceMale => 'ಪುರುಷ';
+
+  @override
+  String get profileTitle => 'ಪ್ರೊಫೈಲ್';
+
+  @override
+  String get profileMyReports => 'ನನ್ನ ವರದಿಗಳು';
+
+  @override
+  String get profileWorkDetails => 'ಕೆಲಸದ ವಿವರಗಳು';
+
+  @override
+  String get profileNotice =>
+      'ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಇಲಾಖೆ, ಸ್ಥಳ, ಹುದ್ದೆ ಮತ್ತು ಸಾಧನದ ವಿವರಗಳನ್ನು AI ಅಸಿಸ್ಟೆಂಟ್ ಜೊತೆ ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತದೆ ಮತ್ತು ನೀವು ಸಲ್ಲಿಸುವ ವರದಿಗಳಿಗೆ ಸೇರಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಹೆಸರನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.';
+
+  @override
+  String get profileName => 'ಹೆಸರು';
+
+  @override
+  String get profileDepartment => 'ಇಲಾಖೆ';
+
+  @override
+  String get profileLocation => 'ಕೆಲಸದ ಸ್ಥಳ';
+
+  @override
+  String get profileJobRole => 'ಹುದ್ದೆ';
+
+  @override
+  String get profileDevice => 'ಕೆಲಸದ ಸಾಧನ';
+
+  @override
+  String get profileSave => 'ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ';
+
+  @override
+  String get profileSaved => 'ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get profileNotSaved => 'ಈ ಸಾಧನದಲ್ಲಿ ಪ್ರೊಫೈಲ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.';
+
+  @override
+  String get profileSignOut => 'ಸೈನ್ ಔಟ್';
+
+  @override
+  String get profileSignOutFailed =>
+      'ಸೈನ್ ಔಟ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 }

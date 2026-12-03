@@ -15,6 +15,7 @@ import 'device_review.dart';
 import 'design.dart';
 import 'language.dart';
 import 'new_tabs.dart';
+import 'profile.dart';
 import 'saved_chats.dart';
 import 'reports_dashboard.dart';
 import 'l10n/app_localizations.dart';
@@ -179,6 +180,7 @@ class _AnuvachAppState extends State<AnuvachApp> {
       account: account ?? 'local-demo',
       prefs: widget.prefs,
       api: widget.api,
+      auth: auth,
       language: language,
       mode: mode,
       onLanguage: setLanguage,
@@ -223,7 +225,9 @@ class Home extends StatefulWidget {
     this.autoStartVoice = false,
     this.claimWelcome,
     this.account = 'local-demo',
+    this.auth,
   });
+  final FirebaseAuth? auth;
   final SharedPreferences prefs;
   final Api api;
   final String language;
@@ -239,7 +243,14 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> with WidgetsBindingObserver {
-  late final Draft draft = Draft(widget.prefs, widget.api);
+  late final profile = WorkProfile(widget.prefs, widget.account);
+  late final Draft draft = Draft(
+    widget.prefs,
+    widget.api,
+    account: widget.account,
+    workDetails: () => profile.details,
+    profileContext: () => profile.context,
+  );
   List<Json> reports = [];
   String? error;
   bool loading = false;
@@ -264,6 +275,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     pages.dispose();
     draft.dispose();
+    profile.dispose();
     super.dispose();
   }
 
@@ -277,6 +289,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   String noticeId(Json report) => '${report['id']}:${report['updatedAt']}';
   List<Json> get unreadReports => reports.where((report) =>
       report['status'] != 'submitted' && !seenReports.contains(noticeId(report))).toList();
+
+  void openProfile() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ProfilePage(
+        profile: profile,
+        auth: widget.auth,
+        language: widget.language,
+        onLanguage: widget.onLanguage,
+        voice: widget.api.voice,
+        onMyReports: () {
+          setState(() {
+            showReports = true;
+            reportStatusFilter = null;
+          });
+          pages.jumpToPage(1);
+        },
+      ),
+    ),
+  );
 
   Future<void> showReportUpdates() async {
     final unread = unreadReports;
@@ -533,6 +565,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             voice: widget.api.voice,
             onRefresh: kDebugMode ? widget.onRefreshTranslations : null,
           ),
+          IconButton(
+            tooltip: strings.profileTitle,
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: openProfile,
+          ),
         ],
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
@@ -554,6 +591,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               api: widget.api,
               sessionId: activeChat.id,
               restoreContext: true,
+              profileContext: () => profile.context,
               onMessagesChanged: () => saveChat(activeChat),
               onTitle: (title) {
                 if (activeChat.deleted || activeChat.suggestedTitle != null) return;
@@ -998,6 +1036,7 @@ class _ReportFormState extends State<ReportForm> {
         api: draft.api,
         language: reportLanguage,
         enabled: !draft.locked && !reviewing,
+        contextForVoice: draft.profileContext,
         reviewTicket: useVoiceDraft,
       ),
       ListenableBuilder(

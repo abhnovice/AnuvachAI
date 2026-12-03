@@ -32,6 +32,10 @@ export const languages = {
 export type Language = keyof typeof languages;
 
 const en = {
+  work_department: "Department",
+  work_location: "Work location",
+  work_jobRole: "Job role",
+  work_device: "Work device",
   kbPreview: "Preview",
   kbPreviewNote: "This is the text the assistant searches. Layout and images are not kept.",
   kbChooseIssuer: "Choose who issued it",
@@ -267,6 +271,10 @@ const dictionaries: Record<
   en,
   hi,
   ta: {
+    work_department: "துறை",
+    work_location: "பணியிடம்",
+    work_jobRole: "பதவி",
+    work_device: "பணிச் சாதனம்",
     kbPreview: "முன்னோட்டம்",
     kbPreviewNote: "உதவியாளர் தேடும் உரை இதுவே. தளவமைப்பு மற்றும் படங்கள் தக்கவைக்கப்படாது.",
     kbChooseIssuer: "வழங்கியவரைத் தேர்ந்தெடுக்கவும்",

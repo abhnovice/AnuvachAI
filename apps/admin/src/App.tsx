@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePageScroll } from "./usePageScroll";
 import { KnowledgeBase } from "./KnowledgeBase";
@@ -41,6 +41,7 @@ export type Report = {
     incidentType: string;
     appName: string;
     evidenceNotes: string;
+    workDetails?: Partial<Record<(typeof workDetailKeys)[number], string>>;
     observations: {
       check: string;
       value: boolean;
@@ -58,6 +59,7 @@ export type Report = {
     data: Record<string, unknown>;
   }[];
 };
+const workDetailKeys = ["department", "location", "jobRole", "device"] as const;
 const statuses = [
   "submitted",
   "in_review",
@@ -1208,6 +1210,15 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                       <dd>{detail.facts.appName || t("notSupplied")}</dd>
                       <dt>{t("evidenceNotes")}</dt>
                       <dd>{detail.facts.evidenceNotes || t("notSupplied")}</dd>
+                      {workDetailKeys.map(
+                        (key) =>
+                          detail.facts.workDetails?.[key] && (
+                            <Fragment key={key}>
+                              <dt>{t(`work_${key}`)}</dt>
+                              <dd dir="auto">{detail.facts.workDetails[key]}</dd>
+                            </Fragment>
+                          ),
+                      )}
                     </dl>
                     <h3>
                       <Icon name="shield" size={18} />

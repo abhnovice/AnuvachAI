@@ -161,3 +161,20 @@ Run the isolated agents with `A2A_PORT=18120 WORKBENCH_PORT=18020 TRIAGE_AGENT_C
 Stage 4 RAG can begin locally using the nine-language text baseline. Deployment requires authentication, ownership and administrator authorization, TLS and rate limits, transcript and audit retention policies, and physical-device voice verification for any advertised voice support. See the [local voice contract and security notes](../services/agents/README.md#stage-3-voice-closeout).
 
 On the emulator, `flutter test --no-pub integration_test/voice_channel_test.dart -d emulator-5554` passed PCM frame capture, audio writes, and playback clearing. Permission was granted to the emulator test app by preinstalling its debug APK with `adb -s emulator-5554 install -r -g build/app/outputs/flutter-apk/app-debug.apk`. The employee's status display passed with `flutter test --no-pub integration_test/reviewed_ticket_test.dart -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:13120 --dart-define=STAGE3_REVIEWED_TICKET=ANV-fed67f14-bdc0-48d5-bdc5-8f5566290e8d`. No physical phone or human listening test was available. Interruption was verified at the Flutter client with mocked voice events. Native audio I/O, real Gemini speech transport, and end-to-end text each have separate verification.
+
+## Employee profile, 3 December 2026
+
+Tested locally with Gemini through Google Cloud login. Each triage case was run 30 times per profile with `gemini-3.5-flash-lite`. The figures are suggested severity.
+
+| Report | No profile | Finance, accountant | Chief financial officer |
+| --- | --- | --- | --- |
+| Caller asked for a code, employee refused | 12 low, 18 moderate | 12 low, 18 moderate | 1 low, 29 moderate |
+| Caller had AnyDesk installed, screen went blank | 30 high | 30 high | 25 high, 5 failed with HTTP 503 |
+| Odd invoice email, not opened | 28 low, 2 moderate | 27 low, 3 moderate | 21 low, 9 moderate |
+
+- The first wording only said that work details must not raise severity. In 10 runs of the first report, low ratings went from 2 with no profile to 7 for the executive. The instruction was rewritten to say that details must not change the rating. The table is from the final wording.
+- An executive profile still leads to somewhat more cautious ratings.
+- The same report can be rated differently on repeated runs, with or without a profile. An administrator should review severity.
+- Text agent: with a profile it named the saved department and device, and asked whether the usual laptop or another device was involved. Voice agent: one English question returned audio that referred to the saved profile.
+- `gemini-3.8-flash` timed out repeatedly during this session, with both the old and new agent code. Ticket drafting by text with a profile was therefore not confirmed.
+

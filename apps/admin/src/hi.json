@@ -194,5 +194,9 @@
   "kbPreview": "पूर्वावलोकन",
   "kbPreviewNote": "सहायक इसी टेक्स्ट में खोज करता है। लेआउट और इमेज सुरक्षित नहीं रखे जाते हैं।",
   "kbChooseIssuer": "जारीकर्ता चुनें",
-  "kbOtherIssuer": "अन्य जारीकर्ता"
+  "kbOtherIssuer": "अन्य जारीकर्ता",
+  "work_department": "विभाग",
+  "work_location": "काम की लोकेशन",
+  "work_jobRole": "पद",
+  "work_device": "काम का डिवाइस"
 }

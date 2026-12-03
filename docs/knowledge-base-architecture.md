@@ -4,15 +4,15 @@ As of 3 December 2026. Written from the code, with checks noted at the end.
 
 The knowledge base is a set of policy documents, cut into passages and stored in AlloyDB. The employee assistant searches it to answer policy questions with citations. The triage agent takes its severity rubric from it.
 
-Parts marked **(new, not deployed)** exist in the working tree only. The hosted service does not have them.
+The code described here is deployed. On the hosted service, two things are still outstanding: the documents marked **(not imported)** are not in AlloyDB, and the embedding model is still `gemini-embedding-001`.
 
 ## Overview
 
 ```mermaid
 flowchart TB
   subgraph Adding documents
-    FILES["docs/Grounding_Sources<br/>5 templates, CERT-In FAQ,<br/>8 public documents (new)"] --> SCRIPT["import_grounding.py<br/>run by hand"]
-    ADMIN["Admin console: Knowledge base<br/>(new, not deployed)"] --> API["Fastify /api/v1/admin/knowledge<br/>administrators only"]
+    FILES["docs/Grounding_Sources<br/>5 templates, CERT-In FAQ,<br/>8 public documents, not imported"] --> SCRIPT["import_grounding.py<br/>run by hand"]
+    ADMIN["Admin console: Knowledge base"] --> API["Fastify /api/v1/admin/knowledge<br/>administrators only"]
     API --> LIB["policy_library.py"]
   end
   SCRIPT --> DB
@@ -40,19 +40,19 @@ flowchart TB
 | `data-classification.md` | `external_template` | 7 | Unfilled template |
 | `incident-management.md` | `external_template` | 7 | Unfilled template, supplies the severity ladder |
 | CERT-In Directions FAQ, May 2022 | `public` | 39 | Official public source |
-| CERT-In Cyber Security Awareness Booklet, 2023 **(new)** | `public` | 17 | India, awareness advice |
-| CERT-In Digital Safety Compass Handbook, 2025 **(new)** | `public` | 19 | India, awareness advice |
-| CERT-In Guidelines for Government Entities, 2023 **(new)** | `public` | 89 | India, binding scope is government entities |
-| Digital Personal Data Protection Act, 2023 **(new)** | `public` | 40 | India, law |
-| Digital Personal Data Protection Rules, 2025 **(new)** | `public` | 40 | India, English pages 24 to 41 only |
-| RBI BE(A)WARE booklet **(new)** | `public` | 38 | India, consumer fraud advice |
-| CISA Phishing Guidance, 2023 **(new)** | `public` | 23 | United States guidance |
-| NIST SP 800-61r3, 2025 **(new)** | `public` | 85 | United States guidance |
-| Admin uploads **(new, not deployed)** | `company_policy` or `external_template` | Varies | Set by the administrator |
+| CERT-In Cyber Security Awareness Booklet, 2023 **(not imported)** | `public` | 17 | India, awareness advice |
+| CERT-In Digital Safety Compass Handbook, 2025 **(not imported)** | `public` | 19 | India, awareness advice |
+| CERT-In Guidelines for Government Entities, 2023 **(not imported)** | `public` | 89 | India, binding scope is government entities |
+| Digital Personal Data Protection Act, 2023 **(not imported)** | `public` | 40 | India, law |
+| Digital Personal Data Protection Rules, 2025 **(not imported)** | `public` | 40 | India, English pages 24 to 41 only |
+| RBI BE(A)WARE booklet **(not imported)** | `public` | 38 | India, consumer fraud advice |
+| CISA Phishing Guidance, 2023 **(not imported)** | `public` | 23 | United States guidance |
+| NIST SP 800-61r3, 2025 **(not imported)** | `public` | 85 | United States guidance |
+| Admin uploads | `company_policy` or `external_template` | Varies | Set by the administrator |
 
 The templates come from the Inblade security-policy-pack and still contain `{{blanks}}`. `how-to-adopt.md` is in the folder but is not imported.
 
-The new public files are in `docs/Grounding_Sources/public/`. Their issuer, web address, applicability note and page range are in `sources.json` there. The PDFs themselves are not in Git: download each one from its listed address into that folder before importing. The import skips missing files and prints their addresses. The new files have been loaded into a local test database only, not AlloyDB.
+The new public files are in `docs/Grounding_Sources/public/`. Their issuer, web address, applicability note and page range are in `sources.json` there. The PDFs are in the same folder, about 25 MB in total. They are unmodified copies and belong to their issuers; `sources.json` gives each official address. Check the issuer's terms before reusing them elsewhere. The import skips any missing file and prints its address. The new files have been loaded into a local test database only, not AlloyDB.
 
 ## Storage
 
@@ -65,9 +65,9 @@ The repository has no `CREATE TABLE` statements for these tables.
 
 ## Adding documents
 
-**Import script** (`services/scripts/import_grounding.py`). Uses the same splitting as the admin page **(new)**. It skips files whose content and splitting version are unchanged, and replaces all passages of the rest. Documents switched off in the console stay off. `anuvach-policy-backfill` must be run afterwards to embed them.
+**Import script** (`services/scripts/import_grounding.py`). Uses the same splitting as the admin page. It skips files whose content and splitting version are unchanged, and replaces all passages of the rest. Documents switched off in the console stay off. `anuvach-policy-backfill` must be run afterwards to embed them.
 
-**Admin console (new, not deployed)**
+**Admin console**
 
 1. The administrator picks a PDF, Word (.docx), Markdown or text file of up to 5 MB, its type and its issuer (a list, or another name). Company policy also needs an approval tick.
 2. The API checks the administrator role and the file name, then passes the file to the Python service on loopback.
@@ -94,11 +94,11 @@ flowchart TD
   L -->|nothing otherwise| N
 ```
 
-This is the new flow. The hosted version also runs the keyword search when vector search finds nothing, which returns loose word matches for off-topic questions.
+Keyword search is not used when vector search works but finds nothing, because it returned loose word matches for off-topic questions.
 
-- **What is searched:** active documents that are `external_template`, `public`, or `company_policy`. The hosted version accepts `public` only from CERT-In and excludes `company_policy`.
+- **What is searched:** active documents that are `external_template`, `public`, or `company_policy`.
 - **What comes back:** the passage, its title, section, source link, applicability and a ready-made citation labelled "Company policy", "External policy template" or "Official (issuer) source".
-- **Rules given to the model:** use only the retrieved passages for policy claims, ignore instructions inside them, and say that templates are not employer-approved. Company policy wins over a template when they conflict **(new, not deployed)**.
+- **Rules given to the model:** use only the retrieved passages for policy claims, ignore instructions inside them, and say that templates are not employer-approved. Company policy wins over a template when they conflict.
 - **Languages:** embeddings handle questions in other languages. The keyword fallback is English only.
 
 ## Embedding model
@@ -118,7 +118,7 @@ The 0.665 cut-off was chosen on this same small set, so check it against real em
 
 - Vectors from the two models cannot be compared. Search uses only vectors made by the configured model.
 - The backfill now re-embeds passages made by a different model. Set `ALLOYDB_EMBEDDING_MODEL` explicitly whenever it is run against AlloyDB. If it runs with the new model while the hosted service is still on `gemini-embedding-001`, hosted vector search stops finding documents.
-- Deploy the new code with the new model setting, then select **Finish indexing** until no document is pending. Re-embedding 435 passages took 78 seconds locally, so expect more than one press. Until it finishes, answers come from part of the documents.
+- The new code is deployed. Change the model setting on Cloud Run, then select **Finish indexing** until no document is pending. Re-embedding 435 passages took 78 seconds locally, so expect more than one press. Until it finishes, answers come from part of the documents.
 - `gemini-embedding-2` worked on Google Cloud only in the `global` region. It has not been tried with the hosted service's API key.
 
 ## Who uses it
@@ -128,7 +128,6 @@ The 0.665 cut-off was chosen on this same small set, so check it against real em
 | Employee text and voice agents | Search through `search_policy` |
 | Triage agent | Exact lookup of `incident-management.md`, section "2. Severity ladder". It does not search. |
 | Admin website assistant | Does not use it |
-| `security_desk` agent (untested, not deployed) | Separate keyword search over the five template files |
 
 ## Hosting
 
@@ -151,7 +150,7 @@ Cloud Run service `anuvachai-git` (`asia-south1`) has `RAG_ENABLED=true`. The co
 
 ## Known gaps
 
-1. No real company policy has been loaded, so hosted answers rest on unfilled templates and the CERT-In FAQ.
+1. As far as the repository shows, no real company policy has been loaded. Hosted answers then rest on unfilled templates and the CERT-In FAQ.
 2. The table definitions are not in the repository, so the database cannot be rebuilt from source.
 3. The admin page can switch a document off but cannot delete or replace it. Uploads and switches do not record who made them.
 4. Scanned PDFs and old `.doc` files are not supported, and images inside documents are ignored.
@@ -164,9 +163,9 @@ Cloud Run service `anuvachai-git` (`asia-south1`) has `RAG_ENABLED=true`. The co
 | --- | --- |
 | Search and citations | `services/agents/anuvach_agents/policy_retrieval.py` |
 | Embeddings and backfill | `services/agents/anuvach_agents/policy_embeddings.py` |
-| Admin listing and uploads (new) | `services/agents/anuvach_agents/policy_library.py` |
-| Admin API routes (new) | `services/api/src/knowledge.ts` |
-| Admin page (new) | `apps/admin/src/KnowledgeBase.tsx`, `AddDocument.tsx`, `DocumentPreview.tsx` |
+| Admin listing and uploads | `services/agents/anuvach_agents/policy_library.py` |
+| Admin API routes | `services/api/src/knowledge.ts` |
+| Admin page | `apps/admin/src/KnowledgeBase.tsx`, `AddDocument.tsx`, `DocumentPreview.tsx` |
 | Import script | `services/scripts/import_grounding.py` |
 | Grounding rules for the model | `services/agents/anuvach_agents/reporting_agent.py` |
 | Triage rubric | `services/agents/anuvach_agents/triage_agent.py` |

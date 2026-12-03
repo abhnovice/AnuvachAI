@@ -4,20 +4,22 @@ Anuvach.AI helps employees report suspected social engineering and gives adminis
 
 An employee describes a suspicious call or message, reviews the facts, and confirms before submitting. The system creates a ticket, requests an evidence-linked AI assessment, and makes the report available in the administrator queue. Administrators confirm or correct the suggested severity, assign responsibility, and record follow-up decisions. Employees can return to see their report's status.
 
-This repository supports two operating modes: a local SQLite demo and a Firebase-authenticated trial backed by Firestore. It remains a prototype for synthetic incident data, not a production incident-response system. The architecture below describes the checked-in build; it does not certify the current live deployment.
+This repository supports two operating modes: a local SQLite demo and a Firebase-authenticated trial backed by Firestore. It remains a prototype for synthetic incident data, not a production incident-response system. More diagrams, including the voice, profile and deployment flows, are in [docs/architecture.md](docs/architecture.md).
 
 ## Current capabilities
 
-| Area                    | What is implemented                                                                                                                                                                                         |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Employee reporting      | Flutter Android/iOS app; guided text conversation, editable draft, explicit submission confirmation, draft recovery, and report history. Reporting supports nine text languages.                            |
-| Voice                   | Opt-in Android voice preview through a Fastify relay to Gemini Live, with text fallback. A conversation does not submit a ticket automatically.                                                             |
-| Device review           | Optional, consented Android secure-screen-lock observation. This records device configuration, not evidence that compromise occurred. iOS uses manual guidance.                                             |
-| Administrator workspace | React dashboard, filtered report queue, notifications, ticket journey, report assistant, and assessment translation.                                                                                        |
-| Severity and RCA        | Suggested severity, fact-linked explanation, and a root-cause hypothesis or an explicit evidence gap. Missing queue recommendations load without opening the RCA panel.                                     |
-| Policy grounding        | Optional AlloyDB retrieval. Citations identify the source section; accompanying text explains its relevance in about 50 words. External templates are labelled as references, not employer-approved policy. |
-| Human decisions         | Tick to confirm severity; cross to open the severity editor. Saved reviews take priority over AI recommendations. Assignment, notes, status changes, and escalation decisions are audited.                  |
-| Persistence             | Reports, triage, historical assessments, reviewed severity, and audit events use SQLite locally or Firestore in authenticated mode. Saved assessments survive API restarts.                                 |
+| Area | What is implemented |
+| --- | --- |
+| Employee reporting | Flutter Android/iOS app in nine languages. Guided text conversation, attachments, editable draft, explicit confirmation, draft recovery and report history. |
+| Voice | Android voice conversation through a Fastify relay to Gemini Live, with interruption, a female or male assistant voice and text fallback. A conversation never submits a ticket. |
+| Employee profile | Name, email, language, assistant voice, **My reports** and sign-out. Department, location, job role and device are given to the assistant and added to reports. The name is not. |
+| Device review | Optional, consented Android screen-lock check. It records device configuration, not evidence of compromise. iOS uses manual guidance. |
+| Administrator workspace | React dashboard, filtered queue, notifications, ticket journey, website assistant and assessment translation. |
+| Knowledge base | Administrators list, search, filter, preview, add and switch off policy documents (PDF, Word, Markdown, text). |
+| Severity and root cause | Suggested severity, fact-linked explanation, and a root-cause hypothesis or an explicit evidence gap. |
+| Policy grounding | Optional AlloyDB search with source citations. Company policy, public sources and unapproved templates are labelled differently. |
+| Human decisions | Confirm or correct severity, assign, note, change status and escalate. Each is audited. |
+| Persistence | SQLite locally, Firestore in the hosted trial. |
 
 The local seed contains two initial cases and 48 synthetic historical scenarios. Re-running it preserves existing administrator edits and does not duplicate fixtures. Dashboard metrics describe the reports in storage; they are not evidence of real security incidents.
 
@@ -32,23 +34,23 @@ flowchart TD
 
     subgraph Backend["Backend container / local processes"]
         API["Fastify API: validation, access, workflow and audit"]
-        Bridge["Private Python bridge: port 8000"]
+        Bridge["Private Python bridge: text and voice agents, knowledge base, port 8000"]
         Triage["Private ADK triage agent over A2A: port 8011"]
         Proxy["Optional AlloyDB Auth Proxy"]
     end
 
     Store["Report store: SQLite locally / Firestore in authenticated mode"]
-    Gemini["Gemini: text, triage and Live voice"]
-    Policy["AlloyDB: imported policy passages and embeddings"]
+    Gemini["Gemini: text, Live voice, triage and embeddings"]
+    Policy["AlloyDB: policy passages and embeddings"]
 
-    Mobile -->|"HTTPS API / voice WebSocket"| API
-    Admin -->|"same-origin /api requests"| Hosting
+    Mobile -->|"HTTPS and voice WebSocket, with work details"| API
+    Admin -->|"reports and knowledge base via /api"| Hosting
     Hosting --> API
     Mobile -.->|"sign in"| Auth
     Admin -.->|"sign in"| Auth
     API -.->|"verify ID token and allowed UID"| Auth
     API <-->|"reports, reviews and audit"| Store
-    API -->|"reporting, translation, assistant and triage requests"| Bridge
+    API -->|"conversation, voice, translation, triage, knowledge base"| Bridge
     Bridge -->|"confirmed facts via agent card"| Triage
     Bridge --> Gemini
     Triage --> Gemini
@@ -63,7 +65,7 @@ flowchart TD
 
 **The Python service supplies analysis.** The private bridge handles reporting conversations, voice, translation, and administrator assistance. For triage it discovers the ADK agent through its A2A card and sends confirmed structured facts. Python and TypeScript validate proposal structure and cited fact IDs. Findings remain recommendations; a reported event is not automatically treated as a confirmed compromise.
 
-**Policy retrieval is optional.** With `RAG_ENABLED=true` on the Python service, policy answers can retrieve imported external templates and official CERT-In sources from AlloyDB. Question answering supports lexical/vector retrieval; severity uses a lexical rubric lookup. Verified citation metadata is attached server-side. Missing retrieval does not justify inventing a policy citation, and the API does not require its own RAG flag to request severity analysis.
+**Policy retrieval is optional.** With `RAG_ENABLED=true` on the Python service, answers cite passages from company policies, public sources and templates in AlloyDB. Questions use vector search, with English keyword search only when vector search is unavailable. Severity uses an exact lookup of the severity ladder. Citation details come from the database, not the model. See [knowledge base architecture](docs/knowledge-base-architecture.md).
 
 ### From report to reviewed severity
 
@@ -188,7 +190,7 @@ Use these names from the implementation: storage is not selected by `STORAGE_BAC
 
 Firebase Hosting serves `apps/admin/dist` and forwards `/api/**` to Cloud Run. Flutter calls the API directly. The backend image bundles Node, the Python agents, and the AlloyDB Auth Proxy. Its entrypoint waits for the private listeners before starting the API. Secrets belong in private runtime configuration or Secret Manager.
 
-The checked-in deployment files need reconciliation before reusing them: `firebase.json`, the Vite proxy, and the mobile packaging default reference `anuvachai-git`, while `services/cloudbuild.yaml` deploys `anuvach-backend`. Confirm the intended service, routing, invocation permissions, Firebase UIDs, and policy configuration together. GitHub workflows build and deploy/preview Hosting; they do not deploy the backend. Background triage also needs CPU availability between requests; the Cloud Build configuration disables CPU throttling.
+`services/cloudbuild.yaml` does not match the live service: `firebase.json`, the Vite proxy, and the mobile packaging default reference `anuvachai-git`, while `services/cloudbuild.yaml` deploys `anuvach-backend`. Confirm the intended service, routing, invocation permissions, Firebase UIDs, and policy configuration together. A push to `main` deploys the website through GitHub Actions and the `anuvachai-git` backend through a Cloud Build trigger. Pull requests only create a Hosting preview. Background triage also needs CPU availability between requests; the Cloud Build configuration disables CPU throttling.
 
 ### Android release artifacts
 
@@ -234,10 +236,13 @@ For a manual check: submit a synthetic report, observe severity loading in the q
 
 ## Limits and supporting material
 
-Voice remains an Android preview. Earlier verification covered synthesized English speech, emulator audio, and the API relay; physical-device speech/listening and iOS native validation are not established here. Text fallback remains available. Policy retrieval depends on configured, imported sources and does not establish that an external template is approved for an employer. Agent availability, quotas, latency, and model access remain external dependencies.
+Voice remains an Android preview. On 3 December 2026 `gemini-3.8-live` transcribed one synthesized sentence correctly in each of nine languages; physical-device speech and listening and iOS native validation are not established here. Text fallback remains available. Policy retrieval depends on configured, imported sources and does not establish that an external template is approved for an employer. Agent availability, quotas, latency, and model access remain external dependencies.
 
 Use synthetic data until deployment access, storage, operational monitoring, retention, and recovery have been evaluated for the intended environment. This README does not claim production readiness or fresh live-deployment verification.
 
+- [Architecture and flowcharts](docs/architecture.md)
+- [Agent architecture](docs/agents-architecture.md)
+- [Knowledge base architecture](docs/knowledge-base-architecture.md)
 - [Agent setup and policy retrieval](services/agents/README.md)
 - [API contracts](docs/api-contract.md)
 - [Platform limits](docs/platform-limitations.md)
@@ -245,4 +250,4 @@ Use synthetic data until deployment access, storage, operational monitoring, ret
 - [Dashboard metric definitions](docs/dashboard-metrics.md)
 - [Experiment and verification history](docs/experiment-log.md)
 
-Older design documents describe earlier stages; use the implementation and this overview for the current storage, authentication, and severity workflow.
+Documents marked as historical or superseded at the top describe earlier stages.

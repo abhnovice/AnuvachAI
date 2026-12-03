@@ -176,5 +176,9 @@
   "kbPreview": "ಮುನ್ನೋಟ",
   "kbPreviewNote": "ಸಹಾಯಕ ಹುಡುಕುವ ಪಠ್ಯ ಇದಾಗಿದೆ. ಲೇಔಟ್ ಮತ್ತು ಚಿತ್ರಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗುವುದಿಲ್ಲ.",
   "kbChooseIssuer": "ನೀಡಿದವರನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-  "kbOtherIssuer": "ಇತರ ವಿತರಕರು"
+  "kbOtherIssuer": "ಇತರ ವಿತರಕರು",
+  "work_department": "ಇಲಾಖೆ",
+  "work_location": "ಕೆಲಸದ ಸ್ಥಳ",
+  "work_jobRole": "ಹುದ್ದೆ",
+  "work_device": "ಕೆಲಸದ ಸಾಧನ"
 }

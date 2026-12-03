@@ -30,6 +30,7 @@ class CheckTab extends StatefulWidget {
     this.onMessagesChanged,
     this.onTitle,
     this.restoreContext = false,
+    this.profileContext,
   });
 
   final String language;
@@ -39,6 +40,7 @@ class CheckTab extends StatefulWidget {
   final bool autoStartVoice;
   final bool Function()? claimWelcome;
   final bool restoreContext;
+  final List<Json> Function()? profileContext;
   final Future<void> Function()? onMessagesChanged;
   final ValueChanged<String>? onTitle;
   final String sessionId;
@@ -295,7 +297,10 @@ class _CheckTabState extends State<CheckTab>
       autoStart: widget.autoStartVoice,
       claimWelcome: widget.claimWelcome,
       contextForVoice: widget.restoreContext
-          ? () => reportingContext(widget.messages)
+          ? () => reportingContext(
+              widget.messages,
+              profile: widget.profileContext?.call() ?? const [],
+            )
           : null,
       reviewTicket: widget.reviewVoiceTicket,
       onTurn: addVoiceTurn,

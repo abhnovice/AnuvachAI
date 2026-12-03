@@ -176,5 +176,9 @@
   "kbPreview": "প্রিভিউ",
   "kbPreviewNote": "এই টেক্সটটিতে অ্যাসিস্ট্যান্ট অনুসন্ধান করে। লেআউট এবং ছবি রাখা হয় না।",
   "kbChooseIssuer": "ইস্যুকারী নির্বাচন করুন",
-  "kbOtherIssuer": "অন্যান্য ইস্যুকারী"
+  "kbOtherIssuer": "অন্যান্য ইস্যুকারী",
+  "work_department": "বিভাগ",
+  "work_location": "কাজের অবস্থান",
+  "work_jobRole": "কাজের পদ",
+  "work_device": "কাজের ডিভাইস"
 }

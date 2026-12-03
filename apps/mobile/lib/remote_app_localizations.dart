@@ -233,6 +233,34 @@ class RemoteAppLocalizations extends AppLocalizations {
   @override
   String get uiVoiceMale => values['uiVoiceMale'] ?? base.uiVoiceMale;
   @override
+  String get profileTitle => values['profileTitle'] ?? base.profileTitle;
+  @override
+  String get profileMyReports => values['profileMyReports'] ?? base.profileMyReports;
+  @override
+  String get profileWorkDetails => values['profileWorkDetails'] ?? base.profileWorkDetails;
+  @override
+  String get profileNotice => values['profileNotice'] ?? base.profileNotice;
+  @override
+  String get profileName => values['profileName'] ?? base.profileName;
+  @override
+  String get profileDepartment => values['profileDepartment'] ?? base.profileDepartment;
+  @override
+  String get profileLocation => values['profileLocation'] ?? base.profileLocation;
+  @override
+  String get profileJobRole => values['profileJobRole'] ?? base.profileJobRole;
+  @override
+  String get profileDevice => values['profileDevice'] ?? base.profileDevice;
+  @override
+  String get profileSave => values['profileSave'] ?? base.profileSave;
+  @override
+  String get profileSaved => values['profileSaved'] ?? base.profileSaved;
+  @override
+  String get profileNotSaved => values['profileNotSaved'] ?? base.profileNotSaved;
+  @override
+  String get profileSignOut => values['profileSignOut'] ?? base.profileSignOut;
+  @override
+  String get profileSignOutFailed => values['profileSignOutFailed'] ?? base.profileSignOutFailed;
+  @override
   String get unknown => values['unknown'] ?? base.unknown;
   @override
   String get check => values['check'] ?? base.check;

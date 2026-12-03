@@ -176,5 +176,9 @@
   "kbPreview": "پیش نظارہ",
   "kbPreviewNote": "یہ وہ متن ہے جس میں معاون تلاش کرتا ہے۔ لے آؤٹ اور تصاویر برقرار نہیں رکھی جاتیں۔",
   "kbChooseIssuer": "جاری کنندہ منتخب کریں",
-  "kbOtherIssuer": "دیگر جاری کنندہ"
+  "kbOtherIssuer": "دیگر جاری کنندہ",
+  "work_department": "شعبہ",
+  "work_location": "کام کا مقام",
+  "work_jobRole": "عہدہ",
+  "work_device": "دفتری ڈیوائس"
 }

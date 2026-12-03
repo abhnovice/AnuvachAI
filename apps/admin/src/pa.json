@@ -203,5 +203,9 @@
   "kbPreview": "ਝਲਕ",
   "kbPreviewNote": "ਇਹ ਉਹ ਲਿਖਤ ਹੈ ਜਿਸ ਵਿੱਚ ਸਹਾਇਕ ਖੋਜ ਕਰਦਾ ਹੈ। ਖਾਕਾ ਅਤੇ ਤਸਵੀਰਾਂ ਨਹੀਂ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ।",
   "kbChooseIssuer": "ਚੁਣੋ ਕਿ ਕਿਸਨੇ ਜਾਰੀ ਕੀਤਾ",
-  "kbOtherIssuer": "ਹੋਰ ਜਾਰੀਕਰਤਾ"
+  "kbOtherIssuer": "ਹੋਰ ਜਾਰੀਕਰਤਾ",
+  "work_department": "ਵਿਭਾਗ",
+  "work_location": "ਕੰਮ ਦੀ ਥਾਂ",
+  "work_jobRole": "ਅਹੁਦਾ",
+  "work_device": "ਕੰਮ ਦਾ ਡਿਵਾਈਸ"
 }

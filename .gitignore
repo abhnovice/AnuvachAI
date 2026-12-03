@@ -30,6 +30,3 @@ services/agents/.venv/
 services/agents/__pycache__/
 services/agents/data/
 video_resources
-
-# Third-party policy PDFs; addresses are in sources.json
-docs/Grounding_Sources/public/*.pdf

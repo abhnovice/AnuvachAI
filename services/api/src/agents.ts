@@ -185,6 +185,24 @@ export async function agentPost(
   }
 }
 
+const workDetailLabels = {
+  department: "Department",
+  location: "Location",
+  jobRole: "Job role",
+  device: "Usual work device",
+} as const;
+
+function workDetailStatement(report: Report) {
+  const details = report.facts.workDetails ?? {};
+  const listed = Object.entries(workDetailLabels).flatMap(([key, label]) => {
+    const value = details[key as keyof typeof workDetailLabels];
+    return value ? [`${label}: ${value}`] : [];
+  });
+  return listed.length
+    ? `Work details from the employee's profile. ${listed.join("; ")}`
+    : "";
+}
+
 export async function analyze(base: string, report: Report) {
   const details = report.facts.reporting;
   const language =
@@ -200,6 +218,7 @@ export async function analyze(base: string, report: Report) {
       report.facts.appName && `Reported app: ${report.facts.appName}`,
       report.facts.evidenceNotes &&
         `Employee evidence notes: ${report.facts.evidenceNotes}`,
+      workDetailStatement(report),
     ]
       .filter(Boolean)
       .flatMap((text) =>

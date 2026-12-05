@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 import psycopg
+from psycopg import sql
 
 
 # Script: AnuvachAI/services/scripts/import_grounding.py
@@ -35,7 +36,47 @@ CERT_FAQ_URL = (
 )
 
 
-def import_file(
+SOURCE_TYPES = ("company_policy", "external_template", "public")
+
+
+def allow_source_types(conn: psycopg.Connection) -> None:
+    """Older databases accept only some document types. Allow all three, keeping any in use."""
+    row = conn.execute(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+        "WHERE conname = 'grounding_document_source_type_check'"
+    ).fetchone()
+    if row and all(f"'{kind}'" in row[0] for kind in SOURCE_TYPES):
+        return
+    used = {
+        kind
+        for (kind,) in conn.execute("SELECT DISTINCT source_type FROM grounding_document")
+        if kind
+    }
+    allowed = sorted(used | set(SOURCE_TYPES))
+    with conn.transaction():
+        conn.execute(
+            "ALTER TABLE grounding_document "
+            "DROP CONSTRAINT IF EXISTS grounding_document_source_type_check"
+        )
+        conn.execute(
+            sql.SQL(
+                "ALTER TABLE grounding_document ADD CONSTRAINT "
+                "grounding_document_source_type_check CHECK (source_type IN ({}))"
+            ).format(sql.SQL(", ").join(sql.Literal(kind) for kind in allowed))
+        )
+    print(f"Document types allowed: {', '.join(allowed)}")
+
+
+def import_file(conn: psycopg.Connection, path: Path, **details) -> None:
+    """Import one file. A failure is reported and skipped so the other files still load."""
+    try:
+        _import_file(conn, path, **details)
+    except (psycopg.Error, ValueError) as error:
+        detail = str(error).splitlines()[0] if str(error) else ""
+        print(f"Skipped {path.name}: {type(error).__name__} {detail}")
+
+
+def _import_file(
     conn: psycopg.Connection,
     path: Path,
     source_type: str,
@@ -161,6 +202,7 @@ def main() -> None:
         user="postgres",
         password=password,
     ) as conn:
+        allow_source_types(conn)
         for name in POLICY_FILES:
             import_file(
                 conn=conn,

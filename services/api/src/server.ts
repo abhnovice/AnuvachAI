@@ -2,6 +2,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { buildApp } from "./app.js";
 import { deskAccess, firebaseAccess, firebaseApp } from "./auth.js";
 import { firestoreStore } from "./report-store.js";
+import { securityDesk } from "./security-desk.js";
 
 const protectedTrial =
   Boolean(process.env.K_SERVICE) ||
@@ -11,6 +12,7 @@ const options = protectedTrial
       access: firebaseAccess(),
       deskAccess: deskAccess(),
       store: firestoreStore(getFirestore(firebaseApp())),
+      securityDesk: securityDesk(),
     }
   : undefined;
 const app = await buildApp(undefined, undefined, undefined, options);

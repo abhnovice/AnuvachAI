@@ -131,7 +131,10 @@ it("groups dashboard categories, opens notices in All Reports and chats about a 
       ? notifications
       : path.includes("/assistant")
         ? (requests.push(JSON.parse(options.body as string)),
-          { reply: "Open All reports to review the caller’s statement." })
+          {
+            reply: "Open All reports to review the caller’s statement.",
+            source: "security_desk",
+          })
         : path.includes("/dashboard")
           ? buildDashboard([report], [], new Date())
           : path.includes("&translate=")
@@ -200,6 +203,11 @@ it("groups dashboard categories, opens notices in All Reports and chats about a 
   expect(
     await within(chat).findByText(
       "Open All reports to review the caller’s statement.",
+    ),
+  ).toBeTruthy();
+  expect(
+    within(chat).getByText(
+      "Security Desk agent · Gemini Enterprise Agent Platform",
     ),
   ).toBeTruthy();
   expect(requests[0]).toMatchObject({ ticketId: "ANV-alert", view: "reports" });

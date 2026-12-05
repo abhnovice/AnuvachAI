@@ -1425,7 +1425,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
           void navigate(view);
         }}
         ask={async (message, history) => {
-          const result = await request<{ reply: string }>(
+          const result = await request<{ reply: string; source?: string }>(
             "/admin/assistant",
             "POST",
             {
@@ -1445,7 +1445,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
               ...(page === "reports" && detail ? { ticketId: detail.id } : {}),
             },
           );
-          return result.reply;
+          return { text: result.reply, source: result.source };
         }}
       />
       {confirm && detail && (

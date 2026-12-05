@@ -200,5 +200,6 @@
   "work_jobRole": "पद",
   "work_device": "काम का डिवाइस",
   "securityDesk": "सुरक्षा डेस्क",
-  "securityDeskOpen": "Gemini Enterprise में सुरक्षा डेस्क एजेंट खोलें (नया टैब)"
+  "securityDeskOpen": "Gemini Enterprise में सुरक्षा डेस्क एजेंट खोलें (नया टैब)",
+  "answeredBySecurityDesk": "सुरक्षा डेस्क एजेंट · Gemini Enterprise Agent Platform"
 }

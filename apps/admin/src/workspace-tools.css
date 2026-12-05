@@ -422,3 +422,10 @@
 [data-theme="dark"] .detail :is(h3, dl, form, section, div) {
   border-color: var(--line);
 }
+
+.assistant-source {
+  display: block;
+  margin: -4px 0 0 9px;
+  font-size: 10px;
+  opacity: 0.7;
+}

@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "./Icon";
 import { useLocalization } from "./localization";
 
 type Notice = { id: string; summary: string; createdAt: string };
 type Turn = { role: "user" | "assistant"; text: string };
+// Which agent answered: the Security Desk agent or the workspace fallback.
+type Answer = { text: string; source?: string };
 
 export function IncidentNotifications({
   load,
@@ -145,13 +147,13 @@ export function WebsiteAssistant({
   ask,
   navigate,
 }: {
-  ask: (message: string, history: Turn[]) => Promise<string>;
+  ask: (message: string, history: Turn[]) => Promise<Answer>;
   navigate: (page: "dashboard" | "reports") => void;
 }) {
   const { t } = useLocalization();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<(Turn & { source?: string })[]>([]);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -174,8 +176,14 @@ export function WebsiteAssistant({
     setPending(true);
     setFailed(false);
     try {
-      const reply = await ask(message, turns.slice(-6));
-      setTurns((current) => [...current, { role: "assistant", text: reply }]);
+      const reply = await ask(
+        message,
+        turns.slice(-6).map(({ role, text }) => ({ role, text })),
+      );
+      setTurns((current) => [
+        ...current,
+        { role: "assistant", text: reply.text, source: reply.source },
+      ]);
     } catch {
       setFailed(true);
       setText(message);
@@ -226,9 +234,16 @@ export function WebsiteAssistant({
             aria-live="polite"
           >
             {turns.map((turn, index) => (
-              <p key={index} data-role={turn.role} dir="auto">
-                {turn.text}
-              </p>
+              <Fragment key={index}>
+                <p data-role={turn.role} dir="auto">
+                  {turn.text}
+                </p>
+                {turn.source === "security_desk" && (
+                  <small className="assistant-source">
+                    {t("answeredBySecurityDesk")}
+                  </small>
+                )}
+              </Fragment>
             ))}
             {pending && <p>{t("assistantThinking")}</p>}
             {failed && <p role="alert">{t("assistantUnavailable")}</p>}

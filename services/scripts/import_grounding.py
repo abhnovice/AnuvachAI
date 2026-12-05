@@ -48,21 +48,22 @@ def import_file(
     file_hash = sha256(raw).hexdigest()
     document_id = path.stem
 
-    # Curated files may be longer than the limit for uploads from the admin page.
-    sections = document_sections(path.name, raw, pages=pages, max_sections=1000)
-
-    if not sections:
-        raise ValueError(f"No readable text found in {path}")
-
     # If the file has not changed, keep existing chunks and future embeddings.
     previous = conn.execute(
         "SELECT content_sha256, version_label FROM grounding_document WHERE document_id = %s",
         (document_id,),
     ).fetchone()
 
+    # Checked before reading the file, so a server restart skips work it has done.
     if previous and "--new-only" in sys.argv:
         print(f"Already there: {path.name}")
         return
+
+    # Curated files may be longer than the limit for uploads from the admin page.
+    sections = document_sections(path.name, raw, pages=pages, max_sections=1000)
+
+    if not sections:
+        raise ValueError(f"No readable text found in {path}")
 
     if previous and tuple(previous) == (file_hash, VERSION):
         print(f"Unchanged: {path.name}")

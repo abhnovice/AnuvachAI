@@ -117,6 +117,7 @@ const en = {
   noticesUnavailable: "Notifications unavailable.",
   websiteAssistant: "Website assistant",
   securityDesk: "Security Desk",
+  answeredBySecurityDesk: "Security Desk agent · Gemini Enterprise Agent Platform",
   securityDeskOpen: "Open the Security Desk agent in Gemini Enterprise (new tab)",
   closeAssistant: "Close assistant",
   askWebsite: "Ask about this workspace",

@@ -48,6 +48,24 @@ PY
 node /app/services/api/dist/src/server.js &
 api_pid=$!
 
+# Keep the knowledge base in step with docs/Grounding_Sources: add files that are not
+# in the database yet, then embed passages that have no embedding. Documents already
+# there, including ones switched off in the console, are left alone. Set
+# KNOWLEDGE_SYNC=false to skip.
+if [[ "${rag_enabled,,}" == true && -n "${ALLOYDB_INSTANCE_URI:-}" \
+      && "${KNOWLEDGE_SYNC:-true}" != false ]]; then
+  (
+    for attempt in 1 2 3; do
+      if nice -n 10 /opt/venv/bin/python /app/services/scripts/import_grounding.py --new-only \
+          && nice -n 10 /opt/venv/bin/python -m anuvach_agents.policy_embeddings; then
+        echo "Knowledge base is current."
+        break
+      fi
+      sleep 30
+    done
+  ) </dev/null 2>&1 | sed -u 's/^/[knowledge-sync] /' &
+fi
+
 wait -n "$api_pid" "$agents_pid"
 status=$?
 exit "$status"

@@ -20,6 +20,9 @@ COPY services/api ./services/api
 COPY services/agents/pyproject.toml ./services/agents/pyproject.toml
 COPY services/agents/anuvach_agents ./services/agents/anuvach_agents
 COPY services/agents/workbench ./services/agents/workbench
+# Policy files the server loads into the knowledge base on start (see the entrypoint).
+COPY docs/Grounding_Sources ./docs/Grounding_Sources
+COPY services/scripts/import_grounding.py ./services/scripts/import_grounding.py
 
 RUN npm run build --workspace services/api \
     && python3 -m venv /opt/venv \

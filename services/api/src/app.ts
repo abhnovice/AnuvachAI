@@ -38,6 +38,7 @@ import {
   statuses,
   type Report,
 } from "./contracts.js";
+import type { SecurityDesk } from "./security-desk.js";
 
 export async function buildApp(
   filename = process.env.DB_PATH ?? "anuvach.sqlite",
@@ -47,6 +48,7 @@ export async function buildApp(
     store?: ReportStore;
     access?: Access;
     deskAccess?: DeskAccess;
+    securityDesk?: SecurityDesk;
   } = {},
 ) {
   if (agentBase) {
@@ -395,10 +397,32 @@ export async function buildApp(
       })
       .strict()
       .parse(req.body);
+    const ticketId =
+      body.message.match(/\bANV-[a-zA-Z0-9-]{4,60}\b/)?.[0] ?? body.ticketId;
+    // The Security Desk agent answers first. The workspace assistant is the fallback.
+    if (options.securityDesk) {
+      const prompt = [
+        ...body.history.map(
+          (turn) =>
+            `${turn.role === "user" ? "Administrator" : "You"} earlier: ${turn.text}`,
+        ),
+        ticketId ? `The administrator has ticket ${ticketId} open.` : "",
+        `Reply in the language with code "${body.language}".`,
+        `Question: ${body.message}`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      try {
+        return {
+          reply: await options.securityDesk(prompt),
+          source: "security_desk",
+        };
+      } catch (error) {
+        req.log.warn({ err: error }, "Security Desk unavailable; using fallback");
+      }
+    }
     if (!agentBase) fail(503, "Website assistant is unavailable.");
     try {
-      const ticketId =
-        body.message.match(/\bANV-[a-zA-Z0-9-]{4,60}\b/)?.[0] ?? body.ticketId;
       const selected = ticketId
         ? await store
             .get(ticketId)
@@ -461,7 +485,10 @@ export async function buildApp(
         },
         20_000,
       );
-      return z.object({ reply: z.string().min(1).max(2000) }).parse(result);
+      return {
+        ...z.object({ reply: z.string().min(1).max(2000) }).parse(result),
+        source: "workspace",
+      };
     } catch {
       fail(503, "Website assistant is unavailable. Try again.");
     }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -71,12 +72,37 @@ class GeminiPolicyEmbeddings:
 
 # Admin uploads index within one web request, which Firebase Hosting ends after 60 seconds.
 PARALLEL_EMBEDDINGS = 8
+# Waits after Gemini answers 429 (too many requests) before trying a passage again.
+RATE_LIMIT_WAITS = (5, 15, 30, 60)
 
 
-def backfill(settings: AlloyDBSettings, embeddings: GeminiPolicyEmbeddings) -> tuple[int, int]:
+def _embed_patiently(embeddings: GeminiPolicyEmbeddings, wait=time.sleep, **request) -> str:
+    """Embed one passage, waiting and retrying while Gemini says there are too many requests."""
+    for delay in (*RATE_LIMIT_WAITS, None):
+        try:
+            return embeddings.embed(**request)
+        except Exception as error:  # noqa: BLE001 - only rate limits are retried
+            if getattr(error, "code", None) != 429 or delay is None:
+                raise
+            wait(delay)
+    raise AssertionError("unreachable")
+
+
+def backfill(
+    settings: AlloyDBSettings,
+    embeddings: GeminiPolicyEmbeddings,
+    parallel: int = PARALLEL_EMBEDDINGS,
+    patient: bool = False,
+) -> tuple[int, int]:
+    """Embed passages that have none. patient=True retries rate-limited passages (for scripts)."""
     embedded = failed = 0
+    embed = (
+        (lambda text, **request: _embed_patiently(embeddings, text=text, **request))
+        if patient
+        else embeddings.embed
+    )
     with (
-        ThreadPoolExecutor(PARALLEL_EMBEDDINGS) as pool,
+        ThreadPoolExecutor(parallel) as pool,
         settings.connect(read_only=False) as conn,
     ):
         # A session lock serializes CLI runs without holding a transaction during API calls.
@@ -99,7 +125,7 @@ def backfill(settings: AlloyDBSettings, embeddings: GeminiPolicyEmbeddings) -> t
             """, (embeddings.model,)).fetchall()
         pending = [
             pool.submit(
-                embeddings.embed,
+                embed,
                 row["body"],
                 task_type="RETRIEVAL_DOCUMENT",
                 title=f"{row['title']} - {row['section_ref']}",
@@ -122,7 +148,11 @@ def backfill(settings: AlloyDBSettings, embeddings: GeminiPolicyEmbeddings) -> t
                 embedded += updated
                 failed += 1 - updated
             except Exception as error:  # noqa: BLE001 - isolate individual chunk failures
-                print(f"Chunk {row['chunk_id']} failed ({type(error).__name__}).")
+                code = getattr(error, "code", None)
+                print(
+                    f"Chunk {row['chunk_id']} failed ({type(error).__name__}"
+                    f"{f' {code}' if code else ''})."
+                )
                 failed += 1
     return embedded, failed
 
@@ -139,7 +169,13 @@ def main() -> None:
     if not (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")):
         parser.exit(1, "Set GOOGLE_API_KEY or GEMINI_API_KEY in the agent environment.\n")
     try:
-        embedded, failed = backfill(AlloyDBSettings.from_env(), GeminiPolicyEmbeddings.from_env())
+        # The command line runs in the background, so it goes slowly and waits out rate limits.
+        embedded, failed = backfill(
+            AlloyDBSettings.from_env(),
+            GeminiPolicyEmbeddings.from_env(),
+            parallel=int(os.getenv("POLICY_BACKFILL_PARALLEL", "2")),
+            patient=True,
+        )
     except (PolicyUnavailable, ValueError) as error:
         parser.exit(1, f"{error}\n")
     except Exception as error:  # noqa: BLE001 - keep provider details private

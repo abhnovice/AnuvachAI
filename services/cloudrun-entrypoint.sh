@@ -55,13 +55,13 @@ api_pid=$!
 if [[ "${rag_enabled,,}" == true && -n "${ALLOYDB_INSTANCE_URI:-}" \
       && "${KNOWLEDGE_SYNC:-true}" != false ]]; then
   (
-    for attempt in 1 2 3; do
+    for attempt in 1 2 3 4 5 6; do
       if nice -n 10 /opt/venv/bin/python /app/services/scripts/import_grounding.py --new-only \
           && nice -n 10 /opt/venv/bin/python -m anuvach_agents.policy_embeddings; then
         echo "Knowledge base is current."
         break
       fi
-      sleep 30
+      sleep 120
     done
   ) </dev/null 2>&1 | sed -u 's/^/[knowledge-sync] /' &
 fi

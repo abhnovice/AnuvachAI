@@ -187,3 +187,26 @@ def test_uploaded_public_source_is_not_called_official():
     verified = passage_from_row({**row, "source_url": "https://example.org/booklet.pdf"})
     assert "Official" not in uploaded.citation
     assert "Official Example Regulator source" in verified.citation
+
+
+def test_patient_embedding_waits_out_rate_limits_only():
+    from anuvach_agents.policy_embeddings import _embed_patiently
+
+    class RateLimited(Exception):
+        code = 429
+
+    embeddings = Mock()
+    embeddings.embed.side_effect = [RateLimited(), RateLimited(), "[0.5]"]
+    waits = []
+    assert _embed_patiently(embeddings, wait=waits.append, text="OTP", task_type="X") == "[0.5]"
+    assert waits == [5, 15]
+
+    embeddings.embed.side_effect = TimeoutError
+    with pytest.raises(TimeoutError):
+        _embed_patiently(embeddings, wait=waits.append, text="OTP", task_type="X")
+    assert waits == [5, 15]
+
+    embeddings.embed.side_effect = RateLimited()
+    with pytest.raises(RateLimited):
+        _embed_patiently(embeddings, wait=waits.append, text="OTP", task_type="X")
+    assert waits == [5, 15, 5, 15, 30, 60]

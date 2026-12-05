@@ -14,7 +14,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #38614f;
 }
@@ -25,7 +25,7 @@
   border-radius: 50%;
 }
 .overview-scope p {
-  font-size: 11px;
+  font-size: 12px;
   color: #6c7f74;
   margin: 6px 0 0;
 }
@@ -59,7 +59,7 @@
   display: flex;
   gap: 9px;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   color: #416453;
   font-weight: 500;
 }
@@ -71,7 +71,7 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 36px;
+  font-size: 40px;
   letter-spacing: -1.1px;
   font-weight: 550;
   line-height: 1.3;
@@ -79,18 +79,18 @@
   min-height: 47px;
 }
 .metric-card em {
-  font-size: 13px;
+  font-size: 15px;
   font-style: normal;
   color: #61796b;
   letter-spacing: 0;
 }
 .metric-context {
-  font-size: 10px;
+  font-size: 11px;
   color: #506d5c;
   line-height: 1.6;
 }
 .metric-context small {
-  font-size: 9px;
+  font-size: 10px;
   margin-top: 4px;
   color: #75877d;
 }
@@ -101,7 +101,7 @@
   flex-wrap: wrap;
   padding: 19px 5px 24px;
   color: #63786b;
-  font-size: 10px;
+  font-size: 11px;
 }
 .operational-strip > span {
   display: flex;
@@ -114,7 +114,7 @@
 }
 .operational-strip small {
   display: inline;
-  font-size: 9px;
+  font-size: 10px;
 }
 .operational-strip i {
   width: 6px;
@@ -137,11 +137,11 @@
   padding: 23px 21px 16px;
 }
 .chart-heading h2 {
-  font-size: 16px;
+  font-size: 18px;
   letter-spacing: -0.4px;
 }
 .chart-heading p {
-  font-size: 10px;
+  font-size: 11px;
   color: #7a8c80;
   margin: 5px 0 0;
   line-height: 1.6;
@@ -156,7 +156,7 @@
   padding: 10px 0;
 }
 .chart-definition {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.65;
   color: #7a8b81;
   min-height: 45px;
@@ -169,7 +169,7 @@
 }
 .trend-chart text {
   font-family: inherit;
-  font-size: 10px;
+  font-size: 11px;
   fill: #7b8f81;
 }
 .trend-chart circle:focus {
@@ -182,7 +182,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px 17px;
-  font-size: 10px;
+  font-size: 11px;
   color: #5e7867;
   margin-top: 10px;
 }
@@ -203,7 +203,7 @@
   margin-top: auto;
 }
 .chart-data summary {
-  font-size: 9px;
+  font-size: 10px;
   cursor: pointer;
   color: #537360;
   min-height: 25px;
@@ -222,18 +222,18 @@
   margin-top: 10px;
 }
 .chart-data table {
-  font-size: 9px;
+  font-size: 10px;
   min-width: 0;
   width: 100%;
 }
 .chart-data th {
-  font-size: 8px;
+  font-size: 9px;
   padding: 7px;
   white-space: normal;
 }
 .chart-data td {
   padding: 7px;
-  font-size: 9px;
+  font-size: 10px;
 }
 .mix-visual {
   display: flex;
@@ -270,7 +270,7 @@
   min-height: 39px;
   padding: 7px 6px;
   width: 100%;
-  font-size: 10px;
+  font-size: 11px;
   border-radius: 8px;
   background: none;
   color: #4e6f5b;
@@ -294,7 +294,7 @@
 }
 .mix-legend button > small {
   grid-column: 2;
-  font-size: 9px;
+  font-size: 10px;
   margin-top: -2px;
   color: #8a9c90;
 }
@@ -308,7 +308,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font-size: 9px;
+  font-size: 10px;
   color: #819489;
   padding: 0 0 23px;
   width: 18px;
@@ -361,13 +361,13 @@
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 500;
   color: #5c7866;
   margin-bottom: 4px;
 }
 .bar-label {
-  font-size: 9px;
+  font-size: 10px;
   color: #7b9083;
   text-align: center;
   margin-top: 8px;
@@ -385,21 +385,21 @@
 }
 .closure-visual svg text {
   fill: #6a8574;
-  font-size: 10px;
+  font-size: 11px;
   font-family: inherit;
 }
 .closure-visual .gauge-value {
   fill: #174d36;
-  font-size: 26px;
+  font-size: 29px;
   font-weight: 550;
 }
 .closure-visual > div {
-  font-size: 10px;
+  font-size: 11px;
   color: #698371;
 }
 .closure-visual > div strong {
   display: block;
-  font-size: 25px;
+  font-size: 28px;
   font-weight: 550;
   letter-spacing: -0.7px;
   color: #173c29;
@@ -407,7 +407,7 @@
   margin: 5px 0;
 }
 .closure-visual small {
-  font-size: 9px;
+  font-size: 10px;
 }
 .turnaround-bars {
   display: grid;
@@ -419,7 +419,7 @@
   grid-template-columns: 63px 1fr 18px;
   align-items: center;
   gap: 10px;
-  font-size: 9px;
+  font-size: 10px;
   color: #6e8576;
 }
 .turnaround-bars i {
@@ -448,14 +448,14 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 4px;
-  font-size: 9px;
+  font-size: 10px;
 }
 .status-heatmap th {
   background: none;
   padding: 3px 0 8px;
   border: 0;
   color: #718678;
-  font-size: 8px;
+  font-size: 9px;
   white-space: normal;
 }
 .status-heatmap thead th {
@@ -463,7 +463,7 @@
   text-align: center;
 }
 .status-heatmap tbody th {
-  font-size: 9px;
+  font-size: 10px;
   width: 72px;
   font-weight: 400;
   line-height: 1.4;
@@ -481,7 +481,7 @@
   min-height: 34px;
   border-radius: 7px;
   padding: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .heatmap-scale {
@@ -489,7 +489,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  font-size: 8px;
+  font-size: 9px;
   color: #8a9c90;
   margin-top: 12px;
 }
@@ -505,7 +505,7 @@
   gap: 13px 22px;
   flex-wrap: wrap;
   padding: 20px 3px 0;
-  font-size: 10px;
+  font-size: 11px;
   color: #6c8474;
 }
 .assignment-summary > span:first-child {
@@ -518,7 +518,7 @@
   font-weight: 600;
 }
 .assignment-summary small {
-  font-size: 9px;
+  font-size: 10px;
   margin-left: auto;
 }
 .analytics-empty {
@@ -530,10 +530,10 @@
   border-radius: 17px;
   margin-bottom: 20px;
   color: #547462;
-  font-size: 12px;
+  font-size: 14px;
 }
 .analytics-empty p {
-  font-size: 11px;
+  font-size: 12px;
   margin: 3px 0;
 }
 .analytics-placeholder {
@@ -543,7 +543,7 @@
   padding: 40px;
   background: white;
   color: #688371;
-  font-size: 13px;
+  font-size: 15px;
   display: grid;
   place-content: center;
   text-align: center;
@@ -557,13 +557,13 @@
   animation: analytics-load 1.5s ease infinite;
 }
 .queue-scope-note {
-  font-size: 10px;
+  font-size: 11px;
   color: #72877b;
   margin: 0 0 15px;
   line-height: 1.6;
 }
 .queue-reset {
-  font-size: 10px;
+  font-size: 11px;
   background: #e7f3ec;
   color: #006b60;
   padding: 5px 11px;
@@ -577,10 +577,10 @@
   align-items: center;
 }
 .analytics-section-title h2 {
-  font-size: 20px;
+  font-size: 22px;
 }
 .analytics-section-title span {
-  font-size: 10px;
+  font-size: 11px;
   color: #7e8f84;
 }
 @keyframes analytics-load {
@@ -593,16 +593,16 @@
     padding: 25px;
   }
   .chart-heading h2 {
-    font-size: 17px;
+    font-size: 19px;
   }
   .chart-definition {
-    font-size: 10px;
+    font-size: 11px;
   }
   .chart-heading p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .mix-legend button {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (max-width: 1250px) {
@@ -647,7 +647,7 @@
     border-radius: 20px;
   }
   .metric-label {
-    font-size: 10px;
+    font-size: 11px;
     gap: 6px;
     align-items: flex-start;
     min-height: 28px;
@@ -656,17 +656,17 @@
     width: 15px;
   }
   .metric-card > strong {
-    font-size: 30px;
+    font-size: 34px;
     margin-top: 9px;
   }
   .metric-card em {
-    font-size: 11px;
+    font-size: 12px;
   }
   .metric-context {
-    font-size: 9px;
+    font-size: 10px;
   }
   .metric-context small {
-    font-size: 8px;
+    font-size: 9px;
   }
   .analytics-grid {
     grid-template-columns: 1fr;
@@ -676,23 +676,23 @@
     padding: 22px;
   }
   .chart-heading h2 {
-    font-size: 17px;
+    font-size: 19px;
   }
   .chart-heading p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .chart-definition {
-    font-size: 10px;
+    font-size: 11px;
     min-height: 0;
   }
   .chart-data summary {
-    font-size: 10px;
+    font-size: 11px;
   }
   .chart-body {
     min-height: 230px;
   }
   .trend-chart text {
-    font-size: 11px;
+    font-size: 12px;
   }
   .mix-visual {
     gap: 18px;
@@ -701,7 +701,7 @@
     width: 145px;
   }
   .mix-legend button {
-    font-size: 11px;
+    font-size: 12px;
   }
   .operational-strip {
     gap: 10px;
@@ -727,4 +727,10 @@
   .loading-line {
     animation: none;
   }
+}
+/* Column names wrap between words, never inside one. */
+.status-heatmap thead th {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }

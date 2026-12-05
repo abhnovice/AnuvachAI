@@ -199,7 +199,16 @@
   "work_location": "काम की लोकेशन",
   "work_jobRole": "पद",
   "work_device": "काम का डिवाइस",
-  "securityDesk": "सुरक्षा डेस्क",
-  "securityDeskOpen": "Gemini Enterprise में सुरक्षा डेस्क एजेंट खोलें (नया टैब)",
-  "answeredBySecurityDesk": "सुरक्षा डेस्क एजेंट · Gemini Enterprise Agent Platform"
+  "answeredBySecurityDesk": "सुरक्षा डेस्क एजेंट · Gemini Enterprise Agent Platform",
+  "websiteAssistant": "सुरक्षा डेस्क सहायक",
+  "newChat": "नई चैट",
+  "chatHistory": "चैट इतिहास",
+  "noChats": "अभी कोई सहेजी गई चैट नहीं है।",
+  "deleteChat": "चैट हटाएँ",
+  "questionsCount": "प्रश्न",
+  "assistantGreeting": "घटनाओं, रिपोर्टिंग की समय-सीमा या कंपनी नीति के बारे में पूछें। जवाब अपने स्रोत बताते हैं।",
+  "assistantSuggestFirst": "मुझे पहले क्या संभालना चाहिए?",
+  "assistantSuggestTrends": "पिछले 30 दिनों में घटनाएँ कैसे बदली हैं?",
+  "assistantSuggestLaptop": "लैपटॉप खो जाने पर नीति क्या कहती है?",
+  "questionOne": "प्रश्न"
 }

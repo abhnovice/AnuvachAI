@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AssistantText } from "./AssistantText";
 import { Icon } from "./Icon";
 import { useLocalization } from "./localization";
 
@@ -143,60 +144,154 @@ export function IncidentNotifications({
   );
 }
 
+type ChatTurn = Turn & { source?: string };
+type Chat = { id: string; title: string; updatedAt: string; turns: ChatTurn[] };
+
+// Chats stay in this browser only and are removed on sign-out.
+const CHATS_KEY = "anuvach.assistant.chats.v1";
+const MAX_CHATS = 20;
+const MAX_TURNS = 40;
+
+function loadChats(): Chat[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(CHATS_KEY) ?? "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (chat): chat is Chat =>
+            typeof chat?.id === "string" &&
+            typeof chat?.title === "string" &&
+            Array.isArray(chat?.turns),
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveChats(chats: Chat[]) {
+  try {
+    localStorage.setItem(CHATS_KEY, JSON.stringify(chats.slice(0, MAX_CHATS)));
+  } catch {
+    /* storage full or blocked: chats last for this visit only */
+  }
+}
+
+export function clearAssistantHistory() {
+  try {
+    localStorage.removeItem(CHATS_KEY);
+  } catch {
+    /* nothing stored */
+  }
+}
+
+const SUGGESTIONS = [
+  "assistantSuggestFirst",
+  "assistantSuggestTrends",
+  "assistantSuggestLaptop",
+] as const;
+
 export function WebsiteAssistant({
   ask,
-  navigate,
+  openTicket,
 }: {
   ask: (message: string, history: Turn[]) => Promise<Answer>;
-  navigate: (page: "dashboard" | "reports") => void;
+  openTicket: (id: string) => void;
 }) {
-  const { t } = useLocalization();
+  const { t, locale } = useLocalization();
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"chat" | "history">("chat");
+  const [chats, setChats] = useState<Chat[]>(loadChats);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [turns, setTurns] = useState<(Turn & { source?: string })[]>([]);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
+  const active = chats.find((chat) => chat.id === activeId) ?? null;
+  const turns = active?.turns ?? [];
+
   useEffect(() => {
-    if (open) input.current?.focus();
-  }, [open]);
+    if (open && view === "chat") input.current?.focus();
+  }, [open, view, activeId]);
   useEffect(() => {
     const node = transcript.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [turns, pending, open]);
+  }, [turns.length, pending, open, view]);
 
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    const message = text.trim();
+  function update(next: (current: Chat[]) => Chat[]) {
+    setChats((current) => {
+      const result = next(current);
+      saveChats(result);
+      return result;
+    });
+  }
+
+  function addTurn(id: string, turn: ChatTurn) {
+    update((current) => {
+      const chat = current.find((item) => item.id === id);
+      if (!chat) return current;
+      const changed = {
+        ...chat,
+        updatedAt: new Date().toISOString(),
+        turns: [...chat.turns, turn].slice(-MAX_TURNS),
+      };
+      return [changed, ...current.filter((item) => item.id !== id)];
+    });
+  }
+
+  async function submit(message: string) {
+    message = message.trim();
     if (!message || pending) return;
+    const history = turns.slice(-6).map(({ role, text }) => ({ role, text }));
+    let id = activeId;
+    if (!id || !active) {
+      id = `chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      const chat: Chat = {
+        id,
+        title: message.length > 60 ? `${message.slice(0, 57)}…` : message,
+        updatedAt: new Date().toISOString(),
+        turns: [],
+      };
+      update((current) => [chat, ...current]);
+      setActiveId(id);
+    }
     setText("");
-    setTurns([...turns, { role: "user", text: message }]);
+    addTurn(id, { role: "user", text: message });
     setPending(true);
     setFailed(false);
     try {
-      const reply = await ask(
-        message,
-        turns.slice(-6).map(({ role, text }) => ({ role, text })),
-      );
-      setTurns((current) => [
-        ...current,
-        { role: "assistant", text: reply.text, source: reply.source },
-      ]);
+      const reply = await ask(message, history);
+      addTurn(id, {
+        role: "assistant",
+        text: reply.text,
+        source: reply.source,
+      });
     } catch {
       setFailed(true);
-      setText(message);
-      setTurns(turns);
     } finally {
       setPending(false);
     }
+  }
+
+  function startNew() {
+    setActiveId(null);
+    setFailed(false);
+    setView("chat");
   }
 
   function close() {
     setOpen(false);
     requestAnimationFrame(() => trigger.current?.focus());
   }
+
+  const when = (iso: string) =>
+    new Date(iso).toLocaleString(locale, {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
 
   return (
     <div className="workspace-assistant">
@@ -209,63 +304,171 @@ export function WebsiteAssistant({
             if (event.key === "Escape") close();
           }}
         >
-          <header>
-            <h2>{t("websiteAssistant")}</h2>
+          <header className="assistant-header">
+            <span className="assistant-avatar" aria-hidden="true">
+              <Icon name="shield" size={18} />
+            </span>
+            <div className="assistant-heading">
+              <h2>{t("websiteAssistant")}</h2>
+              <p>{t("assistantPlatform")}</p>
+            </div>
+            <button
+              className="workspace-icon-button"
+              onClick={() => setView(view === "history" ? "chat" : "history")}
+              aria-label={t("chatHistory")}
+              aria-pressed={view === "history"}
+              title={t("chatHistory")}
+            >
+              <Icon name="clock" size={18} />
+            </button>
+            <button
+              className="workspace-icon-button"
+              onClick={startNew}
+              aria-label={t("newChat")}
+              title={t("newChat")}
+            >
+              <Icon name="plus" size={18} />
+            </button>
             <button
               className="workspace-icon-button"
               onClick={close}
               aria-label={t("closeAssistant")}
+              title={t("closeAssistant")}
             >
               <Icon name="close" size={18} />
             </button>
           </header>
-          <div className="assistant-shortcuts">
-            <button onClick={() => navigate("dashboard")}>
-              {t("dashboard")}
-            </button>
-            <button onClick={() => navigate("reports")}>
-              {t("allReports")}
-            </button>
-          </div>
-          <div
-            ref={transcript}
-            className="assistant-transcript"
-            role="log"
-            aria-live="polite"
-          >
-            {turns.map((turn, index) => (
-              <Fragment key={index}>
-                <p data-role={turn.role} dir="auto">
-                  {turn.text}
-                </p>
-                {turn.source === "security_desk" && (
-                  <small className="assistant-source">
-                    {t("answeredBySecurityDesk")}
-                  </small>
+
+          {view === "history" ? (
+            <div className="assistant-history">
+              <h3>{t("chatHistory")}</h3>
+              {chats.length === 0 && (
+                <p className="assistant-empty-note">{t("noChats")}</p>
+              )}
+              <ul>
+                {chats.map((chat) => (
+                  <li
+                    key={chat.id}
+                    className={chat.id === activeId ? "current" : undefined}
+                  >
+                    <button
+                      className="assistant-history-open"
+                      onClick={() => {
+                        setActiveId(chat.id);
+                        setFailed(false);
+                        setView("chat");
+                      }}
+                    >
+                      <span>{chat.title}</span>
+                      <small>
+                        {when(chat.updatedAt)} ·{" "}
+                        {(() => {
+                          const asked = chat.turns.filter(
+                            (turn) => turn.role === "user",
+                          ).length;
+                          return `${asked} ${t(asked === 1 ? "questionOne" : "questionsCount")}`;
+                        })()}
+                      </small>
+                    </button>
+                    <button
+                      className="workspace-icon-button"
+                      aria-label={`${t("deleteChat")}: ${chat.title}`}
+                      title={t("deleteChat")}
+                      onClick={() => {
+                        update((current) =>
+                          current.filter((item) => item.id !== chat.id),
+                        );
+                        if (chat.id === activeId) setActiveId(null);
+                      }}
+                    >
+                      <Icon name="close" size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <>
+              <div
+                ref={transcript}
+                className="assistant-transcript"
+                role="log"
+                aria-live="polite"
+              >
+                {turns.length === 0 && !pending && (
+                  <div className="assistant-welcome">
+                    <p>{t("assistantGreeting")}</p>
+                    <div className="assistant-suggestions">
+                      {SUGGESTIONS.map((key) => (
+                        <button key={key} onClick={() => void submit(t(key))}>
+                          {t(key)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
-              </Fragment>
-            ))}
-            {pending && <p>{t("assistantThinking")}</p>}
-            {failed && <p role="alert">{t("assistantUnavailable")}</p>}
-          </div>
-          <form onSubmit={(event) => void send(event)}>
-            <input
-              ref={input}
-              value={text}
-              maxLength={800}
-              aria-label={t("askWebsite")}
-              placeholder={t("askWebsite")}
-              onChange={(event) => setText(event.target.value)}
-              autoComplete="off"
-            />
-            <button
-              type="submit"
-              disabled={pending || !text.trim()}
-              aria-label={t("sendQuestion")}
-            >
-              <Icon name="arrow" size={18} />
-            </button>
-          </form>
+                {turns.map((turn, index) =>
+                  turn.role === "user" ? (
+                    <p
+                      key={index}
+                      className="assistant-question"
+                      data-role="user"
+                      dir="auto"
+                    >
+                      {turn.text}
+                    </p>
+                  ) : (
+                    <div
+                      key={index}
+                      className="assistant-answer"
+                      data-role="assistant"
+                    >
+                      <AssistantText text={turn.text} openTicket={openTicket} />
+                      {turn.source === "security_desk" && (
+                        <small className="assistant-source">
+                          {t("answeredBySecurityDesk")}
+                        </small>
+                      )}
+                    </div>
+                  ),
+                )}
+                {pending && (
+                  <p className="assistant-thinking">
+                    <span className="assistant-dots" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    {t("assistantThinking")}
+                  </p>
+                )}
+                {failed && <p role="alert">{t("assistantUnavailable")}</p>}
+              </div>
+              <form
+                onSubmit={(event: FormEvent) => {
+                  event.preventDefault();
+                  void submit(text);
+                }}
+              >
+                <input
+                  ref={input}
+                  value={text}
+                  maxLength={800}
+                  aria-label={t("askWebsite")}
+                  placeholder={t("askWebsite")}
+                  onChange={(event) => setText(event.target.value)}
+                  autoComplete="off"
+                />
+                <button
+                  type="submit"
+                  disabled={pending || !text.trim()}
+                  aria-label={t("sendQuestion")}
+                >
+                  <Icon name="arrow" size={18} />
+                </button>
+              </form>
+            </>
+          )}
         </section>
       )}
       {!open && (
@@ -277,7 +480,7 @@ export function WebsiteAssistant({
           aria-label={t("websiteAssistant")}
           onClick={() => setOpen(true)}
         >
-          <Icon name="female" size={22} />
+          <Icon name="shield" size={22} />
         </button>
       )}
     </div>

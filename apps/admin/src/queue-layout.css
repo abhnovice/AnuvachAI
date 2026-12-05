@@ -16,7 +16,7 @@
   gap: 15px;
   align-items: center;
   padding-top: 20px;
-  font-size: 10px;
+  font-size: 11px;
   color: #708677;
 }
 .queue-pagination > div {
@@ -26,7 +26,7 @@
 .queue-pagination button {
   background: #eef5f0;
   color: #006b60;
-  font-size: 10px;
+  font-size: 11px;
   min-height: 34px;
   padding: 8px 13px;
 }

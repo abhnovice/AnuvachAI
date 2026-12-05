@@ -14,7 +14,7 @@
 .knowledge-heading p,
 .knowledge-notice {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   margin: 6px 0 0;
 }
 .knowledge-notice:empty {
@@ -27,7 +27,7 @@
   min-height: 24px;
   text-align: start;
   justify-content: flex-start;
-  font-size: 12px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .knowledge-approve {
@@ -44,12 +44,12 @@
 }
 .knowledge-preview a {
   color: var(--teal);
-  font-size: 12px;
+  font-size: 14px;
 }
 .knowledge-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: 15px;
   max-width: 80ch;
 }
 .knowledge-toolbar {
@@ -87,7 +87,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-bottom: 8px;
 }
@@ -156,7 +156,7 @@
   min-width: 0;
 }
 .knowledge-dialog legend {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 0;
   margin-bottom: 6px;
@@ -184,7 +184,7 @@
   color: var(--teal);
 }
 .knowledge-drop strong {
-  font-size: 14px;
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 .knowledge-drop input {

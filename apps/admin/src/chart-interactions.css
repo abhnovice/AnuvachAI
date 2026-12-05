@@ -3,7 +3,7 @@
 }
 .chart-help-mark {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 .chart-hover-value {
@@ -17,7 +17,7 @@
   background: #173e30;
   color: #f0fff7;
   box-shadow: 0 8px 22px #0003;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 [data-theme="dark"] .chart-hover-value {
@@ -32,7 +32,7 @@
   border-left: 1px solid var(--line);
 }
 .report-subnav .nav-item {
-  font-size: 11px;
+  font-size: 12px;
   width: 100%;
   min-height: 40px;
 }

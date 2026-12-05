@@ -4,7 +4,11 @@ import { usePageScroll } from "./usePageScroll";
 import { KnowledgeBase } from "./KnowledgeBase";
 import { AnalyticsOverview, type DashboardData } from "./AnalyticsOverview";
 import { Icon } from "./Icon";
-import { IncidentNotifications, WebsiteAssistant } from "./WorkspaceTools";
+import {
+  clearAssistantHistory,
+  IncidentNotifications,
+  WebsiteAssistant,
+} from "./WorkspaceTools";
 import { incidentGroups } from "../../../services/api/src/incident-groups";
 import {
   GroundedAssessment,
@@ -75,11 +79,7 @@ const pageFromHash = () =>
       : "reports";
 const label = (s: string) => s.replaceAll("_", " ");
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
-// The Security Desk agent registered in the Gemini Enterprise app. Opening it needs a
-// Gemini Enterprise licence and a place on the agent's access list.
-const securityDeskUrl =
-  import.meta.env.VITE_SECURITY_DESK_URL ??
-  "https://vertexaisearch.cloud.google.com/home/cid/90705d26-038d-479b-ae3c-4949f2196a37/r/agent/2060500108492019124";
+
 const elapsedSince = (createdAt: string) => {
   const minutes = Math.max(
     0,
@@ -828,24 +828,17 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
             <MaterialNavIcon name="knowledge" />
             <span>{t("knowledgeBase")}</span>
           </button>
-          {securityDeskUrl && (
-            <a
-              className="nav-item"
-              href={securityDeskUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t("securityDeskOpen")}
-              title={t("securityDeskOpen")}
-            >
-              <MaterialNavIcon name="external" />
-              <span>{t("securityDesk")}</span>
-            </a>
-          )}
         </nav>
         <div className="sidebar-preferences">
           <LanguagePicker />
           {onSignOut && (
-            <button className="sidebar-sign-out" onClick={onSignOut}>
+            <button
+              className="sidebar-sign-out"
+              onClick={() => {
+                clearAssistantHistory();
+                onSignOut();
+              }}
+            >
               {t("signOut")}
             </button>
           )}
@@ -1417,12 +1410,13 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
 
       </main>
       <WebsiteAssistant
-        navigate={(view) => {
-          if (view === "reports") {
-            setStatus("");
-            setType("");
-          }
-          void navigate(view);
+        openTicket={(id) => {
+          setStatus("");
+          setType("");
+          setDashboardRange(null);
+          setNoticeTicket(id);
+          if (!status && !type) void load();
+          void navigate("reports");
         }}
         ask={async (message, history) => {
           const result = await request<{ reply: string; source?: string }>(

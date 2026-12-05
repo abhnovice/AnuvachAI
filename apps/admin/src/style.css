@@ -5,6 +5,10 @@
   font-weight: 100 900;
   font-display: swap;
 }
+html {
+  /* Larger base size for readability; rem sizes scale from this. */
+  font-size: 112.5%;
+}
 :root {
   font-family:
     "Noto Sans", "Noto Sans Gurmukhi", "Noto Sans Devanagari",
@@ -47,7 +51,7 @@ button {
   padding: 11px 20px;
   min-height: 44px;
   font-weight: 600;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -91,7 +95,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 23px;
+  font-size: 26px;
   font-weight: 650;
   letter-spacing: -0.8px;
   text-decoration: none;
@@ -152,18 +156,18 @@ svg {
 }
 small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   font-weight: 400;
 }
 .brand small {
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 2px;
   font-weight: 600;
   margin-top: 2px;
 }
 .nav-label {
-  font-size: 9px;
+  font-size: 10px;
   color: #74867d;
   letter-spacing: 1.8px;
   font-weight: 600;
@@ -179,7 +183,7 @@ small {
   border-radius: 16px;
   background: transparent;
   color: #54665d;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   gap: 13px;
 }
@@ -205,7 +209,7 @@ small {
   border-radius: 15px;
 }
 .sidebar-note h3 {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   border: 0;
   margin: 15px 0 8px;
@@ -213,18 +217,18 @@ small {
   font-weight: 600;
 }
 .sidebar-note p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin: 0;
 }
 .sidebar-footer {
-  font-size: 11px;
+  font-size: 12px;
   padding: 22px 4px 0;
   font-weight: 600;
 }
 .sidebar-footer small {
   margin-top: 6px;
-  font-size: 9px;
+  font-size: 10px;
 }
 .demo-dot {
   display: inline-block;
@@ -245,7 +249,7 @@ small {
   border-bottom: 1px solid #e1eae5;
 }
 .breadcrumb {
-  font-size: 12px;
+  font-size: 14px;
   color: #7a8981;
 }
 .breadcrumb span {
@@ -260,11 +264,11 @@ small {
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .admin-profile small {
-  font-size: 9px;
+  font-size: 10px;
   margin-top: 2px;
 }
 .avatar {
@@ -275,7 +279,7 @@ small {
   background: #deece5;
   color: var(--teal);
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
 }
 main {
   margin-left: 236px;
@@ -290,7 +294,7 @@ main {
   margin-bottom: 30px;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 2px;
   font-weight: 650;
   color: var(--teal);
@@ -304,7 +308,7 @@ h1 {
   margin: 0 0 12px;
 }
 .intro p:last-child {
-  font-size: 12px;
+  font-size: 14px;
   margin: 0;
   color: var(--muted);
 }
@@ -327,7 +331,7 @@ h1 {
 }
 h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 550;
   letter-spacing: -0.5px;
   line-height: 1.4;
@@ -340,14 +344,14 @@ h2 {
   background: #e6f1eb;
   color: var(--teal);
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
   margin-left: 7px;
   vertical-align: middle;
   letter-spacing: 0;
 }
 .section-description {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   margin: 7px 0 22px;
 }
 .filters {
@@ -358,7 +362,7 @@ h2 {
 }
 label {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #4b6155;
 }
@@ -371,7 +375,7 @@ select {
   background: #f7faf8;
   color: #263f32;
   padding: 12px 13px;
-  font-size: 12px;
+  font-size: 14px;
   margin: 6px 0 10px;
   min-height: 44px;
 }
@@ -390,13 +394,13 @@ table {
   border-collapse: collapse;
   width: 100%;
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
 }
 th {
   padding: 12px 10px;
   background: #f4f8f5;
   color: #65796d;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 550;
   letter-spacing: 0.2px;
   white-space: nowrap;
@@ -420,7 +424,7 @@ tbody tr:hover {
   background: #f9fbfa;
 }
 td small {
-  font-size: 9px;
+  font-size: 10px;
   margin-top: 5px;
   white-space: nowrap;
 }
@@ -430,7 +434,7 @@ td small {
   padding: 0;
   min-height: 28px;
   color: #173f32;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   border-radius: 4px;
   text-align: left;
@@ -452,7 +456,7 @@ td small {
   border-radius: 999px;
   background: #e5f1eb;
   color: #356451;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   padding: 5px 10px;
   white-space: nowrap;
@@ -479,7 +483,7 @@ td small {
   color: #52685b;
 }
 .detail p {
-  font-size: 12px;
+  font-size: 14px;
   color: #50685b;
   line-height: 1.7;
 }
@@ -492,12 +496,12 @@ td small {
 .detail-top button {
   background: #eef5f0;
   color: var(--teal);
-  font-size: 10px;
+  font-size: 11px;
   min-height: 36px;
   padding: 8px 13px;
 }
 .id {
-  font-size: 10px !important;
+  font-size: 11px !important;
   overflow-wrap: anywhere;
   margin: 18px 0 10px;
   color: #708177 !important;
@@ -506,7 +510,7 @@ h3 {
   display: flex;
   gap: 9px;
   align-items: center;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   margin: 28px 0 12px;
   padding-top: 22px;
@@ -526,7 +530,7 @@ dl {
   display: grid;
   grid-template-columns: 108px minmax(0, 1fr);
   gap: 12px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 10px 0;
 }
 dt {
@@ -539,7 +543,7 @@ dd {
   white-space: pre-wrap;
 }
 .muted {
-  font-size: 10px !important;
+  font-size: 11px !important;
   color: #75877c !important;
 }
 fieldset {
@@ -549,7 +553,7 @@ fieldset {
   padding: 16px;
 }
 legend {
-  font-size: 10px;
+  font-size: 11px;
   color: #607568;
   padding: 0 7px;
 }
@@ -562,12 +566,12 @@ form:last-child {
   padding-bottom: 0;
 }
 form button {
-  font-size: 10px;
+  font-size: 11px;
   min-height: 38px;
 }
 .audit {
   padding: 0 0 0 18px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .audit li {
   padding: 8px 0;
@@ -578,11 +582,11 @@ form button {
 }
 .audit small {
   margin-top: 4px;
-  font-size: 9px;
+  font-size: 10px;
 }
 pre {
   font-family: inherit;
-  font-size: 10px;
+  font-size: 11px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: #f4f8f5;
@@ -598,12 +602,12 @@ pre {
   background: #fff4ee;
   padding: 16px 20px;
   border-radius: 18px;
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 20px;
   color: #80482e;
 }
 [role="status"] {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--teal);
 }
 .modal-backdrop {
@@ -622,7 +626,7 @@ pre {
   box-shadow: 0 24px 100px #142d2340;
 }
 .modal p {
-  font-size: 13px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 .modal button:first-of-type {
@@ -640,7 +644,7 @@ pre {
     padding: 28px 17px;
   }
   .brand {
-    font-size: 20px;
+    font-size: 22px;
   }
   .topbar,
   main {
@@ -665,7 +669,7 @@ pre {
     border-bottom: 1px solid var(--line);
   }
   .brand {
-    font-size: 23px;
+    font-size: 26px;
   }
   .sidebar nav {
     display: flex;
@@ -676,7 +680,7 @@ pre {
   .nav-item {
     flex: 1;
     justify-content: center;
-    font-size: 11px;
+    font-size: 12px;
     padding: 10px;
     white-space: nowrap;
     gap: 7px;
@@ -695,7 +699,7 @@ pre {
     display: none;
   }
   .breadcrumb {
-    font-size: 10px;
+    font-size: 11px;
   }
   main {
     margin-left: 0;
@@ -707,7 +711,7 @@ pre {
     gap: 20px;
   }
   h1 {
-    font-size: 33px;
+    font-size: 37px;
   }
   .panel {
     padding: 22px;

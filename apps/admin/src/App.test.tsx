@@ -61,12 +61,6 @@ it("loads a ticket, persists a status change and confirms escalation separately"
   );
   const user = userEvent.setup();
   render(<App />);
-  const desk = screen.getByRole("link", {
-    name: "Open the Security Desk agent in Gemini Enterprise (new tab)",
-  });
-  expect(desk.getAttribute("href")).toContain("/r/agent/2060500108492019124");
-  expect(desk.getAttribute("target")).toBe("_blank");
-  expect(desk.getAttribute("rel")).toContain("noopener");
   await user.click(await screen.findByRole("button", { name: "ANV-demo" }));
   expect(
     screen.queryByRole("img", { name: "Weekly incoming report counts" }),
@@ -193,11 +187,11 @@ it("groups dashboard categories, opens notices in All Reports and chats about a 
     screen.queryByRole("button", { name: "Translate description" }),
   ).toBeNull();
   expect(
-    screen.queryByRole("region", { name: "Website assistant" }),
+    screen.queryByRole("region", { name: "Security Desk assistant" }),
   ).toBeNull();
 
-  await user.click(screen.getByRole("button", { name: "Website assistant" }));
-  const chat = screen.getByRole("region", { name: "Website assistant" });
+  await user.click(screen.getByRole("button", { name: "Security Desk assistant" }));
+  const chat = screen.getByRole("region", { name: "Security Desk assistant" });
   await user.type(within(chat).getByRole("textbox"), "Summarize this ticket");
   await user.click(within(chat).getByRole("button", { name: "Send question" }));
   expect(

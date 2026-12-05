@@ -75,6 +75,11 @@ const pageFromHash = () =>
       : "reports";
 const label = (s: string) => s.replaceAll("_", " ");
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+// The Security Desk agent registered in the Gemini Enterprise app. Opening it needs a
+// Gemini Enterprise licence and a place on the agent's access list.
+const securityDeskUrl =
+  import.meta.env.VITE_SECURITY_DESK_URL ??
+  "https://vertexaisearch.cloud.google.com/home/cid/90705d26-038d-479b-ae3c-4949f2196a37/r/agent/2060500108492019124";
 const elapsedSince = (createdAt: string) => {
   const minutes = Math.max(
     0,
@@ -823,6 +828,19 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
             <MaterialNavIcon name="knowledge" />
             <span>{t("knowledgeBase")}</span>
           </button>
+          {securityDeskUrl && (
+            <a
+              className="nav-item"
+              href={securityDeskUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("securityDeskOpen")}
+              title={t("securityDeskOpen")}
+            >
+              <MaterialNavIcon name="external" />
+              <span>{t("securityDesk")}</span>
+            </a>
+          )}
         </nav>
         <div className="sidebar-preferences">
           <LanguagePicker />

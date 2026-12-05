@@ -61,6 +61,12 @@ it("loads a ticket, persists a status change and confirms escalation separately"
   );
   const user = userEvent.setup();
   render(<App />);
+  const desk = screen.getByRole("link", {
+    name: "Open the Security Desk agent in Gemini Enterprise (new tab)",
+  });
+  expect(desk.getAttribute("href")).toContain("/r/agent/2060500108492019124");
+  expect(desk.getAttribute("target")).toBe("_blank");
+  expect(desk.getAttribute("rel")).toContain("noopener");
   await user.click(await screen.findByRole("button", { name: "ANV-demo" }));
   expect(
     screen.queryByRole("img", { name: "Weekly incoming report counts" }),

@@ -198,5 +198,7 @@
   "work_department": "विभाग",
   "work_location": "काम की लोकेशन",
   "work_jobRole": "पद",
-  "work_device": "काम का डिवाइस"
+  "work_device": "काम का डिवाइस",
+  "securityDesk": "सुरक्षा डेस्क",
+  "securityDeskOpen": "Gemini Enterprise में सुरक्षा डेस्क एजेंट खोलें (नया टैब)"
 }

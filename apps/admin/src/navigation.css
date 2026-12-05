@@ -13,6 +13,12 @@
 .nav-item {
   text-align: start;
 }
+a.nav-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
 .nav-item span {
   white-space: nowrap;
 }

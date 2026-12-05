@@ -20,6 +20,8 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
     alert: "M12 8v5M12 17h.01M12 3 2 21h20L12 3Z",
     eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
     plus: "M12 5v14M5 12h14",
+    mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3",
+    stop: "M7 7h10v10H7z",
     search: "M21 21l-4.5-4.5M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
     check: "M5 12l4 4L19 6",

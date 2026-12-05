@@ -55,6 +55,9 @@ test("API rejects missing, invalid and unlisted credentials and separates roles"
       ["GET", "/api/v1/admin/notifications", "employee"],
       ["POST", "/api/v1/admin/assistant", "employee"],
       ["POST", "/api/v1/reporting/voice", "admin"],
+      ["POST", "/api/v1/admin/assistant/voice", "employee"],
+      ["POST", "/api/v1/admin/assistant/voice/x", "employee"],
+      ["DELETE", "/api/v1/admin/assistant/voice/x", "employee"],
     ] as const) {
       assert.equal(
         (

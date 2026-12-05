@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AssistantText } from "./AssistantText";
+import { useDeskVoice, type VoiceTransport } from "./deskVoice";
 import { Icon } from "./Icon";
 import { useLocalization } from "./localization";
 
@@ -193,9 +194,11 @@ const SUGGESTIONS = [
 export function WebsiteAssistant({
   ask,
   openTicket,
+  voice: transport,
 }: {
   ask: (message: string, history: Turn[]) => Promise<Answer>;
   openTicket: (id: string) => void;
+  voice?: VoiceTransport;
 }) {
   const { t, locale } = useLocalization();
   const [open, setOpen] = useState(false);
@@ -210,6 +213,21 @@ export function WebsiteAssistant({
   const transcript = useRef<HTMLDivElement>(null);
   const active = chats.find((chat) => chat.id === activeId) ?? null;
   const turns = active?.turns ?? [];
+  // Voice turns arrive from an async loop, so they read the open chat from a ref.
+  const current = useRef<string | null>(null);
+  current.current = active ? active.id : null;
+  const voice = useDeskVoice({
+    transport,
+    language: locale,
+    onTurn: (role, spoken) => {
+      const id = ensureChat(spoken);
+      addTurn(id, {
+        role,
+        text: spoken,
+        ...(role === "assistant" ? { source: "security_desk_voice" } : {}),
+      });
+    },
+  });
 
   useEffect(() => {
     if (open && view === "chat") input.current?.focus();
@@ -217,7 +235,7 @@ export function WebsiteAssistant({
   useEffect(() => {
     const node = transcript.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [turns.length, pending, open, view]);
+  }, [turns.length, pending, open, view, voice.caption]);
 
   function update(next: (current: Chat[]) => Chat[]) {
     setChats((current) => {
@@ -240,22 +258,29 @@ export function WebsiteAssistant({
     });
   }
 
+  function ensureChat(firstMessage: string) {
+    if (current.current) return current.current;
+    const id = `chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const chat: Chat = {
+      id,
+      title:
+        firstMessage.length > 60
+          ? `${firstMessage.slice(0, 57)}…`
+          : firstMessage,
+      updatedAt: new Date().toISOString(),
+      turns: [],
+    };
+    update((current) => [chat, ...current]);
+    current.current = id;
+    setActiveId(id);
+    return id;
+  }
+
   async function submit(message: string) {
     message = message.trim();
     if (!message || pending) return;
     const history = turns.slice(-6).map(({ role, text }) => ({ role, text }));
-    let id = activeId;
-    if (!id || !active) {
-      id = `chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-      const chat: Chat = {
-        id,
-        title: message.length > 60 ? `${message.slice(0, 57)}…` : message,
-        updatedAt: new Date().toISOString(),
-        turns: [],
-      };
-      update((current) => [chat, ...current]);
-      setActiveId(id);
-    }
+    const id = ensureChat(message);
     setText("");
     addTurn(id, { role: "user", text: message });
     setPending(true);
@@ -275,12 +300,15 @@ export function WebsiteAssistant({
   }
 
   function startNew() {
+    voice.stop();
+    current.current = null;
     setActiveId(null);
     setFailed(false);
     setView("chat");
   }
 
   function close() {
+    voice.stop();
     setOpen(false);
     requestAnimationFrame(() => trigger.current?.focus());
   }
@@ -354,6 +382,7 @@ export function WebsiteAssistant({
                     <button
                       className="assistant-history-open"
                       onClick={() => {
+                        voice.stop();
                         setActiveId(chat.id);
                         setFailed(false);
                         setView("chat");
@@ -429,6 +458,11 @@ export function WebsiteAssistant({
                           {t("answeredBySecurityDesk")}
                         </small>
                       )}
+                      {turn.source === "security_desk_voice" && (
+                        <small className="assistant-source">
+                          {t("answeredByVoice")}
+                        </small>
+                      )}
                     </div>
                   ),
                 )}
@@ -442,8 +476,50 @@ export function WebsiteAssistant({
                     {t("assistantThinking")}
                   </p>
                 )}
+                {voice.caption && (
+                  <p
+                    className={
+                      voice.caption.role === "user"
+                        ? "assistant-question assistant-caption"
+                        : "assistant-caption"
+                    }
+                    dir="auto"
+                  >
+                    {voice.caption.text}
+                  </p>
+                )}
                 {failed && <p role="alert">{t("assistantUnavailable")}</p>}
+                {voice.error && (
+                  <p role="alert">
+                    {t(
+                      voice.error === "blocked"
+                        ? "micBlocked"
+                        : "voiceUnavailable",
+                    )}
+                  </p>
+                )}
               </div>
+              {voice.state !== "off" && (
+                <p className="assistant-voice-status" data-state={voice.state}>
+                  <span className="assistant-voice-wave" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  {t(
+                    (
+                      {
+                        connecting: "voiceConnecting",
+                        listening: "voiceListening",
+                        speaking: "voiceSpeaking",
+                        checking: "assistantThinking",
+                        off: "voiceListening",
+                      } as const
+                    )[voice.state],
+                  )}
+                </p>
+              )}
               <form
                 onSubmit={(event: FormEvent) => {
                   event.preventDefault();
@@ -459,6 +535,26 @@ export function WebsiteAssistant({
                   onChange={(event) => setText(event.target.value)}
                   autoComplete="off"
                 />
+                {voice.available && (
+                  <button
+                    type="button"
+                    className="assistant-mic"
+                    data-active={voice.state !== "off" || undefined}
+                    aria-pressed={voice.state !== "off"}
+                    aria-label={t(
+                      voice.state === "off" ? "startVoice" : "stopVoice",
+                    )}
+                    title={t(
+                      voice.state === "off" ? "startVoice" : "stopVoice",
+                    )}
+                    onClick={voice.toggle}
+                  >
+                    <Icon
+                      name={voice.state === "off" ? "mic" : "stop"}
+                      size={18}
+                    />
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={pending || !text.trim()}

@@ -35,5 +35,5 @@ target-version = "py311"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["anuvach_agents*"]
+include = ["anuvach_agents*", "security_desk*"]
 namespaces = false

@@ -21,10 +21,15 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
   // A brief reconnect must not introduce the same image or typed turn twice.
   const forwarded = new Map<string, number>();
   const turnId = z.uuid();
-  const attachment = z.object({
-    mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-    data: z.string().min(4).max(4 * Math.ceil((8 * 1024 * 1024) / 3)),
-  }).strict();
+  const attachment = z
+    .object({
+      mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+      data: z
+        .string()
+        .min(4)
+        .max(4 * Math.ceil((8 * 1024 * 1024) / 3)),
+    })
+    .strict();
   app.get(
     "/api/v1/reporting/voice/stream",
     {
@@ -112,29 +117,45 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
           data.toString().startsWith("{")
         ) {
           try {
-            const message = z.union([
-              z.object({
-                text: z.string().trim().min(1).max(5000),
-                id: turnId.optional(),
-                attachment: attachment.optional(),
-              }).strict(),
-              z.object({ context: reportingContext, quiet: z.literal(true).optional() }).strict(),
-            ]).parse(JSON.parse(data.toString()));
+            const message = z
+              .union([
+                z
+                  .object({
+                    text: z.string().trim().min(1).max(5000),
+                    id: turnId.optional(),
+                    attachment: attachment.optional(),
+                  })
+                  .strict(),
+                z
+                  .object({
+                    context: reportingContext,
+                    quiet: z.literal(true).optional(),
+                  })
+                  .strict(),
+              ])
+              .parse(JSON.parse(data.toString()));
             if ("text" in message) {
               if (message.id) {
-                const key = JSON.stringify([request.identity?.uid ?? null, message.id]);
+                const key = JSON.stringify([
+                  request.identity?.uid ?? null,
+                  message.id,
+                ]);
                 const now = Date.now();
                 for (const [oldKey, expires] of forwarded) {
                   if (expires > now && forwarded.size < 2048) break;
                   forwarded.delete(oldKey);
                 }
                 if (forwarded.has(key)) {
-                  client.send(JSON.stringify({ type: "turn_duplicate", id: message.id }));
+                  client.send(
+                    JSON.stringify({ type: "turn_duplicate", id: message.id }),
+                  );
                   return;
                 }
                 agent.send(JSON.stringify({ type: "text", ...message }));
                 forwarded.set(key, now + 300_000);
-                client.send(JSON.stringify({ type: "turn_accepted", id: message.id }));
+                client.send(
+                  JSON.stringify({ type: "turn_accepted", id: message.id }),
+                );
               } else {
                 agent.send(JSON.stringify({ type: "text", ...message }));
               }
@@ -252,139 +273,154 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
     sessions.clear();
   });
 
-  app.post("/api/v1/reporting/voice", async (request, reply) => {
-    const { language } = z
-      .object({ language: agentLanguage })
-      .strict()
-      .parse(request.body);
-    if (!agentBase || sessions.size >= 8)
-      return reply
-        .code(503)
-        .send({ error: "Voice unavailable. Continue with text." });
-    const id = randomUUID();
-    const url = new URL("/api/live", agentBase);
-    url.protocol = "ws:";
-    url.search = new URLSearchParams({
-      language,
-      session_id: id,
-      preview: "1",
-    }).toString();
-    const socket = new WebSocket(url);
-    const session = {
-      socket,
-      events: [] as unknown[],
-      touched: Date.now(),
-      owner: request.identity?.uid,
-    };
-    let failed = false;
-    const disconnect = () => {
-      if (failed) return;
-      failed = true;
-      session.events = [
-        {
-          type: "error",
-          message: "Voice disconnected. Start again or continue with text.",
-        },
-      ];
-    };
-    socket.addEventListener("close", disconnect);
-    socket.addEventListener("error", disconnect);
-    socket.addEventListener("message", ({ data }) => {
-      if (failed || typeof data !== "string") return;
-      if (data.length > 256_000 || session.events.length >= 100) {
-        disconnect();
-        socket.close();
-        return;
-      }
-      try {
-        const event = JSON.parse(data);
-        // Preview sessions never forward standalone draft or report identifiers.
-        const {
-          type,
-          state,
-          role,
-          text,
-          partial,
-          mime_type,
-          data: audio,
-          message,
-        } = event;
-        if (state === "interrupted") {
-          session.events = session.events.filter(
-            (item) => (item as { type: string }).type !== "audio",
-          );
-        }
-        session.events.push({
-          type,
-          state,
-          role,
-          text,
-          partial,
-          mime_type,
-          data: audio,
-          message,
-        });
-      } catch {
-        disconnect();
-        socket.close();
-      }
-    });
-    sessions.set(id, session);
-    const ready = await new Promise<boolean>((resolve) => {
-      const timeout = setTimeout(() => resolve(false), 3000);
-      const done = (opened: boolean) => {
-        clearTimeout(timeout);
-        resolve(opened);
-      };
-      socket.addEventListener("open", () => done(true), { once: true });
-      socket.addEventListener("error", () => done(false), { once: true });
-      socket.addEventListener("close", () => done(false), { once: true });
-    });
-    if (!ready) {
-      socket.close();
-      sessions.delete(id);
-      return reply
-        .code(503)
-        .send({ error: "Voice unavailable. Continue with text." });
-    }
-    return { id };
-  });
-
-  app.post<{ Params: { id: string } }>(
-    "/api/v1/reporting/voice/:id",
-    async (request, reply) => {
-      const body = z
-        .object({
-          frames: z.array(z.base64().max(4600)).max(8).default([]),
-          end: z.boolean().default(false),
-        })
+  // The employee app's reporting voice, and the admin console's Security Desk voice.
+  // Admin routes are admin-only through the /api/v1/admin/ prefix (see auth.ts).
+  const routes = [
+    {
+      prefix: "/api/v1/reporting/voice",
+      path: "/api/live",
+      query: (id: string) => ({ session_id: id, preview: "1" }),
+    },
+    {
+      prefix: "/api/v1/admin/assistant/voice",
+      path: "/api/desk/live",
+      query: (_id: string) => ({}),
+    },
+  ];
+  for (const route of routes) {
+    app.post(route.prefix, async (request, reply) => {
+      const { language } = z
+        .object({ language: agentLanguage })
         .strict()
         .parse(request.body);
-      const session = sessions.get(request.params.id);
-      if (!session || session.owner !== request.identity?.uid)
-        return reply.code(404).send({
-          error: "Voice session ended. Start again or continue with text.",
-        });
-      session.touched = Date.now();
-      if (session.socket.readyState === WebSocket.OPEN) {
-        for (const data of body.frames)
-          session.socket.send(JSON.stringify({ type: "audio", data }));
-        if (body.end)
-          session.socket.send(JSON.stringify({ type: "audio_end" }));
+      if (!agentBase || sessions.size >= 8)
+        return reply
+          .code(503)
+          .send({ error: "Voice unavailable. Continue with text." });
+      const id = randomUUID();
+      const url = new URL(route.path, agentBase);
+      url.protocol = "ws:";
+      url.search = new URLSearchParams({
+        language,
+        ...route.query(id),
+      }).toString();
+      const socket = new WebSocket(url);
+      const session = {
+        socket,
+        events: [] as unknown[],
+        touched: Date.now(),
+        owner: request.identity?.uid,
+      };
+      let failed = false;
+      const disconnect = () => {
+        if (failed) return;
+        failed = true;
+        session.events = [
+          {
+            type: "error",
+            message: "Voice disconnected. Start again or continue with text.",
+          },
+        ];
+      };
+      socket.addEventListener("close", disconnect);
+      socket.addEventListener("error", disconnect);
+      socket.addEventListener("message", ({ data }) => {
+        if (failed || typeof data !== "string") return;
+        if (data.length > 256_000 || session.events.length >= 100) {
+          disconnect();
+          socket.close();
+          return;
+        }
+        try {
+          const event = JSON.parse(data);
+          // Preview sessions never forward standalone draft or report identifiers.
+          const {
+            type,
+            state,
+            role,
+            text,
+            partial,
+            mime_type,
+            data: audio,
+            message,
+          } = event;
+          if (state === "interrupted") {
+            session.events = session.events.filter(
+              (item) => (item as { type: string }).type !== "audio",
+            );
+          }
+          session.events.push({
+            type,
+            state,
+            role,
+            text,
+            partial,
+            mime_type,
+            data: audio,
+            message,
+          });
+        } catch {
+          disconnect();
+          socket.close();
+        }
+      });
+      sessions.set(id, session);
+      const ready = await new Promise<boolean>((resolve) => {
+        const timeout = setTimeout(() => resolve(false), 3000);
+        const done = (opened: boolean) => {
+          clearTimeout(timeout);
+          resolve(opened);
+        };
+        socket.addEventListener("open", () => done(true), { once: true });
+        socket.addEventListener("error", () => done(false), { once: true });
+        socket.addEventListener("close", () => done(false), { once: true });
+      });
+      if (!ready) {
+        socket.close();
+        sessions.delete(id);
+        return reply
+          .code(503)
+          .send({ error: "Voice unavailable. Continue with text." });
       }
-      return { events: session.events.splice(0) };
-    },
-  );
+      return { id };
+    });
 
-  app.delete<{ Params: { id: string } }>(
-    "/api/v1/reporting/voice/:id",
-    async (request, reply) => {
-      const session = sessions.get(request.params.id);
-      if (session && session.owner === request.identity?.uid) {
-        session.socket.close();
-        sessions.delete(request.params.id);
-      }
-      return reply.code(204).send();
-    },
-  );
+    app.post<{ Params: { id: string } }>(
+      `${route.prefix}/:id`,
+      async (request, reply) => {
+        const body = z
+          .object({
+            frames: z.array(z.base64().max(4600)).max(8).default([]),
+            end: z.boolean().default(false),
+          })
+          .strict()
+          .parse(request.body);
+        const session = sessions.get(request.params.id);
+        if (!session || session.owner !== request.identity?.uid)
+          return reply.code(404).send({
+            error: "Voice session ended. Start again or continue with text.",
+          });
+        session.touched = Date.now();
+        if (session.socket.readyState === WebSocket.OPEN) {
+          for (const data of body.frames)
+            session.socket.send(JSON.stringify({ type: "audio", data }));
+          if (body.end)
+            session.socket.send(JSON.stringify({ type: "audio_end" }));
+        }
+        return { events: session.events.splice(0) };
+      },
+    );
+
+    app.delete<{ Params: { id: string } }>(
+      `${route.prefix}/:id`,
+      async (request, reply) => {
+        const session = sessions.get(request.params.id);
+        if (session && session.owner === request.identity?.uid) {
+          session.socket.close();
+          sessions.delete(request.params.id);
+        }
+        return reply.code(204).send();
+      },
+    );
+  }
 }

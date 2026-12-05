@@ -40,6 +40,7 @@ from .policy_library import (
     read_document,
     set_document_active,
 )
+from .desk_live import register_desk_live
 from .policy_retrieval import PolicyUnavailable, configured_policy_tool
 from .reporting_agent import REPORTING_LIVE_MODEL, REPORTING_TEXT_MODEL
 from .triage_agent import TRIAGE_MODEL, TRIAGE_USAGE
@@ -1058,6 +1059,8 @@ def create_app(
         app.state.reporting_sessions.clear()
         TRIAGE_USAGE.clear()
         return {"reset": True}
+
+    register_desk_live(app, search_policy, gemini_configured)
 
     @app.websocket("/api/live")
     async def live_audio(websocket: WebSocket) -> None:

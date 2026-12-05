@@ -57,3 +57,72 @@ test("the console assistant asks the Security Desk first and falls back when it 
     await app.close();
   }
 });
+
+test("admin voice relays audio to the desk Live endpoint and returns its events", async () => {
+  const Fastify = (await import("fastify")).default;
+  const websocket = (await import("@fastify/websocket")).default;
+  const agents = Fastify();
+  await agents.register(websocket);
+  const received: string[] = [];
+  let path = "";
+  agents.get("/api/desk/live", { websocket: true }, (socket, request) => {
+    path = request.url;
+    socket.on("message", (data: Buffer) => {
+      received.push(JSON.parse(data.toString()).type);
+      socket.send(
+        JSON.stringify({
+          type: "transcript",
+          role: "agent",
+          text: "Handle ANV-1 first.",
+          partial: false,
+          secret: "dropped",
+        }),
+      );
+    });
+  });
+  await agents.listen({ port: 0, host: "127.0.0.1" });
+  const port = (agents.server.address() as { port: number }).port;
+  const app = await buildApp(":memory:", undefined, `http://127.0.0.1:${port}`);
+  try {
+    const start = await app.inject({
+      method: "POST",
+      url: "/api/v1/admin/assistant/voice",
+      payload: { language: "hi" },
+    });
+    assert.equal(start.statusCode, 200);
+    assert.match(path, /^\/api\/desk\/live\?language=hi$/);
+    const id = start.json().id;
+    await app.inject({
+      method: "POST",
+      url: `/api/v1/admin/assistant/voice/${id}`,
+      payload: { frames: ["AAAA"] },
+    });
+    let events: unknown[] = [];
+    for (let i = 0; i < 50 && !events.length; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      events = (
+        await app.inject({
+          method: "POST",
+          url: `/api/v1/admin/assistant/voice/${id}`,
+          payload: {},
+        })
+      ).json().events;
+    }
+    assert.deepEqual(received, ["audio"]);
+    assert.equal((events[0] as { text: string }).text, "Handle ANV-1 first.");
+    assert.equal("secret" in (events[0] as object), false);
+    assert.equal(
+      (
+        await app.inject({
+          method: "DELETE",
+          url: `/api/v1/admin/assistant/voice/${id}`,
+          payload: {},
+        })
+      ).statusCode,
+      204,
+    );
+  } finally {
+    await app.close();
+    await agents.close();
+  }
+});

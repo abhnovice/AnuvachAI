@@ -20,6 +20,7 @@ import { TicketJourney } from "./TicketJourney";
 import { ThemePicker } from "./ThemePicker";
 import { MaterialNavIcon } from "./MaterialNavIcon";
 import { adminToken } from "./AuthGate";
+import type { VoiceEvent } from "./deskVoice";
 import {
   incidentCategories,
   LanguagePicker,
@@ -1193,7 +1194,10 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                     translate={translateAssessment}
                   />
                   <TicketJourney report={detail} />
-                  <section className="reported-facts" aria-labelledby="reported-facts-heading">
+                  <section
+                    className="reported-facts"
+                    aria-labelledby="reported-facts-heading"
+                  >
                     <h3 id="reported-facts-heading">
                       <Icon name="message" size={18} />
                       {t("employeeStatements")}
@@ -1211,7 +1215,8 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                         )}
                       </dd>
                       {detail.incidentCategory &&
-                        detail.incidentCategory !== detail.facts.incidentType && (
+                        detail.incidentCategory !==
+                          detail.facts.incidentType && (
                           <>
                             <dt>{t("reportedIncidentType")}</dt>
                             <dd>{enumLabel(detail.facts.incidentType)}</dd>
@@ -1226,7 +1231,9 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                           detail.facts.workDetails?.[key] && (
                             <Fragment key={key}>
                               <dt>{t(`work_${key}`)}</dt>
-                              <dd dir="auto">{detail.facts.workDetails[key]}</dd>
+                              <dd dir="auto">
+                                {detail.facts.workDetails[key]}
+                              </dd>
                             </Fragment>
                           ),
                       )}
@@ -1250,8 +1257,8 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                       ))
                     )}
                     <p className="muted">
-                      Client-reported observations do not establish remote access,
-                      compromise, or permission use.
+                      Client-reported observations do not establish remote
+                      access, compromise, or permission use.
                     </p>
                   </section>
                   <fieldset disabled={busy}>
@@ -1407,7 +1414,6 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
         </div>
 
         {page === "knowledge" && <KnowledgeBase request={request} />}
-
       </main>
       <WebsiteAssistant
         openTicket={(id) => {
@@ -1440,6 +1446,29 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
             },
           );
           return { text: result.reply, source: result.source };
+        }}
+        voice={{
+          start: async (language) =>
+            (
+              await request<{ id: string }>("/admin/assistant/voice", "POST", {
+                language,
+              })
+            ).id,
+          poll: async (id, frames, end) =>
+            (
+              await request<{ events: VoiceEvent[] }>(
+                `/admin/assistant/voice/${encodeURIComponent(id)}`,
+                "POST",
+                { frames, end },
+              )
+            ).events,
+          stop: async (id) => {
+            await request<unknown>(
+              `/admin/assistant/voice/${encodeURIComponent(id)}`,
+              "DELETE",
+              {},
+            ).catch(() => undefined);
+          },
         }}
       />
       {confirm && detail && (

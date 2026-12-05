@@ -100,3 +100,106 @@ it("keeps chats, starts new ones, reopens and deletes them", async () => {
   clearAssistantHistory();
   expect(localStorage.getItem("anuvach.assistant.chats.v1")).toBeNull();
 });
+
+it("talks to the Security Desk by voice and keeps the spoken turns", async () => {
+  const user = userEvent.setup();
+  const track = { stop: vi.fn() };
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    mediaDevices: {
+      getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })),
+    },
+  });
+  const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      sampleRate = 48000;
+      currentTime = 0;
+      destination = {};
+      createMediaStreamSource = node;
+      createScriptProcessor = node;
+      close = vi.fn(async () => {});
+    },
+  );
+  let polls = 0;
+  const transport = {
+    start: vi.fn(async () => "voice-1"),
+    poll: vi.fn(async () =>
+      polls++ === 0
+        ? [
+            {
+              type: "transcript",
+              role: "admin",
+              text: "Anything ",
+              partial: true,
+            },
+            {
+              type: "transcript",
+              role: "admin",
+              text: "critical?",
+              partial: true,
+            },
+            {
+              type: "transcript",
+              role: "agent",
+              text: "Yes, ANV-b378529e-44ec is critical.",
+              partial: false,
+            },
+            { type: "state", state: "listening" },
+          ]
+        : [],
+    ),
+    stop: vi.fn(async () => {}),
+  };
+  render(
+    <WebsiteAssistant ask={vi.fn()} openTicket={() => {}} voice={transport} />,
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Security Desk assistant" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Talk to the Security Desk" }),
+  );
+  expect(transport.start).toHaveBeenCalledWith("en");
+  expect(await screen.findByText("Anything critical?")).toBeTruthy();
+  expect(await screen.findByTitle("ANV-b378529e-44ec")).toBeTruthy();
+  expect(
+    screen.getByText("Security Desk voice · Gemini 3.8 Live"),
+  ).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Stop talking" }));
+  expect(transport.stop).toHaveBeenCalledWith("voice-1");
+  expect(track.stop).toHaveBeenCalled();
+  const saved = JSON.parse(localStorage.getItem("anuvach.assistant.chats.v1")!);
+  expect(saved[0].title).toBe("Anything critical?");
+  vi.unstubAllGlobals();
+});
+
+it("explains a blocked microphone", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    mediaDevices: {
+      getUserMedia: vi.fn(async () => {
+        throw new Error("denied");
+      }),
+    },
+  });
+  const transport = { start: vi.fn(), poll: vi.fn(), stop: vi.fn() };
+  render(
+    <WebsiteAssistant ask={vi.fn()} openTicket={() => {}} voice={transport} />,
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Security Desk assistant" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Talk to the Security Desk" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    "Microphone access is blocked. Allow it in your browser to talk.",
+  );
+  expect(transport.start).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});

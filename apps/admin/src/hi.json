@@ -210,5 +210,13 @@
   "assistantSuggestFirst": "मुझे पहले क्या संभालना चाहिए?",
   "assistantSuggestTrends": "पिछले 30 दिनों में घटनाएँ कैसे बदली हैं?",
   "assistantSuggestLaptop": "लैपटॉप खो जाने पर नीति क्या कहती है?",
-  "questionOne": "प्रश्न"
+  "questionOne": "प्रश्न",
+  "startVoice": "सिक्योरिटी डेस्क से बात करें",
+  "stopVoice": "बात करना बंद करें",
+  "voiceConnecting": "आवाज़ जुड़ रही है…",
+  "voiceListening": "सुन रहा है…",
+  "voiceSpeaking": "बोल रहा है…",
+  "voiceUnavailable": "आवाज़ अभी उपलब्ध नहीं है। आप लिखना जारी रख सकते हैं।",
+  "micBlocked": "माइक्रोफ़ोन की अनुमति बंद है। बात करने के लिए ब्राउज़र में अनुमति दें।",
+  "answeredByVoice": "सिक्योरिटी डेस्क आवाज़ · Gemini 3.8 Live"
 }

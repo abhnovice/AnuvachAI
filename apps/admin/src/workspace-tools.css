@@ -655,3 +655,93 @@
 [data-theme="dark"] .assistant-window .assistant-ticket {
   color: var(--teal);
 }
+/* Security Desk voice (Gemini Live) */
+.assistant-window form button.assistant-mic {
+  border-radius: 50%;
+  background: transparent;
+  color: var(--teal);
+  border: 1.5px solid var(--teal);
+}
+.assistant-window form button.assistant-mic[data-active] {
+  background: #c62828;
+  border-color: #c62828;
+  color: #fff;
+  animation: assistant-mic-pulse 1.6s infinite;
+}
+@keyframes assistant-mic-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(198 40 40 / 45%);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgb(198 40 40 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(198 40 40 / 0%);
+  }
+}
+.assistant-caption {
+  margin: 0;
+  opacity: 0.7;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.assistant-voice-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--assistant-user, #dff3ec);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.assistant-voice-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+}
+.assistant-voice-wave i {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--teal);
+  animation: assistant-wave 0.9s infinite ease-in-out;
+}
+.assistant-voice-wave i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.assistant-voice-wave i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.assistant-voice-wave i:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.assistant-voice-status[data-state="connecting"] .assistant-voice-wave i {
+  animation-duration: 1.8s;
+}
+@keyframes assistant-wave {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-voice-wave i,
+  .assistant-window form button.assistant-mic[data-active] {
+    animation: none;
+  }
+}
+[data-theme="dark"] .assistant-window form button.assistant-mic {
+  color: var(--teal);
+}
+[data-theme="dark"] .assistant-window form button.assistant-mic[data-active] {
+  color: #fff;
+}
+[data-theme="dark"] .assistant-voice-status {
+  background: rgb(255 255 255 / 8%);
+}

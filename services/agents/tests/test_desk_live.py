@@ -47,3 +47,21 @@ def test_voice_desk_rejects_cross_origin_unknown_language_and_missing_key():
         assert closed.value.code == code
     with client.websocket_connect("/api/desk/live?language=en") as socket:
         assert socket.receive_json() == {"type": "error", "message": "Voice is not configured."}
+
+
+def test_agent_instructions_have_no_template_braces():
+    # ADK treats {name} in an instruction as a session variable and fails the turn.
+    from anuvach_agents.reporting_agent import build_reporting_agent
+    from security_desk.agent import INSTRUCTION
+
+    async def search_policy(question: str) -> dict:
+        return {}
+
+    for instruction in (
+        build_reporting_agent(spoken_language="Hindi", policy_tool=search_policy,
+                              draft_tool=lambda: None).instruction,
+        build_reporting_agent(policy_tool=search_policy).instruction,
+        build_desk_live_agent(Language.ENGLISH, None, tools=[]).instruction,
+        INSTRUCTION,
+    ):
+        assert "{" not in instruction and "}" not in instruction

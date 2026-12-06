@@ -674,7 +674,12 @@ class _ReportVoiceState extends State<ReportVoice>
           widget.onTitle?.call(event['title'] as String);
         }
       case 'ticket_draft':
-        if (finishing || (typedTurn && !typedDraftAllowed)) return;
+        if (finishing ||
+            (typedTurn &&
+                !typedDraftAllowed &&
+                !(event['typed'] == true && pendingTurn?.attachment == null))) {
+          return;
+        }
         setState(() {
           ticketDraft = event['draft'] as Json;
           ticketLanguage = widget.language;

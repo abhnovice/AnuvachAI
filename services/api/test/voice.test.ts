@@ -44,6 +44,10 @@ test(
         input.push(message);
         if (message.type === "greet" || message.type === "restore") return;
         if (message.type === "text") {
+          if (message.text === "Please draft it.") {
+            socket.send(JSON.stringify({ type: "ticket_draft", draft, typed: true }));
+            return;
+          }
           socket.send(JSON.stringify({ type: "chat_title", title: "Suspicious call" }));
           return;
         }
@@ -105,6 +109,14 @@ test(
             type: "chat_title",
             title: "Suspicious call",
           });
+          const drafted = once(socket, "message");
+          socket.send(JSON.stringify({ text: "Please draft it." }));
+          const [typedDraft] = await drafted;
+          assert.deepEqual(JSON.parse(typedDraft.toString()), {
+            type: "ticket_draft",
+            draft,
+            typed: true,
+          });
         }
         const interrupted = once(socket, "message");
         socket.send(Buffer.from([1, 0, 255, 255]));
@@ -133,6 +145,7 @@ test(
         { type: "finish" },
         { type: "restore", context, quiet: true },
         { type: "text", text: "A caller asked for a code." },
+        { type: "text", text: "Please draft it." },
         { type: "audio", data: "AQD//w==" },
         { type: "finish" },
       ]);

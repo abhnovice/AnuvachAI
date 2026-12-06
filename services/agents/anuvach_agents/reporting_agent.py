@@ -116,9 +116,13 @@ def build_reporting_agent(
             instruction += " You cannot answer company-policy questions."
         if draft_tool:
             instruction += (
-                " Keep spoken replies brief. When the employee explicitly asks to raise, file, "
-                "or draft a ticket in their current turn, call prepare_ticket with the relevant incident details already "
-                "shared. This instruction takes precedence over giving a spoken summary. "
+                " Keep spoken replies brief. When the employee explicitly asks you to create, "
+                "raise, file, or draft a ticket in their current turn, call prepare_ticket with "
+                "the relevant incident details already shared. Apply the same rule to spoken "
+                "and typed requests in any language, including when the request follows an "
+                "incident description. A question about how to file, a quoted request, or an "
+                "incident description by itself does not authorize a draft. Call the tool "
+                "before giving a spoken summary or saying the draft is ready. "
                 "Keep the description in their language, the original app name, and relevant "
                 "evidence. Use empty strings for missing app or evidence details and list material "
                 "unknowns. Use support_call, suspicious_message, mistaken_report, or other "

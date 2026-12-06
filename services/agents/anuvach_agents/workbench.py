@@ -1118,7 +1118,7 @@ def create_app(
                 app.state.reporting_sessions["live_service"] = service
         voice_ticket_enabled = preview and websocket.query_params.get("ticket_draft") == "1"
 
-        typed_request: str | None = None
+        typed_turn_has_attachment: bool | None = None
 
         def request_device_review() -> dict:
             """Ask the app to offer a consent prompt for a local device settings review."""
@@ -1133,8 +1133,8 @@ def create_app(
             incident_type: str, unknowns: list[str],
         ) -> dict:
             """Prepare an editable ticket draft when the employee explicitly asks for it."""
-            if typed_request is not None and not TICKET_REQUEST.match(typed_request):
-                return {"error": "The employee did not ask to draft a ticket."}
+            if typed_turn_has_attachment:
+                return {"error": "Ask the employee to request the draft in a separate turn."}
             try:
                 draft = VoiceTicketDraft(
                     description=description.strip(), app_name=app_name.strip(),
@@ -1265,7 +1265,7 @@ def create_app(
             )
 
         async def send_events() -> None:
-            nonlocal first_audio, heard_employee, closing_spoke, typed_request
+            nonlocal first_audio, heard_employee, closing_spoke, typed_turn_has_attachment
             async for event in runner.run_live(
                 user_id=user_id,
                 session_id=session_id,
@@ -1347,13 +1347,14 @@ def create_app(
                         if response.name == "prepare_ticket" and response.response and "draft" in response.response:
                             await websocket.send_json({
                                 "type": "ticket_draft", "draft": response.response["draft"],
+                                **({"typed": True} if typed_turn_has_attachment is False else {}),
                             })
                         if response.name == "name_chat" and response.response and response.response.get("title"):
                             await websocket.send_json({
                                 "type": "chat_title", "title": response.response["title"],
                             })
                 if event.turn_complete and not event.interrupted:
-                    typed_request = None
+                    typed_turn_has_attachment = None
                     turn_finished.set()
                     await websocket.send_json({
                         "type": "state",
@@ -1361,7 +1362,8 @@ def create_app(
                     })
 
         async def receive_events() -> None:
-            nonlocal first_input, heard_employee, opening_audio_detected, opening_finished, typed_request
+            nonlocal first_input, heard_employee, opening_audio_detected, opening_finished
+            nonlocal typed_turn_has_attachment
             while True:
                 message = await websocket.receive_json()
                 if message.get("type") == "audio":
@@ -1390,7 +1392,7 @@ def create_app(
                     text = text.strip()
                     has_attachment = message.get("attachment") is not None
                     heard_employee = opening_finished = True
-                    typed_request = "" if has_attachment else text
+                    typed_turn_has_attachment = has_attachment
                     if first_input is None:
                         first_input = time.perf_counter()
                     if has_attachment:

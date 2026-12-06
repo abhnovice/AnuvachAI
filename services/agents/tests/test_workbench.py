@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
 
 from anuvach_agents.a2a_client import A2AResult
@@ -301,7 +302,8 @@ def test_accessibility_briefing_uses_reporting_text_model(tmp_path, monkeypatch)
     assert "visible_apps" in calls[0]["contents"]
 
 
-def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("typed", [False, True])
+def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, monkeypatch, typed) -> None:
     from google.adk.events import Event
     from google.adk.runners import Runner
     from google.genai import types
@@ -310,6 +312,9 @@ def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, m
         return {"ok": True, "status": "no_match", "passages": []}
 
     async def run_live(runner, **kwargs):
+        if typed:
+            request = await kwargs["live_request_queue"].get()
+            assert request.content.parts[0].text == "A caller asked for my code. Please file a ticket."
         assert kwargs["run_config"].realtime_input_config is None
         tools = {tool.__name__: tool for tool in runner.agent.tools}
         assert set(tools) == {
@@ -343,8 +348,13 @@ def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, m
     client = TestClient(app)
     with client.websocket_connect("/api/live?preview=1&ticket_draft=1") as websocket:
         assert websocket.receive_json()["state"] == "Microphone stream open"
+        if typed:
+            websocket.send_json({
+                "type": "text", "text": "A caller asked for my code. Please file a ticket.",
+            })
         event = websocket.receive_json()
         assert event["type"] == "ticket_draft"
+        assert event.get("typed", False) is typed
         assert event["draft"]["app_name"] == "ExampleApp"
         assert event["draft"]["unknowns"] == ["Sender identity"]
         assert websocket.receive()["type"] == "websocket.close"

@@ -474,6 +474,20 @@ void main() {
       expect(calls, contains('playVoice'));
       expect(calls, isNot(contains('startVoice')));
       expect(messages.single['speaker'], 'employee');
+      const request = 'A caller asked for my code. Please file a ticket.';
+      await tester.enterText(find.byType(TextField), request);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pump();
+      expect(jsonDecode(socket.sent.last as String), {'text': request});
+      socket.emit({
+        'type': 'ticket_draft',
+        'typed': true,
+        'draft': {'description': 'A caller asked for a code.', 'incident_type': 'other'},
+      });
+      await tester.pump();
+      expect(find.text('Review ticket draft'), findsOneWidget);
+      socket.emit({'type': 'state', 'state': 'listening'});
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     },

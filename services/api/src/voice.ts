@@ -206,6 +206,7 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
             voice_media,
             voice_documents,
             draft,
+            typed,
             title,
           } = JSON.parse(data);
           if (type === "state" && state === "Microphone stream open") {
@@ -224,7 +225,11 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
           } else if (type === "ticket_draft") {
             const parsed = voiceDraft.safeParse(draft);
             if (ticketDraft === "1" && parsed.success) {
-              client.send(JSON.stringify({ type, draft: parsed.data }));
+              client.send(JSON.stringify({
+                type,
+                draft: parsed.data,
+                ...(typed === true ? { typed: true } : {}),
+              }));
             }
           } else if (type === "chat_title") {
             const parsed = z.string().trim().min(1).max(128).safeParse(title);

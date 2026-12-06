@@ -48,7 +48,7 @@ flowchart TB
 | RBI BE(A)WARE booklet **(not imported)** | `public` | 38 | India, consumer fraud advice |
 | CISA Phishing Guidance, 2023 **(not imported)** | `public` | 23 | United States guidance |
 | NIST SP 800-61r3, 2025 **(not imported)** | `public` | 85 | United States guidance |
-| Six Meridian SOPs in `company/` **(not imported)** | `company_policy` | 4 to 6 each | Sample policy for the demo organisation |
+| Twelve Meridian SOPs in `company/`, six of them for gig workers | `company_policy` | 4 to 6 each | Sample policy for the demo organisation |
 | Admin uploads | `company_policy`, `external_template` or `public` | Varies | Set by the administrator |
 
 The templates come from the Inblade security-policy-pack and still contain `{{blanks}}`. `how-to-adopt.md` is in the folder but is not imported.

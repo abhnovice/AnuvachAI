@@ -47,7 +47,7 @@ def test_policy_context_lists_titles_and_sections():
 
 def test_company_sops_ask_for_details_instead_of_an_extension():
     files = sorted(SOPS.glob("*.md"))
-    assert len(files) == 6
+    assert len(files) == 12
     for path in files:
         text = path.read_text()
         assert "4417" not in text, path.name

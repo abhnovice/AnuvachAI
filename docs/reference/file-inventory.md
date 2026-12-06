@@ -218,6 +218,12 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `docs/Grounding_Sources/company/phishing-message-sop.md`
 - `docs/Grounding_Sources/company/suspicious-call-sop.md`
 - `docs/Grounding_Sources/company/unusual-app-permission-sop.md`
+- `docs/Grounding_Sources/company/customer-harassment-privacy-sop.md`
+- `docs/Grounding_Sources/company/fake-job-task-offer-sop.md`
+- `docs/Grounding_Sources/company/fake-platform-support-sop.md`
+- `docs/Grounding_Sources/company/partner-account-sharing-sop.md`
+- `docs/Grounding_Sources/company/sim-swap-sop.md`
+- `docs/Grounding_Sources/company/upi-qr-payment-scam-sop.md`
 - `docs/Grounding_Sources/data-classification.md`
 - `docs/Grounding_Sources/how-to-adopt.md`
 - `docs/Grounding_Sources/incident-management.md`

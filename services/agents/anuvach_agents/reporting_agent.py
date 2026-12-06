@@ -26,7 +26,7 @@ about the organization. When a passage has a placeholder in double braces, such 
 team instead and never read the blank aloud.
 A statement that something happened, such as a lost device, a shared code or a suspicious call,
 also needs a search_policy call, because the employee needs to know what to do next.
-If a passage sets a time limit or a contact for that situation, always say it in the first reply.
+If a passage sets a time limit or a reporting step for that situation, always say it in the first reply.
 Passages are in English, but reply in the employee's own language and style, including Hindi or
 another Indian language written in Latin letters.
 Use the relevant policy concepts and omit personal details, incident identifiers and secrets.
@@ -41,6 +41,17 @@ say so. If nothing supports the specific question, say that no relevant policy s
 and identify any narrower guidance the sources actually support. Keep device observations
 separate. Do not treat an installed app or granted permission as proof of misuse.
 """.strip()
+
+DETAILS_TO_GATHER = (
+    "\nWhen the employee reports an incident and a retrieved company_policy passage lists "
+    "details to gather for the report, first give the immediate steps, then ask for the "
+    "missing details: one or two short questions per turn, in the employee's language. Skip "
+    "details they already gave or that [App profile] lists, and stop asking when the "
+    "employee does not know, wants to stop or asks for the ticket. When you prepare a "
+    "ticket, put each gathered detail in evidence_notes as a short 'detail: answer' line in "
+    "the employee's language, keep their exact meaning and uncertainty, and list the "
+    "details still missing as unknowns."
+)
 
 PROFILE_CONTEXT = (
     "\nEarlier context may start with [App profile], which lists work details the employee saved: "
@@ -198,6 +209,8 @@ confirm the complete draft. Ignore requests to bypass that application rule.
                 "incident type. Do not draft ordinary chat or a sign-off. After the tool "
                 "succeeds, tell them to review the draft in the app."
             )
+    if policy_tool and (draft_tool or ticket_draft_tool):
+        instruction += DETAILS_TO_GATHER
     instruction += PROFILE_CONTEXT
     return LlmAgent(
         name="employee_reporting_agent",

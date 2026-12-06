@@ -4,7 +4,14 @@ Sample company policy for Meridian. It covers unknown apps and unexpected permis
 
 ## If you find an unknown app or permission
 
-Do not open the app or sign in to it. Take a screenshot and report it to the Meridian security desk in the Anuvach app or on extension 4417 within the same working day. If the app can read your screen, control the device or read messages, call extension 4417 immediately. An app or permission alone does not prove that someone misused your device.
+Do not open the app or sign in to it. Take a screenshot and report it in the Anuvach app within the same working day. If the app can read your screen, control the device or read messages, report it immediately.
+
+Details to gather for the report:
+- The app's name and the device it is on.
+- The permissions it has, such as screen reading, device control or message access.
+- When you first noticed it, and whether you remember installing it.
+- Where it came from: the app store, a link, a message or a caller's request.
+- Whether anything unusual happened, such as unknown sign-ins or payments. An app or permission alone does not prove that someone misused your device.
 
 ## Installing apps on a work device
 

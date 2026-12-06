@@ -4,7 +4,14 @@ Sample company policy for Meridian. It covers customer, employee and confidentia
 
 ## If you sent or shared a file with the wrong person
 
-Report it to the Meridian security desk on extension 4417 within one hour. Remove the sharing link if you can. Do not ask the recipient to forward the file or prove they deleted it. There is no penalty for reporting a mistake quickly.
+Report it in the Anuvach app within one hour. Remove the sharing link if you can. Do not ask the recipient to forward the file or prove they deleted it. There is no penalty for reporting a mistake quickly.
+
+Details to gather for the report:
+- What was shared: the file or data, and whether it includes customer or employee personal data.
+- Roughly how many people or records it concerns.
+- Who received it, and whether they are inside or outside Meridian.
+- How it was shared: email, chat, a link or a vendor tool, and when.
+- Whether access has been removed, and whether the recipient has replied.
 
 ## Sharing files with a vendor
 

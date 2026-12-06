@@ -208,7 +208,8 @@ def set_document_active(settings: AlloyDBSettings, document_id: str, active: boo
 
 
 def add_document(
-    settings: AlloyDBSettings, *, filename: str, content: bytes, kind: Kind, issuer: str
+    settings: AlloyDBSettings, *, filename: str, content: bytes, kind: Kind, issuer: str,
+    active: bool = True,
 ) -> dict:
     """Store a document and its passages. Embeddings are added by the policy backfill."""
     import psycopg
@@ -239,9 +240,12 @@ def add_document(
                 INSERT INTO grounding_document (
                     document_id, title, source_type, issuer, source_url, version_label,
                     retrieved_on, applicability, status, content_sha256
-                ) VALUES (%s, %s, %s, %s, NULL, 'admin-upload', %s, %s, 'active', %s)
+                ) VALUES (%s, %s, %s, %s, NULL, 'admin-upload', %s, %s, %s, %s)
                 """,
-                (document_id, filename, kind, issuer, date.today(), APPLICABILITY[kind], digest),
+                (
+                    document_id, filename, kind, issuer, date.today(), APPLICABILITY[kind],
+                    "active" if active else "inactive", digest,
+                ),
             )
             with conn.cursor() as cursor:
                 cursor.executemany(

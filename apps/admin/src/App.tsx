@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePageScroll } from "./usePageScroll";
 import { KnowledgeBase } from "./KnowledgeBase";
+import { PolicyRecommendations } from "./PolicyRecommendations";
 import { AnalyticsOverview, type DashboardData } from "./AnalyticsOverview";
 import { Icon } from "./Icon";
 import {
@@ -77,7 +78,9 @@ const pageFromHash = () =>
     ? "dashboard"
     : location.hash === "#knowledge"
       ? "knowledge"
-      : "reports";
+      : location.hash === "#policy"
+        ? "policy"
+        : "reports";
 const label = (s: string) => s.replaceAll("_", " ");
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 
@@ -829,6 +832,16 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
             <MaterialNavIcon name="knowledge" />
             <span>{t("knowledgeBase")}</span>
           </button>
+          <button
+            className={page === "policy" ? "nav-item active" : "nav-item"}
+            aria-current={page === "policy" ? "page" : undefined}
+            aria-label={t("policyRecommendations")}
+            title={t("policyRecommendations")}
+            onClick={() => navigate("policy")}
+          >
+            <MaterialNavIcon name="policy" />
+            <span>{t("policyRecommendations")}</span>
+          </button>
         </nav>
         <div className="sidebar-preferences">
           <LanguagePicker />
@@ -854,7 +867,13 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
         <div className="intro">
           <div>
             <h1 className="page-heading">
-              {t(page === "knowledge" ? "knowledgeBase" : "workspaceTitle")}
+              {t(
+                page === "knowledge"
+                  ? "knowledgeBase"
+                  : page === "policy"
+                    ? "policyRecommendations"
+                    : "workspaceTitle",
+              )}
             </h1>
           </div>
           <div className="workspace-actions">
@@ -882,7 +901,7 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
                 {t("viewReports")} <Icon name="arrow" size={16} />
               </button>
             )}
-            {page !== "knowledge" && (
+            {page !== "knowledge" && page !== "policy" && (
               <button
                 className="refresh-button"
                 onClick={() => void load()}
@@ -1414,6 +1433,20 @@ export function App({ onSignOut }: { onSignOut?: () => void } = {}) {
         </div>
 
         {page === "knowledge" && <KnowledgeBase request={request} />}
+        {page === "policy" && (
+          <PolicyRecommendations
+            request={request}
+            openKnowledge={() => void navigate("knowledge")}
+            openTicket={(id) => {
+              setStatus("");
+              setType("");
+              setDashboardRange(null);
+              setNoticeTicket(id);
+              if (!status && !type) void load();
+              void navigate("reports");
+            }}
+          />
+        )}
       </main>
       <WebsiteAssistant
         openTicket={(id) => {

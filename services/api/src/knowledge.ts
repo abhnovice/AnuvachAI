@@ -60,6 +60,8 @@ const upload = z
     kind: z.enum(["company_policy", "external_template", "public"]),
     issuer: z.string().trim().min(1).max(120),
     data: z.string().min(1).max(7_000_000),
+    // Recommended drafts are saved switched off until a person turns them on.
+    active: z.boolean().optional(),
   })
   .strict();
 

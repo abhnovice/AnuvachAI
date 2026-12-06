@@ -95,8 +95,13 @@ def _import_file(
         (document_id,),
     ).fetchone()
 
-    # Checked before reading the file, so a server restart skips work it has done.
-    if previous and "--new-only" in sys.argv:
+    # A server restart skips documents it already has. Edited text files, such as the
+    # company SOPs, are cheap to compare, so their changes still reach the database.
+    # The console's on/off status is kept either way.
+    if previous and "--new-only" in sys.argv and (
+        path.suffix.lower() not in {".md", ".txt"}
+        or tuple(previous) == (file_hash, VERSION)
+    ):
         print(f"Already there: {path.name}")
         return
 

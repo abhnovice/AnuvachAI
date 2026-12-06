@@ -40,6 +40,36 @@ import {
 } from "./contracts.js";
 import type { SecurityDesk } from "./security-desk.js";
 
+const languageNames: Record<string, string> = {
+  en: "English",
+  hi: "Hindi",
+  bn: "Bengali",
+  ta: "Tamil",
+  te: "Telugu",
+  kn: "Kannada",
+  ml: "Malayalam",
+  pa: "Punjabi",
+  ur: "Urdu",
+};
+const policyRecommendations = z.object({
+  summary: z.string().max(1200),
+  recommendations: z
+    .array(
+      z.object({
+        title: z.string().max(160),
+        priority: z.enum(["high", "medium", "low"]),
+        change_type: z.enum(["update_section", "add_section", "new_policy"]),
+        policy_title: z.string().max(200),
+        section: z.string().max(200),
+        finding: z.string().max(1200),
+        proposed_text: z.string().max(4000),
+        details_to_gather: z.array(z.string().max(300)).max(8),
+        evidence_ticket_ids: z.array(z.string().max(120)).min(1).max(20),
+      }),
+    )
+    .max(6),
+});
+
 export async function buildApp(
   filename = process.env.DB_PATH ?? "anuvach.sqlite",
   now: () => Date = () => new Date(),
@@ -331,6 +361,76 @@ export async function buildApp(
   app.get("/api/v1/admin/notifications", async () =>
     (await store.recent(12)).map(({ report }) => reportSummary(report)),
   );
+
+  // Policy recommendations: Gemini reads resolved tickets next to the company policies.
+  // Nothing changes until a person saves a recommendation as a draft and switches it on.
+  app.post("/api/v1/admin/policy-recommendations", async (req) => {
+    const { language } = z
+      .object({ language: z.string().max(5).default("en") })
+      .strict()
+      .parse(req.body ?? {});
+    if (!agentBase) fail(503, "Recommendations are unavailable.");
+    const closed = (await store.list())
+      .map(({ report }) => report)
+      .filter((report) => report.status === "closed")
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, 80);
+    if (!closed.length)
+      return { ticketCount: 0, summary: "", recommendations: [] };
+    const wanted = new Set(closed.map((report) => report.id));
+    const history = new Map<string, typeof events>();
+    const events = (await store.events()).filter((row) =>
+      wanted.has(row.report_id),
+    );
+    for (const row of events)
+      history.set(row.report_id, [...(history.get(row.report_id) ?? []), row]);
+    const text = (value: unknown, max: number) =>
+      typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+    const tickets = closed.map((report) => {
+      const rows = history.get(report.id) ?? [];
+      const escalation = rows.findLast((row) => row.action === "escalations");
+      const closedAt = rows.findLast(
+        (row) => row.action === "status" && row.data.status === "closed",
+      );
+      const severity = queueSeverity(report).severity;
+      return {
+        id: report.id,
+        incident_type: ticketIncidentType(report),
+        severity: severity === "unassessed" ? "" : severity,
+        created_at: report.createdAt,
+        closed_at: closedAt?.at ?? report.autoClosure?.at ?? report.updatedAt,
+        description: text(report.facts.description, 2000),
+        evidence_notes: text(report.facts.evidenceNotes, 2000),
+        unknowns: (report.facts.reporting?.unknowns ?? []).slice(0, 12),
+        app_name: text(report.facts.appName, 200),
+        department: text(report.facts.workDetails?.department, 100),
+        location: text(report.facts.workDetails?.location, 100),
+        resolution_notes: rows
+          .filter((row) => row.action === "notes")
+          .map((row) => text(row.data.text, 600))
+          .filter(Boolean)
+          .slice(-20),
+        escalation: escalation
+          ? text(`${escalation.data.decision}: ${escalation.data.reason}`, 1200)
+          : "",
+        auto_closed: text(report.autoClosure?.reason, 600),
+      };
+    });
+    let output: unknown;
+    try {
+      output = await agentPost(
+        agentBase,
+        "/internal/admin/policy-recommendations",
+        { tickets, language: languageNames[language] ?? "English" },
+        58_000,
+      );
+    } catch {
+      fail(503, "Recommendations are unavailable. Try again.");
+    }
+    const parsed = policyRecommendations.safeParse(output);
+    if (!parsed.success) fail(503, "Recommendations are unavailable. Try again.");
+    return { ticketCount: closed.length, ...parsed.data };
+  });
 
   app.post("/api/v1/admin/assessment-translation", async (req) => {
     const input = z

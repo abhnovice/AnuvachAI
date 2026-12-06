@@ -40,6 +40,7 @@ from .policy_library import (
     read_document,
     set_document_active,
 )
+from .policy_recommendations import RecommendationRequest, RecommendationResult, recommend
 from .desk_live import register_desk_live
 from .runtime_live import RemoteLive, runtime_engine, runtime_text_turn
 from .policy_retrieval import PolicyUnavailable, configured_policy_tool
@@ -168,6 +169,8 @@ class KnowledgeUploadRequest(RequestModel):
     kind: Kind
     issuer: str = Field(min_length=1, max_length=120)
     data: str = Field(min_length=1, max_length=7_000_000)
+    # Recommended drafts are saved switched off until a person turns them on.
+    active: bool = True
 
 
 class DraftEditRequest(RequestModel):
@@ -791,7 +794,31 @@ def create_app(
         return await library_call(
             add_document,
             filename=body.filename, content=content, kind=body.kind, issuer=body.issuer,
+            active=body.active,
         )
+
+    @app.post("/internal/admin/policy-recommendations")
+    async def policy_recommendations(body: RecommendationRequest) -> RecommendationResult:
+        if not gemini_configured():
+            raise HTTPException(503, "Policy recommendations need Gemini on the server.")
+
+        def company_policies(settings):
+            return [
+                read_document(settings, document["id"])
+                for document in list_documents(settings)
+                if document["source_type"] == "company_policy" and document["status"] == "active"
+            ]
+
+        try:
+            policies = await asyncio.to_thread(company_policies, library_settings())
+        except Exception as error:  # noqa: BLE001 - recommend from tickets alone
+            logger.warning("Policies unavailable for recommendations (%s).", type(error).__name__)
+            policies = []
+        try:
+            return await recommend(body, policies)
+        except Exception as error:  # noqa: BLE001 - keep model details private
+            logger.warning("Policy recommendations failed (%s).", type(error).__name__)
+            raise HTTPException(503, "Recommendations are unavailable. Try again.") from None
 
     @app.post("/internal/admin/knowledge/search")
     async def knowledge_search(body: KnowledgeSearchRequest) -> dict[str, object]:

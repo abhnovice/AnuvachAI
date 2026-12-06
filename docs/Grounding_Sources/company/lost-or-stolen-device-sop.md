@@ -4,7 +4,14 @@ Sample company policy for Meridian. It applies to every employee and to any lapt
 
 ## Report a lost or stolen laptop, phone or device
 
-Report it to the Meridian security desk on extension 4417 within one hour of noticing. You can also report it in the Anuvach app. Do not wait until you are sure it is gone. There is no penalty for losing a device. Hiding a loss breaks this policy.
+Report it in the Anuvach app within one hour of noticing. Do not wait until you are sure it is gone. There is no penalty for losing a device. Hiding a loss breaks this policy.
+
+Details to gather for the report:
+- The device type and whether it is company-issued or personal.
+- When and where you last had it.
+- Whether it was locked with a PIN, password or fingerprint, and whether it was switched on.
+- Whether it held customer data, saved passwords or payment information.
+- Whether it was lost or you believe it was stolen.
 
 ## Steps for the employee after losing a device
 

@@ -13,8 +13,13 @@
 .nav-item {
   text-align: start;
 }
+/* Long labels, such as "Policy recommendations" or translations, wrap
+   onto a second line instead of running past the sidebar. */
 .nav-item span {
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.25;
 }
 .sidebar.collapsed {
   width: 80px;
@@ -159,5 +164,9 @@ body:has(.sidebar.collapsed) main {
   }
   .nav-toggle {
     margin-bottom: 0;
+  }
+  /* The phone layout scrolls the nav sideways, so keep labels on one line. */
+  .nav-item span {
+    white-space: nowrap;
   }
 }

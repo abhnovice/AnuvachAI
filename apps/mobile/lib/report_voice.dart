@@ -573,6 +573,9 @@ class _ReportVoiceState extends State<ReportVoice>
   }
 
   void handleEvent(Json event, Object current) {
+    if (trace && event['type'] != 'audio') {
+      debugPrint('VOICE_TRACE event: ${event['type']} ${event['state'] ?? ''}');
+    }
     switch (event['type']) {
       case 'timing':
         if (trace) {
@@ -869,6 +872,7 @@ class _ReportVoiceState extends State<ReportVoice>
   }
 
   Future<void> stop(String message, {bool preserveTurn = false}) async {
+    if (trace) debugPrint('VOICE_TRACE stop: $message');
     if (!preserveTurn) {
       pendingTurn = null;
       textFallback = false;

@@ -31,10 +31,20 @@ const policyResult = z.object({
   status: z.string(),
   passages: z
     .array(
+      // The same passage fields the app's own agent receives, so agents on Agent
+      // Runtime can tell company policy from templates and public sources.
       z.object({
+        passage_id: z.string().optional(),
+        source_id: z.string().optional(),
+        title: z.string().optional(),
+        source_type: z
+          .enum(["company_policy", "external_template", "public"])
+          .optional(),
+        section_ref: z.string().optional(),
         citation: z.string(),
         source_url: z.string().nullish(),
         applicability: z.string().nullish(),
+        relevance: z.number().optional(),
         text: z.string(),
       }),
     )

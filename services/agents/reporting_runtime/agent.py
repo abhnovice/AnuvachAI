@@ -74,11 +74,28 @@ def _knowledge_search():
     return search_policy
 
 
-def prepare_ticket(
+ATTACHMENT_TURN = "[App attachment context]"
+
+
+def ticket_tool(turn: dict[str, Any]):
+    """prepare_ticket for one live session. `turn` tracks the current typed turn."""
+
+    def prepare_ticket(
+        description: str, app_name: str, evidence_notes: str,
+        incident_type: str, unknowns: list[str],
+    ) -> dict:
+        """Prepare an editable ticket draft when the employee explicitly asks for it."""
+        if turn.get("has_attachment"):
+            return {"error": "Ask the employee to request the draft in a separate turn."}
+        return _draft(description, app_name, evidence_notes, incident_type, unknowns)
+
+    return prepare_ticket
+
+
+def _draft(
     description: str, app_name: str, evidence_notes: str,
     incident_type: str, unknowns: list[str],
 ) -> dict:
-    """Prepare an editable ticket draft when the employee explicitly asks for it."""
     try:
         draft = VoiceTicketDraft(
             description=description.strip(), app_name=app_name.strip(),
@@ -105,14 +122,14 @@ def request_device_review() -> dict:
     return {"ok": True}
 
 
-def live_agent(setup: dict[str, Any], search_policy=None):
+def live_agent(setup: dict[str, Any], search_policy=None, turn: dict[str, Any] | None = None):
     language = setup.get("language") if setup.get("language") in LANGUAGE_NAMES else "en"
     preview = setup.get("preview") is True
     drafts = preview and setup.get("ticket_draft") is True
     return build_reporting_agent(
         os.getenv("REPORTING_LIVE_MODEL", REPORTING_LIVE_MODEL),
         spoken_language=LANGUAGE_NAMES[language],
-        draft_tool=prepare_ticket if drafts else None,
+        draft_tool=ticket_tool(turn if turn is not None else {}) if drafts else None,
         chat_title_tool=name_chat if drafts else None,
         end_voice_tool=end_voice if preview else None,
         device_review_tool=request_device_review if drafts else None,
@@ -135,6 +152,7 @@ def live_run_config(setup: dict[str, Any]):
         ) if voice else None,
         save_live_blob=False,
         save_input_blobs_as_artifacts=False,
+        session_resumption=types.SessionResumptionConfig(),
         history_config=(
             types.HistoryConfig(initial_history_in_client_content=True)
             if setup.get("preview") is True else None
@@ -161,10 +179,12 @@ class ReportingRuntime(AdkApp):
         os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "1")
         first = await input_queue.get()
         setup = (first or {}).get("setup") or {}
+        # Whether the current typed turn carried an attachment (None between turns).
+        turn: dict[str, Any] = {"has_attachment": None}
         service = InMemorySessionService()
         runner = Runner(
             app_name="anuvach_reporting_live",
-            agent=live_agent(setup, _knowledge_search()),
+            agent=live_agent(setup, _knowledge_search(), turn),
             session_service=service,
         )
         session = await service.create_session(
@@ -190,6 +210,12 @@ class ReportingRuntime(AdkApp):
                             mime_type=image["mime_type"],
                         ))
                 elif isinstance(message.get("text"), str):
+                    text = message["text"]
+                    # Typed turns set the flag; app cues ("[App opening cue]" ...) leave it.
+                    if text.startswith(ATTACHMENT_TURN):
+                        turn["has_attachment"] = True
+                    elif message.get("partial") is not True and not text.startswith("[App "):
+                        turn["has_attachment"] = False
                     queue.send_content(
                         types.Content(role="user", parts=[types.Part.from_text(
                             text=message["text"][:20000])]),
@@ -205,16 +231,40 @@ class ReportingRuntime(AdkApp):
                     user_id="employee-app", session_id=session.id,
                     live_request_queue=queue, run_config=live_run_config(setup),
                 ):
+                    if event.turn_complete and not event.interrupted:
+                        turn["has_attachment"] = None
                     yield event.model_dump(mode="json", exclude_none=True, by_alias=True)
         finally:
             queue.close()
             reader.cancel()
 
 
+def text_model():
+    from google.adk.models import Gemini
+
+    return Gemini(
+        model=os.getenv("REPORTING_TEXT_MODEL", REPORTING_TEXT_MODEL),
+        client_kwargs={
+            "enterprise": True,
+            "location": os.getenv("REPORTING_TEXT_MODEL_LOCATION", "global"),
+        },
+    )
+
+
+def in_memory_sessions():
+    # Like the Security Desk: chat sessions live in the agent's memory. The managed
+    # session store refuses writes under the EXPERIMENTAL server needed for live voice.
+    from google.adk.sessions import InMemorySessionService
+
+    return InMemorySessionService()
+
+
 def build_runtime() -> ReportingRuntime:
     return ReportingRuntime(
+        session_service_builder=in_memory_sessions,
         agent=build_reporting_agent(
-            os.getenv("REPORTING_TEXT_MODEL", REPORTING_TEXT_MODEL),
+            # The text model is served from the global endpoint, not the runtime's region.
+            text_model(),
             policy_tool=_knowledge_search(),
         ),
         app_name="anuvach_reporting",

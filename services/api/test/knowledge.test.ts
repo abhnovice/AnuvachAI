@@ -31,7 +31,8 @@ test("knowledge routes are administrator-only, validate uploads and relay errors
     seen.push(req.url!);
     req.resume();
     const add = req.url!.endsWith("/add");
-    res.statusCode = add && seen.filter((u) => u === req.url).length > 1 ? 409 : 200;
+    res.statusCode =
+      add && seen.filter((u) => u === req.url).length > 1 ? 409 : 200;
     res.setHeader("content-type", "application/json");
     res.end(
       JSON.stringify(
@@ -51,7 +52,12 @@ test("knowledge routes are administrator-only, validate uploads and relay errors
       role: token === "admin" ? "admin" : "employee",
     }),
   });
-  const send = (method: "GET" | "POST" | "PATCH", url: string, token: string, payload?: object) =>
+  const send = (
+    method: "GET" | "POST" | "PATCH",
+    url: string,
+    token: string,
+    payload?: object,
+  ) =>
     app.inject({
       method,
       url: "/api/v1/admin/knowledge" + url,
@@ -66,15 +72,44 @@ test("knowledge routes are administrator-only, validate uploads and relay errors
       ["POST", "/index"],
       ["PATCH", "/upload-1"],
     ] as const)
-      assert.equal((await send(method, url, "employee", method !== "GET" ? upload : undefined)).statusCode, 403);
+      assert.equal(
+        (
+          await send(
+            method,
+            url,
+            "employee",
+            method !== "GET" ? upload : undefined,
+          )
+        ).statusCode,
+        403,
+      );
     assert.equal(seen.length, 0);
-    assert.equal((await send("GET", "", "admin")).json().documents[0].id, "upload-1");
-    assert.equal((await send("GET", "/upload-1", "admin")).json().sections.length, 1);
-    assert.equal((await send("PATCH", "/upload-1", "admin", { active: "no" })).statusCode, 400);
-    assert.equal((await send("PATCH", "/upload-1", "admin", { active: false })).statusCode, 200);
+    assert.equal(
+      (await send("GET", "", "admin")).json().documents[0].id,
+      "upload-1",
+    );
+    assert.equal(
+      (await send("GET", "/upload-1", "admin")).json().sections.length,
+      1,
+    );
+    assert.equal(
+      (await send("PATCH", "/upload-1", "admin", { active: "no" })).statusCode,
+      400,
+    );
+    assert.equal(
+      (await send("PATCH", "/upload-1", "admin", { active: false })).statusCode,
+      200,
+    );
     assert.ok(seen.at(-1)!.endsWith("/status"));
-    for (const bad of [{ filename: "../x.md" }, { filename: "x.exe" }, { kind: "official" }])
-      assert.equal((await send("POST", "", "admin", { ...upload, ...bad })).statusCode, 400);
+    for (const bad of [
+      { filename: "../x.md" },
+      { filename: "x.exe" },
+      { kind: "official" },
+    ])
+      assert.equal(
+        (await send("POST", "", "admin", { ...upload, ...bad })).statusCode,
+        400,
+      );
     assert.equal((await send("POST", "", "admin", upload)).statusCode, 201);
     const duplicate = await send("POST", "", "admin", upload);
     assert.equal(duplicate.statusCode, 409);
@@ -97,6 +132,19 @@ test("knowledge base reports when no agent service is configured", async () => {
 
 test("desk knowledge routes need the service account and cannot change documents", async () => {
   const seen: string[] = [];
+  let searches = 0;
+  const passage = {
+    passage_id: "p1",
+    source_id: "s1",
+    title: "Lost device SOP",
+    source_type: "company_policy",
+    section_ref: "Step 1",
+    citation: "Company policy: Lost device SOP, Step 1",
+    source_url: null,
+    applicability: "All staff",
+    relevance: 0.91,
+    text: "Report a lost laptop within 1 hour.",
+  };
   const bridge = createServer((req, res) => {
     seen.push(req.url!);
     req.resume();
@@ -105,7 +153,9 @@ test("desk knowledge routes need the service account and cannot change documents
       JSON.stringify(
         req.url!.endsWith("/list")
           ? { documents: [stored] }
-          : { ok: true, status: "no_match", passages: [] },
+          : req.url!.endsWith("/search") && searches++ > 0
+            ? { ok: true, status: "found", passages: [passage] }
+            : { ok: true, status: "no_match", passages: [] },
       ),
     );
   });
@@ -130,6 +180,8 @@ test("desk knowledge routes need the service account and cannot change documents
     assert.equal((await search(token)).statusCode, 401);
   assert.deepEqual(seen, []);
   assert.equal((await search("desk")).json().status, "no_match");
+  // Agents on Agent Runtime get every passage field the app's own agent gets.
+  assert.deepEqual((await search("desk")).json().passages, [passage]);
   assert.equal((await search("desk", { question: "" })).statusCode, 400);
   const list = await app.inject({
     url: "/service/v1/knowledge",

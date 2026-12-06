@@ -92,6 +92,62 @@ void main() {
     await tester.pump();
   });
 
+  for (final mimeType in ['application/pdf', 'video/mp4']) {
+    testWidgets('Check plays the voice reply for $mimeType', (tester) async {
+      final connection = VoiceSocketFixture(ready: false);
+      final calls = <String>[];
+      late VoiceView view;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(LocalFeatures.channel, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(LocalFeatures.channel, null),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportVoice(
+            api: Api(voiceConnector: (_, _) async => connection),
+            sessionId: 'check-attachment',
+            enabled: true,
+            language: 'en',
+            reviewTicket: (_, _) async {},
+            conversation: (state) {
+              view = state;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final attachment = {'mimeType': mimeType, 'data': 'AAAA'};
+      expect(
+        view.sendText!('What is in this file?', attachment: attachment),
+        isTrue,
+      );
+      await tester.pump();
+      connection.emit({
+        'type': 'state',
+        'state': 'ready',
+        'voice_media': true,
+        'voice_documents': true,
+      });
+      await tester.pump();
+      expect(
+        jsonDecode(connection.sent.single as String)['attachment'],
+        attachment,
+      );
+      connection.emit({'type': 'audio', 'mime_type': 'audio/pcm', 'data': 'AAA='});
+      connection.emit({'type': 'state', 'state': 'listening'});
+      await tester.pump();
+      expect(calls, contains('playVoice'));
+      expect(calls, isNot(contains('startVoice')));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+  }
+
   testWidgets('Security briefing stays out of assistant context', (tester) async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

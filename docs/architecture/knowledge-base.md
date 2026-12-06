@@ -51,6 +51,14 @@ flowchart TB
 | Twelve Meridian SOPs in `company/`, six of them for gig workers | `company_policy` | 4 to 6 each | Sample policy for the demo organisation |
 | Admin uploads | `company_policy`, `external_template` or `public` | Varies | Set by the administrator |
 
+### Company SOPs
+
+Each Meridian SOP tells the employee or gig worker to report in the Anuvach app, not to call an extension. Its first section ends with **Details to gather for the report**, a short list the reporting agent asks for and puts in the ticket. The list sits in the same passage as the first steps, so one search returns both. Six SOPs cover office incidents: suspicious calls, phishing, lost devices, data exposure, payment change requests and unusual apps. Six cover gig workers: fake partner support, UPI and QR scams, fake job offers, partner account sharing, customer harassment and SIM swaps.
+
+On each Cloud Run start, the import adds new files and re-imports company Markdown or text files whose content changed. Other documents already in the database are left alone, and the on or off setting from the console is kept.
+
+Drafts saved from the **Policy recommendations** tab are added as company policy, switched off. They are used in answers only after an administrator previews them and switches them on.
+
 The templates come from the Inblade security-policy-pack and still contain `{{blanks}}`. `how-to-adopt.md` is in the folder but is not imported.
 
 The new public files are in `docs/Grounding_Sources/public/`. Their issuer, web address, applicability note and page range are in `sources.json` there. The PDFs are in the same folder, about 25 MB in total. They are unmodified copies and belong to their issuers; `sources.json` gives each official address. Check the issuer's terms before reusing them elsewhere. The import skips any missing file and prints its address. The new files have been loaded into a local test database only, not AlloyDB.

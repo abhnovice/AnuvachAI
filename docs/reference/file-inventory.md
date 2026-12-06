@@ -30,6 +30,8 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `apps/admin/src/KnowledgeBase.test.tsx`
 - `apps/admin/src/KnowledgeBase.tsx`
 - `apps/admin/src/MaterialNavIcon.tsx`
+- `apps/admin/src/PolicyRecommendations.test.tsx`
+- `apps/admin/src/PolicyRecommendations.tsx`
 - `apps/admin/src/ThemePicker.tsx`
 - `apps/admin/src/TicketJourney.tsx`
 - `apps/admin/src/TriageReview.test.tsx`
@@ -238,6 +240,7 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `docs/Grounding_Sources/public/sources.json`
 - `docs/README.md`
 - `docs/architecture/agents.md`
+- `docs/architecture/gemini-enterprise.md`
 - `docs/architecture/knowledge-base.md`
 - `docs/architecture/security-desk.md`
 - `docs/architecture/system.md`
@@ -323,6 +326,7 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `services/agents/anuvach_agents/fake_adapters.py`
 - `services/agents/anuvach_agents/policy_embeddings.py`
 - `services/agents/anuvach_agents/policy_library.py`
+- `services/agents/anuvach_agents/policy_recommendations.py`
 - `services/agents/anuvach_agents/policy_retrieval.py`
 - `services/agents/anuvach_agents/ports.py`
 - `services/agents/anuvach_agents/reporting_agent.py`
@@ -373,6 +377,7 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `services/agents/tests/test_gemini_voice.py`
 - `services/agents/tests/test_language_matrix.py`
 - `services/agents/tests/test_policy_library.py`
+- `services/agents/tests/test_policy_recommendations.py`
 - `services/agents/tests/test_policy_retrieval.py`
 - `services/agents/tests/test_safety.py`
 - `services/agents/tests/test_security_desk.py`
@@ -402,6 +407,7 @@ Generated with `git ls-files` on 3 December 2026. Databases, build output and SD
 - `services/api/test/firestore.test.ts`
 - `services/api/test/knowledge.test.ts`
 - `services/api/test/live-flow.ts`
+- `services/api/test/policy-recommendations.test.ts`
 - `services/api/test/voice.test.ts`
 - `services/api/test/work-details.test.ts`
 - `services/api/tsconfig.json`

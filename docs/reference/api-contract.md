@@ -80,11 +80,17 @@ When `context` is supplied, it replaces the server's memory of that chat. The ap
 | --- | --- |
 | `GET /admin/knowledge` | List documents and indexing state |
 | `GET /admin/knowledge/:id` | Read a document's passages |
-| `POST /admin/knowledge` | Add a PDF, Word, Markdown or text file, up to 5 MB |
+| `POST /admin/knowledge` | Add a PDF, Word, Markdown or text file, up to 5 MB. Optional `active: false` saves it switched off, as a draft |
 | `PATCH /admin/knowledge/:id` | Switch a document on or off |
 | `POST /admin/knowledge/index` | Embed passages that are still pending |
 
 See [knowledge base architecture](../architecture/knowledge-base.md).
+
+## Policy recommendations (administrators)
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /admin/policy-recommendations` | Body `{ "language": "en" }`, any console language code. Reads up to 80 closed tickets with their notes and escalation decisions, and returns `ticketCount`, `summary` and up to six `recommendations`. Each has `title`, `priority`, `change_type`, `policy_title`, `section`, `finding`, `proposed_text`, `details_to_gather` and `evidence_ticket_ids`. With no closed tickets it returns an empty list without calling Gemini |
 
 ## Knowledge base (Security Desk agent)
 

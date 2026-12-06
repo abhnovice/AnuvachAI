@@ -1,6 +1,6 @@
 # Architecture
 
-As of 3 December 2026. This page describes the code on `main`. Related pages: [agents](agents.md), [knowledge base](knowledge-base.md), [API](../reference/api-contract.md), [Security Desk](security-desk.md).
+As of 6 December 2026. This page describes the code on `main`. Related pages: [agents](agents.md), [knowledge base](knowledge-base.md), [API](../reference/api-contract.md), [Security Desk](security-desk.md), [where Gemini Enterprise is used](gemini-enterprise.md).
 
 ## System
 
@@ -8,7 +8,7 @@ As of 3 December 2026. This page describes the code on `main`. Related pages: [a
 flowchart TB
   subgraph Clients
     APP["Flutter employee app<br/>text, voice, reports, profile"]
-    WEB["React admin console<br/>dashboard, queue, knowledge base"]
+    WEB["React admin console<br/>dashboard, queue, knowledge base,<br/>policy recommendations"]
   end
   AUTH["Firebase Authentication"]
   HOST["Firebase Hosting<br/>static site, forwards /api"]
@@ -24,7 +24,10 @@ flowchart TB
   ALLOY[("AlloyDB<br/>policy passages and embeddings")]
   GEM["Gemini<br/>text, Live voice, triage, embeddings"]
   RC["Firebase Remote Config<br/>translation overrides"]
-  DESK["Security Desk agent<br/>Agent Runtime, read-only"]
+  subgraph GE["Gemini Enterprise app anuvach-security, Agent Runtime us-central1"]
+    DESK["Security Desk agent<br/>read-only"]
+    REP["Employee Reporting agent<br/>Gemini 3.8 Live and Flash"]
+  end
 
   APP -->|HTTPS and voice WebSocket| API
   WEB --> HOST --> API
@@ -44,9 +47,11 @@ flowchart TB
   DESK -->|reads reports| FS
   DESK -->|policy search, service token| API
   DESK --> GEM
+  BRIDGE -->|"app voice and typed turns, first"| REP
+  REP -->|policy search, service token| API
 ```
 
-Voice from the app goes through the Fastify API, then the agent bridge, then Gemini Live. No client holds a Gemini credential or talks to a database.
+Voice from the app goes through the Fastify API, then the agent bridge, then the Employee Reporting agent on Gemini Enterprise, which talks to Gemini Live. If Agent Runtime cannot be reached, the bridge runs the same agent locally. Typed chat takes the same route. No client holds a Gemini credential or talks to a database.
 
 Locally, SQLite replaces Firestore and sign-in is off.
 
@@ -130,10 +135,11 @@ flowchart LR
   CB --> CR["Cloud Run<br/>anuvachai-git"]
   PR["Pull request"] --> PV["Hosting preview only"]
   ADK["adk deploy agent_engine"] --> AR["Agent Runtime<br/>Security Desk, by hand"]
+  RDEP["python -m reporting_runtime.deploy"] --> AR2["Agent Runtime<br/>Employee Reporting, by hand"]
   APK["npm run build:mobile"] --> PHONE["Android APK, installed by hand"]
 ```
 
-A push to `main` updates the live website and backend together. It does not update installed phones, import documents, update the Security Desk agent or change Cloud Run settings. `services/cloudbuild.yaml` targets a different service, `anuvach-backend`, and is not what serves the live site.
+A push to `main` updates the live website and backend together. It also imports new or changed company SOPs. It does not update installed phones, update either agent on Gemini Enterprise or change Cloud Run settings. `services/cloudbuild.yaml` targets a different service, `anuvach-backend`, and is not what serves the live site.
 
 ## Before real employee data
 

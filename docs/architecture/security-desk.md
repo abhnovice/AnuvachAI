@@ -1,19 +1,21 @@
 # Security Desk agent
 
-As of 3 December 2026. Security staff ask questions about incidents and policy in plain language. The agent is read-only. Tickets are changed only in the admin console.
+As of 6 December 2026. Security staff ask questions about incidents and policy in plain language. The agent is read-only. Tickets are changed only in the admin console.
 
 Code: `services/agents/security_desk`. The same tools can be used in two ways.
 
 ```mermaid
 flowchart TB
   S["Security staff"]
-  S --> PG["Agent Runtime playground<br/>or a registered Gemini Enterprise app"]
+  S --> PG["Gemini Enterprise app anuvach-security<br/>or the Agent Runtime playground"]
+  S --> CON["Admin console assistant<br/>Security Desk voice, Gemini 3.8 Live"]
   S --> GEB["Gemini Enterprise Business"]
 
   PG --> AG["ADK agent on Agent Runtime<br/>us-central1, gemini-3.5-flash-lite"]
   GEB -->|"Google sign-in, MCP over HTTPS"| MCP["MCP server<br/>built, not deployed"]
 
   AG --> T["Read-only tools<br/>allowed users only"]
+  CON -->|"Cloud Run, /api/desk/live"| T
   MCP --> T
   T -->|incidents| FS[("Firestore")]
   T -->|"policy search, service account token"| API["Fastify /service/v1/knowledge"]
@@ -26,7 +28,8 @@ flowchart TB
 | --- | --- |
 | ADK agent on Agent Runtime | Deployed in `us-central1` |
 | Agent connected to the live knowledge base | Yes, through the knowledge routes on Cloud Run. Checked on 3 December 2026 |
-| Registered in Gemini Enterprise | No. This needs Standard, Plus or Pay-as-you-go |
+| Registered in Gemini Enterprise | Yes, as **Anuvach Security Desk** in the app `anuvach-security`, enabled. See [where Gemini Enterprise is used](gemini-enterprise.md) |
+| Voice in the admin console | Yes. The console's assistant mic talks to the same tools through Gemini 3.8 Live in Cloud Run (`/api/desk/live`). This path does not use Agent Runtime |
 | MCP server for Business edition | Built and tested locally, not deployed. It needs an OAuth client |
 
 Gemini Enterprise Business does not support full-code agents built outside it ([edition comparison](https://docs.cloud.google.com/gemini/enterprise/docs/editions)). Whether the Business account offers custom MCP servers has not been confirmed.
@@ -102,4 +105,4 @@ gcloud run services update anuvachai-git --project PROJECT --region asia-south1 
 
 - Reports are stored in India. The hosted agent runs in the United States and its model uses Google's global endpoint. Use sample data only.
 - The access list depends on Gemini Enterprise passing the user's email to a registered agent. This has not been tested.
-- The website assistant in the admin console is separate. It is one Gemini call over a summary of reports, without these tools or the knowledge base.
+- The admin console's typed assistant is separate. It is one Gemini call over a summary of reports, without these tools or the knowledge base. Its voice mode uses the Security Desk tools, as above.

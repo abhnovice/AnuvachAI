@@ -1,13 +1,16 @@
 # Agent architecture
 
-As of 3 December 2026. The Python service in `services/agents` runs three agents and a set of direct Gemini calls. The Fastify API is its only intended client. A fourth agent, the read-only [Security Desk](security-desk.md), is hosted separately on Agent Runtime.
+As of 6 December 2026. The Python service in `services/agents` runs three agents and a set of direct Gemini calls. The Fastify API is its only intended client. Two agents also run on Gemini Enterprise: the employee reporting agent, which serves the app's voice and typed chat, and the read-only [Security Desk](security-desk.md). See [where Gemini Enterprise is used](gemini-enterprise.md).
 
 ```mermaid
 flowchart TB
   API["Fastify API"] -->|POST /internal/reporting/turn| TEXT["Employee text agent<br/>ADK"]
   API -->|WebSocket /api/live| VOICE["Employee voice agent<br/>ADK and Gemini Live"]
+  TEXT -->|"app_turn, first"| REP["Anuvach Employee Reporting<br/>Gemini Enterprise, Agent Runtime"]
+  VOICE -->|"bidi stream, first"| REP
+  API -->|WebSocket /api/desk/live| DESKV["Security Desk voice<br/>admin console, Gemini Live"]
   API -->|POST /internal/triage| WF["A2A client"]
-  API -->|/internal/reporting/translate<br/>/internal/admin/*| DIRECT["Direct Gemini calls<br/>translation, briefing, website assistant"]
+  API -->|/internal/reporting/translate<br/>/internal/admin/*| DIRECT["Direct Gemini calls<br/>translation, briefing, website assistant,<br/>policy recommendations"]
   API -->|/internal/admin/knowledge/*| LIB["Knowledge base library"]
   WF -->|agent card, then A2A task| TRI["Triage agent<br/>port 8011"]
 
@@ -28,8 +31,11 @@ flowchart TB
 
 | Job | Code default | Hosted setting, 3 December 2026 |
 | --- | --- | --- |
-| Text conversation | `gemini-3.8-flash` | `gemini-3.5-flash-lite` |
-| Live voice | `gemini-3.8-live` | `gemini-3.8-live` |
+| Text conversation, on Gemini Enterprise | `gemini-3.8-flash` | `gemini-3.8-flash`, global endpoint |
+| Text conversation, local fallback | `gemini-3.8-flash` | `gemini-3.5-flash-lite` |
+| Live voice, on Gemini Enterprise and local fallback | `gemini-3.8-live` | `gemini-3.8-live` |
+| Security Desk voice in the admin console | `gemini-3.8-live` | `gemini-3.8-live` |
+| Policy recommendations | `gemini-3.8-flash` | Same as text conversation |
 | Triage | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
 | Security Desk | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` |
 | Policy embeddings | `gemini-embedding-2` | `gemini-embedding-001` |
@@ -37,6 +43,8 @@ flowchart TB
 With Google Cloud login, `gemini-3.8-live` worked in `us-central1` but not `global`. The text models and `gemini-embedding-2` worked in `global`. The hosted service uses an API key.
 
 ## A voice turn
+
+The Python bridge first opens the session on the reporting agent on Agent Runtime (Gemini Enterprise) and relays audio both ways. If that fails, it runs the same agent locally. The diagram shows the local path; the remote one has the same steps.
 
 ```mermaid
 sequenceDiagram
@@ -64,7 +72,8 @@ sequenceDiagram
 ```
 
 - Audio is streamed and is not written to a file. Transcripts stay in the app until the employee uses them in a report.
-- A session ends after four minutes, or 25 seconds without traffic. At most eight run at once.
+- The app closes a voice conversation after five minutes. Agent Runtime ends a session after nine. At most eight run at once.
+- The mic button stops recording without ending the conversation. The employee can speak again or type. A separate button ends it.
 - If voice fails, the typed turn is answered by the text agent.
 
 ## Triage over A2A
@@ -92,6 +101,14 @@ sequenceDiagram
 - Each reason must cite fact IDs that exist. High or critical severity needs a cited explanation. Python and TypeScript both check this.
 - Policy citations come from the database row, not from the model.
 - Agents cannot submit, assign, escalate or close tickets. The API's narrow automatic closure rule is described in [architecture](system.md#from-incident-to-ticket).
+
+## Details to gather from SOPs
+
+Each company SOP lists the details to gather for that kind of report, such as when and where a device was last seen. When an employee reports an incident, the text and voice agents give the immediate steps, then ask for the missing details one or two at a time in the employee's language. They skip details already given. When the employee asks for a ticket, the answers go into the evidence notes as `detail: answer` lines, and details still missing go into unknowns. The rule is `DETAILS_TO_GATHER` in `reporting_agent.py`, shared by the local and Gemini Enterprise agents.
+
+## Policy recommendations
+
+The admin console's **Policy recommendations** tab sends up to 80 closed tickets, with their notes, escalation decisions and unknowns, to `/internal/admin/policy-recommendations`. Gemini reads them next to the active company policies and returns up to six recommendations. Each one cites the tickets it is based on; evidence for tickets that were not supplied is dropped. Saving one adds it to the knowledge base switched off, as a draft. See `policy_recommendations.py`.
 
 ## Work details
 

@@ -11,14 +11,17 @@ This repository supports two operating modes: a local SQLite demo and a Firebase
 | Area | What is implemented |
 | --- | --- |
 | Employee reporting | Flutter Android/iOS app in nine languages. Guided text conversation, attachments, editable draft, explicit confirmation, draft recovery and report history. |
-| Voice | Android voice conversation through a Fastify relay to Gemini Live, with interruption, a female or male assistant voice and text fallback. A conversation never submits a ticket. |
+| Voice | Android voice conversation through a Fastify relay to the Employee Reporting agent on Gemini Enterprise (Agent Runtime, Gemini 3.8 Live), with a local fallback. Interruption, a female or male voice, a mic button that stops recording without ending the chat, and a five-minute limit. A conversation never submits a ticket. |
 | Employee profile | Name, email, language, assistant voice, **My reports** and sign-out. Department, location, job role and device are given to the assistant and added to reports. The name is not. |
 | Device review | Optional, consented Android screen-lock check. It records device configuration, not evidence of compromise. iOS uses manual guidance. |
 | Administrator workspace | React dashboard, filtered queue, notifications, ticket journey, website assistant and assessment translation. |
-| Knowledge base | Administrators list, search, filter, preview, add and switch off policy documents (PDF, Word, Markdown, text). |
+| Knowledge base | Administrators list, search, filter, preview, add and switch off policy documents (PDF, Word, Markdown, text). Twelve sample SOPs, six for gig workers, each listing the details the agent should ask for. |
+| Follow-up questions | When an SOP lists details to gather, the agent asks the employee for them and puts the answers in the ticket's evidence notes. |
+| Policy recommendations | Admin console tab. Gemini reads closed tickets next to the company policies and suggests changes, each citing its tickets. A person saves a suggestion as a draft, switched off, and turns it on. |
 | Severity and root cause | Suggested severity, fact-linked explanation, and a root-cause hypothesis or an explicit evidence gap. |
 | Policy grounding | Optional AlloyDB search with source citations. Company policy, public sources and unapproved templates are labelled differently. |
-| Security Desk agent | Read-only ADK agent on Google Agent Runtime. Ranks incidents, shows trends and the CERT-In clock, and cites policy for listed security staff. Not yet connected to Gemini Enterprise. |
+| Security Desk agent | Read-only ADK agent on Agent Runtime, registered in the Gemini Enterprise app `anuvach-security`. Ranks incidents, shows trends and the CERT-In clock, and cites policy for listed security staff. Also reachable by voice from the admin console. |
+| Gemini Enterprise | Two agents registered: Security Desk and Employee Reporting. The employee app's voice and typed chat run on Employee Reporting. See [where Gemini Enterprise is used](docs/architecture/gemini-enterprise.md). |
 | Human decisions | Confirm or correct severity, assign, note, change status and escalate. Each is audited. |
 | Persistence | SQLite locally, Firestore in the hosted trial. |
 
@@ -55,7 +58,8 @@ flowchart TD
     Store["Report store: SQLite locally / Firestore in authenticated mode"]
     Gemini["Gemini: text, Live voice, triage and embeddings"]
     Policy["AlloyDB: policy passages and embeddings"]
-    Desk["Security Desk agent on Agent Runtime, read-only"]
+    Desk["Security Desk agent on Gemini Enterprise, read-only"]
+    Rep["Employee Reporting agent on Gemini Enterprise: app voice and chat"]
 
     Mobile -->|"HTTPS and voice WebSocket, with work details"| API
     Admin -->|"reports and knowledge base via /api"| Hosting
@@ -74,6 +78,9 @@ flowchart TD
     Desk -->|"reads incidents"| Store
     Desk -->|"policy search with a service token"| API
     Desk --> Gemini
+    Bridge -->|"voice and typed turns, local fallback"| Rep
+    Rep -->|"policy search with a service token"| API
+    Rep --> Gemini
 ```
 
 **Clients own presentation; the API owns the incident record.** Flutter retains drafts and retry payloads locally. React displays reports and sends versioned review actions. Neither client talks directly to the report database or holds a Gemini credential.

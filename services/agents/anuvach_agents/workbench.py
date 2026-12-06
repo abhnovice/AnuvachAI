@@ -41,7 +41,7 @@ from .policy_library import (
     set_document_active,
 )
 from .desk_live import register_desk_live
-from .runtime_live import RemoteLive, runtime_engine
+from .runtime_live import RemoteLive, runtime_engine, runtime_text_turn
 from .policy_retrieval import PolicyUnavailable, configured_policy_tool
 from .reporting_agent import REPORTING_LIVE_MODEL, REPORTING_TEXT_MODEL
 from .triage_agent import TRIAGE_MODEL, TRIAGE_USAGE
@@ -317,6 +317,21 @@ def create_app(
     ) -> tuple[str | None, list[str] | None, dict[str, object] | None]:
         model = os.getenv("REPORTING_TEXT_MODEL", REPORTING_TEXT_MODEL)
         started = time.perf_counter()
+        # The app's chat runs on the reporting agent on Agent Runtime when configured,
+        # and on the local agent below if that call fails.
+        if engine := runtime_engine():
+            remote = await runtime_text_turn(
+                engine, report_id, language.value, text,
+                [turn.model_dump(mode="json") for turn in context] if context is not None else None,
+                allow_ticket_draft=allow_ticket_draft, attachment=attachment,
+            )
+            log_tool("reporting_text", remote is not None, {
+                "responder": "Gemini responder", "model": model, "report_id": report_id,
+                "runtime": "agent_runtime" if remote is not None else "local_fallback",
+            })
+            if remote is not None:
+                app.state.latencies["reporting_ms"] = (time.perf_counter() - started) * 1000
+                return remote
         if not gemini_configured():
             log_tool("reporting_text", False, {
                 "responder": "Gemini responder", "model": model, "status": "missing_credentials",

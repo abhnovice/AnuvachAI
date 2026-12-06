@@ -122,3 +122,59 @@ class RemoteLive:
             self.close()
             self._sender.cancel()
             await self._socket.close()
+
+
+REMOTE_TEXT_TIMEOUT = 22  # The API waits 35 s, leaving time for the local fallback.
+
+
+async def runtime_text_turn(
+    engine: str,
+    session_id: str,
+    language: str,
+    text: str,
+    context: list[dict[str, Any]] | None,
+    *,
+    allow_ticket_draft: bool,
+    attachment: tuple[str, bytes] | None,
+    post=None,
+) -> tuple[str, list[str] | None, dict[str, Any] | None] | None:
+    """Run one app text turn on the reporting agent on Agent Runtime.
+
+    Returns (reply, unknowns, ticket_draft), or None so the caller falls back.
+    """
+    body = {
+        "class_method": "app_turn",
+        "input": {
+            "session_id": session_id,
+            "language": language,
+            "text": text,
+            "context": context,
+            "allow_ticket_draft": allow_ticket_draft,
+            "attachment": {
+                "mime_type": attachment[0],
+                "data": base64.b64encode(attachment[1]).decode("ascii"),
+            } if attachment else None,
+        },
+    }
+    try:
+        if post is None:
+            import httpx
+
+            token = await asyncio.to_thread(_token)
+            location = engine.split("/")[3]
+            async with httpx.AsyncClient(timeout=REMOTE_TEXT_TIMEOUT) as client:
+                response = await client.post(
+                    f"https://{location}-aiplatform.googleapis.com/v1/{engine}:query",
+                    json=body, headers={"Authorization": f"Bearer {token}"},
+                )
+                response.raise_for_status()
+                result = response.json()
+        else:
+            result = await post(body)
+        output = result.get("output") if isinstance(result, dict) else None
+        if not isinstance(output, dict) or not output.get("ok") or not output.get("reply"):
+            return None
+        return output["reply"], output.get("unknowns"), output.get("ticket_draft")
+    except Exception as error:  # noqa: BLE001 - the caller falls back to the local agent
+        logger.warning("Agent Runtime text unavailable, using local: %s", type(error).__name__)
+        return None

@@ -67,3 +67,40 @@ def test_endpoint_uses_the_engine_region():
     assert _endpoint("projects/p/locations/europe-west4/reasoningEngines/9").startswith(
         "wss://europe-west4-aiplatform.googleapis.com/ws/"
     )
+
+
+def test_text_turn_sends_the_app_turn_and_maps_the_result():
+    from anuvach_agents.runtime_live import runtime_text_turn
+
+    sent = []
+
+    async def post(body):
+        sent.append(body)
+        return {"output": {"ok": True, "reply": "Do not share it.", "unknowns": ["when"],
+                           "ticket_draft": None}}
+
+    result = asyncio.run(runtime_text_turn(
+        "projects/p/locations/us-central1/reasoningEngines/1", "integration-1", "hi", "OTP?",
+        [{"speaker": "employee", "text": "A call"}], allow_ticket_draft=False,
+        attachment=("image/png", b"img"), post=post,
+    ))
+    assert result == ("Do not share it.", ["when"], None)
+    assert sent[0]["class_method"] == "app_turn"
+    assert sent[0]["input"]["attachment"] == {"mime_type": "image/png", "data": "aW1n"}
+    assert sent[0]["input"]["context"] == [{"speaker": "employee", "text": "A call"}]
+
+
+def test_text_turn_returns_none_so_the_backend_falls_back():
+    from anuvach_agents.runtime_live import runtime_text_turn
+
+    async def failing(body):
+        raise TimeoutError
+
+    async def empty(body):
+        return {"output": {"ok": False, "error": "model_event_failed"}}
+
+    for post in (failing, empty):
+        assert asyncio.run(runtime_text_turn(
+            "projects/p/locations/us-central1/reasoningEngines/1", "s", "en", "hi", None,
+            allow_ticket_draft=False, attachment=None, post=post,
+        )) is None

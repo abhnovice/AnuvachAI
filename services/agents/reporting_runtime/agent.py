@@ -24,6 +24,7 @@ import asyncio
 import base64
 import logging
 import os
+import uuid
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -168,7 +169,134 @@ class ReportingRuntime(AdkApp):
     def register_operations(self) -> dict[str, list[str]]:
         operations = super().register_operations()
         operations["bidi_stream"] = ["bidi_stream_query"]
+        operations.setdefault("async", []).append("app_turn")
         return operations
+
+    async def app_turn(
+        self,
+        session_id: str,
+        language: str,
+        text: str,
+        context: list[dict[str, Any]] | None = None,
+        allow_ticket_draft: bool = False,
+        attachment: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        """One typed turn of the employee app's chat, exactly as the backend runs it.
+
+        Mirrors reporting_reply in workbench.py: the same agent, tools, message format,
+        four-call limit and history handling. Returns the reply, staged unknowns and any
+        ticket draft for the backend to apply to the app's draft.
+        """
+        from google.adk.agents.run_config import RunConfig
+        from google.adk.events import Event
+        from google.adk.runners import Runner
+        from google.adk.sessions import InMemorySessionService
+        from google.genai import types
+
+        language = language if language in LANGUAGE_NAMES else "en"
+        state: dict[str, Any] = {"unknowns": None, "ticket_draft": None}
+
+        def update_draft_unknowns(missing_facts: list[str]) -> dict:
+            """Update missing or uncertain details on the current unconfirmed draft."""
+            if len(missing_facts) > 12 or any(
+                not item.strip() or len(item) > 500 for item in missing_facts
+            ):
+                return {"ok": False, "error": "Supply at most 12 short, nonempty details."}
+            state["unknowns"] = missing_facts
+            return {"ok": True, "staged": True, "report_id": session_id}
+
+        def prepare_ticket(
+            description: str,
+            app_name: str,
+            evidence_notes: str,
+            incident_type: str,
+            unknowns: list[str],
+        ) -> dict:
+            """Prepare an editable ticket draft after an explicit employee request."""
+            try:
+                draft = VoiceTicketDraft(
+                    description=description.strip(),
+                    app_name=app_name.strip(),
+                    evidence_notes=evidence_notes.strip(),
+                    incident_type=incident_type,
+                    unknowns=unknowns,
+                )
+            except ValidationError:
+                return {
+                    "ok": False,
+                    "error": "Provide a description and supported draft fields.",
+                }
+            state["ticket_draft"] = draft.model_dump(mode="json")
+            return {"ok": True, "draft": state["ticket_draft"]}
+
+        # Without a supplied history, keep the chat in this instance's memory, like the
+        # backend does; a supplied history is authoritative for restored chats.
+        if context is None and attachment is None:
+            service = self.__dict__.setdefault("_app_sessions", InMemorySessionService())
+        else:
+            service = InMemorySessionService()
+        runner = Runner(
+            app_name="anuvach_reporting_workbench",
+            agent=build_reporting_agent(
+                text_model(),
+                draft_tool=update_draft_unknowns,
+                ticket_draft_tool=prepare_ticket if allow_ticket_draft else None,
+                policy_tool=_knowledge_search(),
+            ),
+            session_service=service,
+        )
+        session = await service.get_session(
+            app_name="anuvach_reporting_workbench", user_id="sample-employee",
+            session_id=session_id,
+        ) or await service.create_session(
+            app_name="anuvach_reporting_workbench", user_id="sample-employee",
+            session_id=session_id,
+        )
+        for turn in context or []:
+            employee = turn.get("speaker") == "employee"
+            await service.append_event(session, Event(
+                invocation_id=f"restore-{uuid.uuid4()}",
+                author="user" if employee else runner.agent.name,
+                content=types.Content(
+                    role="user" if employee else "model",
+                    parts=[types.Part.from_text(text=str(turn.get("text", "")))],
+                ),
+            ))
+        parts = [types.Part.from_text(
+            text=f"Preferred language: {language}. Employee statement: {text}"
+        )]
+        if attachment:
+            parts.append(types.Part.from_bytes(
+                data=base64.b64decode(attachment["data"], validate=True),
+                mime_type=attachment["mime_type"],
+            ))
+        reply = None
+        tool_errors = 0
+        async for event in runner.run_async(
+            user_id="sample-employee",
+            session_id=session_id,
+            run_config=RunConfig(max_llm_calls=4),
+            new_message=types.Content(role="user", parts=parts),
+        ):
+            if event.error_code:
+                return {"ok": False, "error": "model_event_failed", "code": str(event.error_code)[:60], "message": str(event.error_message)[:200]}
+            for response in event.get_function_responses():
+                result = response.response or {}
+                ok = result.get("ok") is True
+                tool_errors += int(not ok)
+                if response.name == "prepare_ticket" and ok:
+                    state["ticket_draft"] = result.get("draft")
+            if event.is_final_response() and event.content:
+                reply = "".join(
+                    part.text or "" for part in event.content.parts or [] if not part.thought
+                ) or reply
+        return {
+            "ok": reply is not None,
+            "reply": reply,
+            "unknowns": state["unknowns"],
+            "ticket_draft": state["ticket_draft"],
+            "tool_errors": tool_errors,
+        }
 
     async def bidi_stream_query(self, input_queue: asyncio.Queue):
         from google.adk.live import LiveRequestQueue

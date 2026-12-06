@@ -940,6 +940,12 @@ abstract class AppLocalizations {
   /// **'End voice'**
   String get voiceEnd;
 
+  /// No description provided for @voicePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get voicePause;
+
   /// No description provided for @voiceApply.
   ///
   /// In en, this message translates to:

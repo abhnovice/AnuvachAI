@@ -524,7 +524,7 @@ class _CheckTabState extends State<CheckTab>
                           phase: voice.phase,
                           duration: motion,
                           label: voice.active
-                              ? strings.voiceEnd
+                              ? strings.voicePause
                               : strings.voiceStart,
                           onPressed: voice.microphone,
                         ),

@@ -89,6 +89,9 @@ class ReportVoice extends StatefulWidget {
   State<ReportVoice> createState() => _ReportVoiceState();
 }
 
+/// A voice conversation closes on its own after this long.
+const voiceSessionLimit = Duration(minutes: 5);
+
 class _ReportVoiceState extends State<ReportVoice>
     with AutomaticKeepAliveClientMixin<ReportVoice>, WidgetsBindingObserver {
   @override
@@ -105,7 +108,9 @@ class _ReportVoiceState extends State<ReportVoice>
   StreamSubscription<dynamic>? subscription;
   Timer? finishDelay;
   Timer? deadline;
+  Timer? sessionLimit;
   Object? attempt;
+  bool pausingMic = false;
   bool playing = false;
   bool starting = false;
   bool finishing = false;
@@ -450,6 +455,15 @@ class _ReportVoiceState extends State<ReportVoice>
     deadline = Timer(const Duration(seconds: 40), () {
       unawaited(connectionLost('Voice connection timed out.'));
     });
+    sessionLimit?.cancel();
+    sessionLimit = Timer(voiceSessionLimit, () {
+      if (attempt != current || finishing || stopping) return;
+      if (ready) {
+        unawaited(finish());
+      } else {
+        unawaited(stop('Voice stopped. Continue with text or start again.'));
+      }
+    });
     try {
       final connected = await widget.api.openVoice(language);
       if (attempt != current) {
@@ -512,7 +526,9 @@ class _ReportVoiceState extends State<ReportVoice>
       } else if (call.method == 'voicePlaybackError') {
         playbackFailed();
       } else if ((call.method == 'voiceFocusLost' ||
-              (call.method == 'voiceMicStopped' && !finishing)) &&
+              (call.method == 'voiceMicStopped' &&
+                  !finishing &&
+                  !pausingMic)) &&
           !pickerPaused && widget.pickerOpen?.call() != true) {
         unawaited(
           stop('Microphone stopped. Start again or continue with text.'),
@@ -814,6 +830,25 @@ class _ReportVoiceState extends State<ReportVoice>
     });
   }
 
+  /// Stops recording but keeps the conversation open for more voice or text.
+  Future<void> pauseMic() async {
+    final current = attempt;
+    if (current == null || !startedMic) return;
+    pausingMic = true;
+    setState(() => startedMic = false);
+    try {
+      await channel.invokeMethod<void>('stopMic');
+    } catch (_) {
+      // The recorder is already gone.
+    } finally {
+      pausingMic = false;
+    }
+    if (attempt != current) return;
+    // Tell Gemini the employee stopped talking so it answers what it heard.
+    socket?.add('pause');
+    if (mounted && !closed) setState(() => status = 'Listening paused');
+  }
+
   Future<void> finish() async {
     deadline?.cancel();
     setState(() {
@@ -843,6 +878,7 @@ class _ReportVoiceState extends State<ReportVoice>
     stopping = true;
     deadline?.cancel();
     finishDelay?.cancel();
+    sessionLimit?.cancel();
     final connected = socket;
     socket = null;
     unawaited(subscription?.cancel());
@@ -915,13 +951,14 @@ class _ReportVoiceState extends State<ReportVoice>
         !stopping &&
         !preparingMic &&
         !checkingDevice;
-    final VoidCallback? microphone = !canRecord || !controlsEnabled
+    final VoidCallback? resume = !canRecord || !controlsEnabled
         ? null
-        : startedMic
-        ? finish
         : attempt == null
         ? () => start()
         : () => startMic(attempt!);
+    final VoidCallback? microphone = startedMic && controlsEnabled
+        ? finish
+        : resume;
     final phase = finishing
         ? VoicePhase.ending
         : starting || preparingMic
@@ -955,7 +992,8 @@ class _ReportVoiceState extends State<ReportVoice>
                 if (!ready) unawaited(start());
               }
             : null,
-        microphone: microphone,
+        // In the chat, the mic button only stops recording; End closes the chat.
+        microphone: startedMic && controlsEnabled ? pauseMic : resume,
         employeePreview: partial,
         assistantPreview: agentPartial,
         reviewDraft: ticketDraft != null && widget.enabled && !openingDraft

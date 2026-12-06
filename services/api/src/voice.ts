@@ -177,6 +177,9 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
         } else if (!binary && data.toString() === "end") {
           ended = true;
           agent.send(JSON.stringify({ type: "finish" }));
+        } else if (!binary && data.toString() === "pause") {
+          // The employee stopped recording but the conversation stays open.
+          agent.send(JSON.stringify({ type: "audio_end" }));
         } else {
           return close(1003);
         }

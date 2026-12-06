@@ -606,6 +606,8 @@ class RemoteAppLocalizations extends AppLocalizations {
   @override
   String get voiceEnd => values['voiceEnd'] ?? base.voiceEnd;
   @override
+  String get voicePause => values['voicePause'] ?? base.voicePause;
+  @override
   String get voiceApply => values['voiceApply'] ?? base.voiceApply;
   @override
   String get voiceType => values['voiceType'] ?? base.voiceType;

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -445,6 +446,9 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get voiceEnd => 'ਆਵਾਜ਼ ਬੰਦ ਕਰੋ';
+
+  @override
+  String get voicePause => 'ਰਿਕਾਰਡਿੰਗ ਰੋਕੋ';
 
   @override
   String get voiceApply => 'ਸੋਧ ਲਾਗੂ ਕਰੋ';

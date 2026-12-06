@@ -91,7 +91,7 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
                 }
                 "releaseVoice" -> { stopVoiceSession(); result.success(null) }
                 "clearVoice" -> { stopPlayback(); result.success(null) }
-                "stopMic" -> { stopMic(); result.success(null) }
+                "stopMic" -> { stopMic(notify = false); result.success(null) }
                 "encodeLiveImage" -> executor.execute {
                     try {
                         val bytes = requireNotNull(call.argument<ByteArray>("bytes"))
@@ -365,7 +365,9 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
         if (playback.isInitialized()) playback.value.clear()
     }
 
-    fun stopMic() {
+    // Only report a stop the app did not ask for. A report sent while Dart has no
+    // handler is buffered and would end the next voice session as soon as it opens.
+    fun stopMic(notify: Boolean = true) {
         val audio = recorder
         recorder = null
         echoCanceler?.release()
@@ -373,12 +375,12 @@ class LocalFeatures(private val activity: FlutterActivity, private val channel: 
         if (audio != null) {
             try { audio.stop() } catch (_: IllegalStateException) {}
             audio.release()
-            if (streamMic) channel.invokeMethod("voiceMicStopped", null)
+            if (streamMic && notify) channel.invokeMethod("voiceMicStopped", null)
         }
     }
     @Suppress("DEPRECATION")
     fun stopVoiceSession() {
-        stopMic()
+        stopMic(notify = false)
         stopPlayback()
         if (previousMode != null && Build.VERSION.SDK_INT >= 31) {
             audioManager.clearCommunicationDevice()

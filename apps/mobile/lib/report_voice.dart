@@ -366,7 +366,10 @@ class _ReportVoiceState extends State<ReportVoice>
         return;
       }
       recordTurn(turn);
-      widget.onTurn?.call(turn.attachment == null ? 'agent' : 'evidence', response['reply'] as String);
+      widget.onTurn?.call(
+        turn.attachment == null ? 'agent' : 'evidence',
+        response['reply'] as String,
+      );
       if (response['ticketDraft'] case final Json draft
           when voiceDraftAllowed(turn)) {
         ticketDraft = draft;
@@ -421,7 +424,9 @@ class _ReportVoiceState extends State<ReportVoice>
     }
     if (turn.answered) {
       setState(() => pendingTurn = null);
-    } else if (retry && !turn.accepted && !turn.retried &&
+    } else if (retry &&
+        !turn.accepted &&
+        !turn.retried &&
         (!turn.sent || turn.attachment == null)) {
       turn.retried = true;
       await start(resumeMic: resumeMic);
@@ -443,7 +448,8 @@ class _ReportVoiceState extends State<ReportVoice>
     maxArrivalGapMs = interruptions = 0;
     setState(() {
       starting = true;
-      typedTurn = typedDraftAllowed = micStoppedForGoodbye = employeeSpeaking = false;
+      typedTurn = typedDraftAllowed = micStoppedForGoodbye = employeeSpeaking =
+          false;
       finishing = false;
       output = agentPartial = partial = '';
       suppressReplyAudio = false;
@@ -525,11 +531,15 @@ class _ReportVoiceState extends State<ReportVoice>
         if (!active && finishAfterDrain) scheduleFinish();
       } else if (call.method == 'voicePlaybackError') {
         playbackFailed();
-      } else if ((call.method == 'voiceFocusLost' ||
+      } else if (((call.method == 'voiceFocusLost' &&
+                  (startedMic || playing)) ||
+              // Ignore a stale report from an earlier session's microphone.
               (call.method == 'voiceMicStopped' &&
+                  startedMic &&
                   !finishing &&
                   !pausingMic)) &&
-          !pickerPaused && widget.pickerOpen?.call() != true) {
+          !pickerPaused &&
+          widget.pickerOpen?.call() != true) {
         unawaited(
           stop('Microphone stopped. Start again or continue with text.'),
         );
@@ -645,8 +655,7 @@ class _ReportVoiceState extends State<ReportVoice>
             setState(() {
               output = agentPartial = '';
               playing = false;
-              thinking =
-                  employeeSpeaking || pendingTurn != null;
+              thinking = employeeSpeaking || pendingTurn != null;
               if (!finishing) status = 'Listening';
             });
           case 'device_review':
@@ -668,7 +677,8 @@ class _ReportVoiceState extends State<ReportVoice>
               setState(() {
                 if (turn.answered && !replyHadAudio && canRecord) {
                   voiceError = true;
-                  status = 'Voice audio unavailable. The reply is shown in text.';
+                  status =
+                      'Voice audio unavailable. The reply is shown in text.';
                 }
                 pendingTurn = null;
               });
@@ -729,7 +739,8 @@ class _ReportVoiceState extends State<ReportVoice>
             event['partial'] != true &&
             text.trim().isNotEmpty) {
           final turn = pendingTurn;
-          final fromAttachment = role == 'agent' && turn?.sent == true && turn?.attachment != null;
+          final fromAttachment =
+              role == 'agent' && turn?.sent == true && turn?.attachment != null;
           widget.onTurn?.call(fromAttachment ? 'evidence' : role, text.trim());
           if (role == 'agent' && turn?.sent == true) turn!.answered = true;
         }
@@ -802,7 +813,8 @@ class _ReportVoiceState extends State<ReportVoice>
       playing = false;
       voiceError = true;
       if (!finishing) {
-        status = 'Voice playback failed. The reply is shown in text if available.';
+        status =
+            'Voice playback failed. The reply is shown in text if available.';
       }
     });
     if (finishAfterDrain) scheduleFinish();
@@ -1025,10 +1037,15 @@ class _ReportVoiceState extends State<ReportVoice>
         if (status.isNotEmpty)
           Semantics(
             liveRegion: true,
-            child: Text(localizeMessage(strings, status), textAlign: TextAlign.center),
+            child: Text(
+              localizeMessage(strings, status),
+              textAlign: TextAlign.center,
+            ),
           ),
-        if (partial.isNotEmpty) Text('${strings?.uiLivePreview ?? 'Live preview'}: $partial'),
-        if (output.isNotEmpty) Text('${strings?.uiAssistant ?? 'Assistant'}: $output'),
+        if (partial.isNotEmpty)
+          Text('${strings?.uiLivePreview ?? 'Live preview'}: $partial'),
+        if (output.isNotEmpty)
+          Text('${strings?.uiAssistant ?? 'Assistant'}: $output'),
         if (ticketDraft != null)
           OutlinedButton(
             onPressed: widget.enabled && !openingDraft ? openDraft : null,

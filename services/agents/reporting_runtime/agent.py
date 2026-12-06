@@ -1,0 +1,225 @@
+"""Employee reporting agent on Agent Runtime, with live voice on Gemini 3.8 Live.
+
+One deployed object serves two callers:
+- Gemini Enterprise and other text clients call the standard ADK methods
+  (`async_stream_query`), answered by the text reporting agent.
+- The Anuvach.AI backend opens `bidi_stream_query` for the employee app's voice. It runs
+  the same reporting agent as the backend's own voice path, on the Live model through
+  Vertex AI, and streams ADK events back. The backend keeps its own path as a fallback.
+
+The first input on a live session is a setup message:
+    {"setup": {"language": "hi", "voice": "female", "preview": true, "ticket_draft": true}}
+Then any of:
+    {"audio": "<base64 16 kHz PCM>"}
+    {"image": {"mime_type": "image/png", "data": "<base64>"}}
+    {"text": "...", "partial": false}
+    {"audio_end": true}
+    {"close": true}
+Each output is one ADK event as JSON.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import logging
+import os
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from agentplatform.frameworks import AdkApp
+from anuvach_agents.reporting_agent import (
+    REPORTING_LIVE_MODEL,
+    REPORTING_TEXT_MODEL,
+    build_reporting_agent,
+)
+
+logger = logging.getLogger(__name__)
+
+LANGUAGE_NAMES = {
+    "en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "bn": "Bengali",
+    "kn": "Kannada", "ml": "Malayalam", "ur": "Urdu", "pa": "Punjabi",
+}
+LIVE_VOICES = {"female": "Kore", "male": "Charon"}
+MAX_SESSION_SECONDS = 9 * 60  # Agent Runtime ends live sessions at 10 minutes.
+
+
+class VoiceTicketDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    description: str = Field(min_length=10, max_length=5000)
+    app_name: str = Field(max_length=200)
+    evidence_notes: str = Field(max_length=5000)
+    incident_type: Literal["support_call", "suspicious_message", "mistaken_report", "other"]
+    unknowns: list[Annotated[str, Field(max_length=500)]] = Field(max_length=12)
+
+
+def _knowledge_search():
+    """Policy search through the Anuvach.AI backend, the same search the app uses."""
+    from security_desk.knowledge import _request
+
+    async def search_policy(question: str) -> dict:
+        """Find policy passages for a short question with private incident details removed."""
+        if not os.getenv("KNOWLEDGE_URL"):
+            return {"ok": False, "status": "unavailable"}
+        try:
+            return await asyncio.to_thread(
+                _request, "POST", "/service/v1/knowledge/search",
+                {"question": question.strip()[:500]},
+            )
+        except Exception as error:  # noqa: BLE001 - keep provider details out of speech
+            logger.warning("Policy search failed: %s", type(error).__name__)
+            return {"ok": False, "status": "unavailable"}
+
+    return search_policy
+
+
+def prepare_ticket(
+    description: str, app_name: str, evidence_notes: str,
+    incident_type: str, unknowns: list[str],
+) -> dict:
+    """Prepare an editable ticket draft when the employee explicitly asks for it."""
+    try:
+        draft = VoiceTicketDraft(
+            description=description.strip(), app_name=app_name.strip(),
+            evidence_notes=evidence_notes.strip(), incident_type=incident_type,
+            unknowns=unknowns,
+        )
+    except ValidationError:
+        return {"error": "Provide a description and use the supported draft fields."}
+    return {"draft": draft.model_dump(mode="json")}
+
+
+def name_chat(title: str) -> dict:
+    """Set a concise title for the chat once the topic is clear."""
+    return {"title": " ".join(title.split())[:64]}
+
+
+def end_voice() -> dict:
+    """Close microphone capture when the current employee clearly signs off."""
+    return {"ok": True}
+
+
+def request_device_review() -> dict:
+    """Ask the app to offer a consent prompt for a local device settings review."""
+    return {"ok": True}
+
+
+def live_agent(setup: dict[str, Any], search_policy=None):
+    language = setup.get("language") if setup.get("language") in LANGUAGE_NAMES else "en"
+    preview = setup.get("preview") is True
+    drafts = preview and setup.get("ticket_draft") is True
+    return build_reporting_agent(
+        os.getenv("REPORTING_LIVE_MODEL", REPORTING_LIVE_MODEL),
+        spoken_language=LANGUAGE_NAMES[language],
+        draft_tool=prepare_ticket if drafts else None,
+        chat_title_tool=name_chat if drafts else None,
+        end_voice_tool=end_voice if preview else None,
+        device_review_tool=request_device_review if drafts else None,
+        policy_tool=search_policy,
+    )
+
+
+def live_run_config(setup: dict[str, Any]):
+    from google.adk.agents.run_config import RunConfig
+    from google.genai import types
+
+    language = setup.get("language") if setup.get("language") in LANGUAGE_NAMES else "en"
+    voice = LIVE_VOICES.get(setup.get("voice") or "")
+    return RunConfig(
+        response_modalities=[types.Modality.AUDIO],
+        speech_config=types.SpeechConfig(
+            voice_config=types.VoiceConfig(
+                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice)
+            )
+        ) if voice else None,
+        save_live_blob=False,
+        save_input_blobs_as_artifacts=False,
+        history_config=(
+            types.HistoryConfig(initial_history_in_client_content=True)
+            if setup.get("preview") is True else None
+        ),
+        input_audio_transcription=types.AudioTranscriptionConfig(language_codes=[language]),
+        output_audio_transcription=types.AudioTranscriptionConfig(),
+    )
+
+
+class ReportingRuntime(AdkApp):
+    """ADK app for text queries, plus a live voice method for the employee app."""
+
+    def register_operations(self) -> dict[str, list[str]]:
+        operations = super().register_operations()
+        operations["bidi_stream"] = ["bidi_stream_query"]
+        return operations
+
+    async def bidi_stream_query(self, input_queue: asyncio.Queue):
+        from google.adk.live import LiveRequestQueue
+        from google.adk.runners import Runner
+        from google.adk.sessions import InMemorySessionService
+        from google.genai import types
+
+        os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "1")
+        first = await input_queue.get()
+        setup = (first or {}).get("setup") or {}
+        service = InMemorySessionService()
+        runner = Runner(
+            app_name="anuvach_reporting_live",
+            agent=live_agent(setup, _knowledge_search()),
+            session_service=service,
+        )
+        session = await service.create_session(
+            app_name="anuvach_reporting_live", user_id="employee-app"
+        )
+        queue = LiveRequestQueue()
+
+        async def forward() -> None:
+            while True:
+                message = await input_queue.get()
+                if not isinstance(message, dict) or message.get("close"):
+                    queue.close()
+                    return
+                if isinstance(message.get("audio"), str):
+                    raw = base64.b64decode(message["audio"], validate=True)
+                    if raw and len(raw) % 2 == 0 and len(raw) <= 24576:
+                        queue.send_realtime(types.Blob(data=raw, mime_type="audio/pcm;rate=16000"))
+                elif isinstance(message.get("image"), dict):
+                    image = message["image"]
+                    if image.get("mime_type") in {"image/jpeg", "image/png", "image/webp"}:
+                        queue.send_realtime(types.Blob(
+                            data=base64.b64decode(image["data"], validate=True),
+                            mime_type=image["mime_type"],
+                        ))
+                elif isinstance(message.get("text"), str):
+                    queue.send_content(
+                        types.Content(role="user", parts=[types.Part.from_text(
+                            text=message["text"][:20000])]),
+                        **({"partial": True} if message.get("partial") is True else {}),
+                    )
+                elif message.get("audio_end"):
+                    queue.send_audio_stream_end()
+
+        reader = asyncio.create_task(forward())
+        try:
+            async with asyncio.timeout(MAX_SESSION_SECONDS):
+                async for event in runner.run_live(
+                    user_id="employee-app", session_id=session.id,
+                    live_request_queue=queue, run_config=live_run_config(setup),
+                ):
+                    yield event.model_dump(mode="json", exclude_none=True, by_alias=True)
+        finally:
+            queue.close()
+            reader.cancel()
+
+
+def build_runtime() -> ReportingRuntime:
+    return ReportingRuntime(
+        agent=build_reporting_agent(
+            os.getenv("REPORTING_TEXT_MODEL", REPORTING_TEXT_MODEL),
+            policy_tool=_knowledge_search(),
+        ),
+        app_name="anuvach_reporting",
+    )
+
+
+# Entry point for a source deploy (see deploy.py).
+runtime = build_runtime()

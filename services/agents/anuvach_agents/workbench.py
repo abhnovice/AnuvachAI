@@ -41,6 +41,7 @@ from .policy_library import (
     set_document_active,
 )
 from .desk_live import register_desk_live
+from .runtime_live import RemoteLive, runtime_engine
 from .policy_retrieval import PolicyUnavailable, configured_policy_tool
 from .reporting_agent import REPORTING_LIVE_MODEL, REPORTING_TEXT_MODEL
 from .triage_agent import TRIAGE_MODEL, TRIAGE_USAGE
@@ -1170,6 +1171,26 @@ def create_app(
                 app_name=app_name, user_id=user_id, session_id=session_id
             )
         queue = LiveRequestQueue()
+        # Voice runs on the reporting agent on Agent Runtime when it is configured.
+        # If it cannot be reached, this session uses the local agent instead.
+        remote = None
+        if preview and (engine := runtime_engine()):
+            try:
+                remote = await RemoteLive.connect(engine, {
+                    "language": language.value,
+                    "voice": websocket.query_params.get("voice", ""),
+                    "preview": True,
+                    "ticket_draft": voice_ticket_enabled,
+                })
+                queue.close()
+                queue = remote
+            except Exception as error:  # noqa: BLE001 - fall back to the local agent
+                logger.warning("Agent Runtime voice unavailable, using local: %s",
+                               type(error).__name__)
+        log_tool("reporting_voice", True, {
+            "status": "runtime", "runtime": "agent_runtime" if remote else "local",
+            "report_id": report_id,
+        })
         native_live = model.rsplit("/", 1)[-1].startswith("gemini-3")
         voice_name = LIVE_VOICES.get(websocket.query_params.get("voice", ""))
         run_config = RunConfig(
@@ -1266,7 +1287,7 @@ def create_app(
 
         async def send_events() -> None:
             nonlocal first_audio, heard_employee, closing_spoke, typed_turn_has_attachment
-            async for event in runner.run_live(
+            async for event in remote.events() if remote else runner.run_live(
                 user_id=user_id,
                 session_id=session_id,
                 live_request_queue=queue,
@@ -1344,7 +1365,10 @@ def create_app(
                     if response.name == "end_voice" and response.response:
                         await websocket.send_json({"type": "state", "state": "stop_capture"})
                     if voice_ticket_enabled:
-                        if response.name == "prepare_ticket" and response.response and "draft" in response.response:
+                        # The local tool refuses this case itself; the remote one cannot see it.
+                        remote_unrequested = remote is not None and bool(typed_turn_has_attachment)
+                        if (response.name == "prepare_ticket" and response.response
+                                and "draft" in response.response and not remote_unrequested):
                             await websocket.send_json({
                                 "type": "ticket_draft", "draft": response.response["draft"],
                                 **({"typed": True} if typed_turn_has_attachment is False else {}),

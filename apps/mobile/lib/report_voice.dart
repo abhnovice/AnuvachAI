@@ -43,6 +43,9 @@ class _LiveTurn {
   final String text;
   final List<Json>? context;
   final Json? attachment;
+  bool get hasDocument =>
+      attachment != null &&
+      !(attachment!['mimeType'] as String).startsWith('image/');
   final String? filename;
   bool recorded = false;
   bool sent = false;
@@ -112,6 +115,7 @@ class _ReportVoiceState extends State<ReportVoice>
   bool welcomeOnly = false;
   _LiveTurn? pendingTurn;
   bool supportsLiveMedia = false;
+  bool supportsLiveDocuments = false;
   bool resumeCapture = false;
   bool textFallback = false;
   bool replyHadAudio = false;
@@ -295,8 +299,7 @@ class _ReportVoiceState extends State<ReportVoice>
   void submitText(_LiveTurn turn) {
     final attachment = turn.attachment;
     if (attachment != null &&
-        (!supportsLiveMedia ||
-            !(attachment['mimeType'] as String).startsWith('image/'))) {
+        (!supportsLiveMedia || (turn.hasDocument && !supportsLiveDocuments))) {
       recordTurn(turn);
       unawaited(
         fallback(
@@ -442,7 +445,7 @@ class _ReportVoiceState extends State<ReportVoice>
       serverTurnComplete = true;
       status = 'Connecting to voice…';
       thinking = voiceError = permissionDenied = false;
-      supportsVoiceCues = supportsLiveMedia = false;
+      supportsVoiceCues = supportsLiveMedia = supportsLiveDocuments = false;
     });
     deadline = Timer(const Duration(seconds: 40), () {
       unawaited(connectionLost('Voice connection timed out.'));
@@ -492,6 +495,9 @@ class _ReportVoiceState extends State<ReportVoice>
     channel.setMethodCallHandler((call) async {
       if (attempt != current) return;
       if (call.method == 'voicePcm' && !finishing) {
+        if (pendingTurn?.sent == true && pendingTurn?.attachment != null) {
+          return;
+        }
         firstCaptureMs ??= clock.elapsedMilliseconds;
         socket?.add(call.arguments as Uint8List);
         firstUploadMs ??= clock.elapsedMilliseconds;
@@ -574,6 +580,7 @@ class _ReportVoiceState extends State<ReportVoice>
             supportsVoiceCues = event['voice_cues'] == true;
             supportsVoiceContext = event['voice_context'] == true;
             supportsLiveMedia = event['voice_media'] == true;
+            supportsLiveDocuments = event['voice_documents'] == true;
             listenForPlayback(current);
             deadline?.cancel();
             setState(() => starting = false);

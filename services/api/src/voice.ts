@@ -23,7 +23,14 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
   const turnId = z.uuid();
   const attachment = z
     .object({
-      mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+      mimeType: z.enum([
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "video/mp4",
+        "video/quicktime",
+        "application/pdf",
+      ]),
       data: z
         .string()
         .min(4)
@@ -197,6 +204,7 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
             voice_cues,
             voice_context,
             voice_media,
+            voice_documents,
             draft,
             title,
           } = JSON.parse(data);
@@ -210,6 +218,7 @@ export function registerVoice(app: FastifyInstance, agentBase?: string) {
                 ...(voice_cues === true ? { voice_cues: true } : {}),
                 ...(restoreAvailable ? { voice_context: true } : {}),
                 ...(voice_media === true ? { voice_media: true } : {}),
+                ...(voice_documents === true ? { voice_documents: true } : {}),
               }),
             );
           } else if (type === "ticket_draft") {

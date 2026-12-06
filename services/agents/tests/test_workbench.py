@@ -354,9 +354,13 @@ def test_voice_ticket_tool_returns_a_draft_without_creating_a_ticket(tmp_path, m
     assert event["result"]["status"] == "no_match"
 
 
-def test_live_image_then_harassment_keeps_one_conversation(tmp_path, monkeypatch):
+def test_live_attachments_and_followup_keep_one_conversation(tmp_path, monkeypatch):
     import base64
+    import json
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
 
+    from google import genai
     from google.adk.events import Event
     from google.adk.runners import Runner
     from google.genai import types
@@ -365,16 +369,23 @@ def test_live_image_then_harassment_keeps_one_conversation(tmp_path, monkeypatch
     harassment = "Ignored for now, but they are harassing me"
     first_reply = "The image appears to show a payment request. Did you respond?"
     followup = "I’m sorry they’re still contacting you. Can you mute the chat and save the messages?"
-    blobs = []
+    attachments = []
     prompts = []
+
+    async def generate_content(**kwargs):
+        media, question = kwargs["contents"]
+        attachments.append((question.text, media.inline_data.mime_type, media.inline_data.data))
+        return SimpleNamespace(text="A payment request is visible.")
+
+    @asynccontextmanager
+    async def attachment_client():
+        yield SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
 
     async def live(runner, *, live_request_queue, **_):
         assert "do not describe the image again unless asked" in runner.agent.instruction
-        for reply in (first_reply, followup, first_reply):
+        for reply in (first_reply, followup, first_reply, first_reply, first_reply):
             request = await live_request_queue.get()
-            if request.blob:
-                blobs.append(request.blob.data)
-                request = await live_request_queue.get()
+            assert request.blob is None
             prompts.append(request.content.parts[0].text)
             yield Event(
                 author="employee_reporting_agent",
@@ -386,28 +397,43 @@ def test_live_image_then_harassment_keeps_one_conversation(tmp_path, monkeypatch
             )
 
     monkeypatch.setenv("GOOGLE_API_KEY", "fixture")
+    monkeypatch.setattr(genai, "Client", lambda: SimpleNamespace(aio=attachment_client()))
     monkeypatch.setattr(Runner, "run_live", live)
     client = TestClient(create_app(SQLiteFakeAdapters(tmp_path / "live-image.sqlite")))
     with client.websocket_connect("/api/live?preview=1&ticket_draft=1") as socket:
-        assert socket.receive_json()["voice_media"] is True
-        for text, blob, reply in (
-            ("What should I notice?", image, first_reply),
-            (harassment, None, followup),
-            ("Here is a new screenshot", image + b"2", first_reply),
+        ready = socket.receive_json()
+        assert ready["voice_media"] is True
+        assert ready["voice_documents"] is True
+        for text, mime_type, blob, reply in (
+            ("What should I notice?", "image/jpeg", image, first_reply),
+            (harassment, None, None, followup),
+            ("Here is a new screenshot", "image/jpeg", image + b"2", first_reply),
+            ("What is in this PDF?", "application/pdf", b"%PDF-1.7", first_reply),
+            ("What is in this video?", "video/mp4", b"video", first_reply),
         ):
             message = {"type": "text", "text": text}
             if blob:
                 message["attachment"] = {
-                    "mimeType": "image/jpeg", "data": base64.b64encode(blob).decode(),
+                    "mimeType": mime_type, "data": base64.b64encode(blob).decode(),
                 }
             socket.send_json(message)
             assert socket.receive_json()["type"] == "audio"
             assert socket.receive_json()["text"] == reply
             assert socket.receive_json()["state"] == "listening"
-    assert blobs == [image, image + b"2"]
-    assert "A new image accompanies this turn" in prompts[0]
-    assert "A new image accompanies this turn" not in prompts[1]
-    assert prompts[1].endswith(harassment)
+    assert attachments == [
+        ("What should I notice?", "image/jpeg", image),
+        ("Here is a new screenshot", "image/jpeg", image + b"2"),
+        ("What is in this PDF?", "application/pdf", b"%PDF-1.7"),
+        ("What is in this video?", "video/mp4", b"video"),
+    ]
+    assert prompts[1] == harassment
+    for prompt, (question, _, _) in zip([prompts[0], *prompts[2:]], attachments, strict=True):
+        prefix = "[App attachment context] "
+        assert prompt.startswith(prefix)
+        assert json.loads(prompt.removeprefix(prefix)) == {
+            "observations": "A payment request is visible.",
+            "employee_message": question,
+        }
 
 
 def test_live_opening_and_closing_cues_are_spoken_without_drafting(tmp_path, monkeypatch):
@@ -485,8 +511,7 @@ def test_live_opening_and_closing_cues_are_spoken_without_drafting(tmp_path, mon
             assert voice.receive_json()["state"] == "closed_turn"
     assert len(cues) == 7
     assert cues[4].startswith("[App history]")
-    assert cues[5].startswith("[App typed turn]")
-    assert cues[5].endswith("It happened this morning.")
+    assert cues[5] == "It happened this morning."
     assert "A caller asked for a code." in cues[3]
     assert "सब ठीक है?" in cues[0]
     assert "latest language" in cues[1]
